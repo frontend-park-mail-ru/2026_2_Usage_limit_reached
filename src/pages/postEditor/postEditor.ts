@@ -64,11 +64,13 @@ function getMode(post: Post | null): EditorMode {
  */
 function buildViewModel(post: Post | null) {
   const mode = getMode(post);
+  const backHref = post && mode === 'published'
+    ? withPostReturnPath(postRoute(post.id), getPostReturnPath(ROUTES.profile)) : ROUTES.profile;
   return {
     ...EDITOR_MODES[mode],
     isPublished: mode === 'published',
-    backHref: post && mode === 'published'
-      ? withPostReturnPath(postRoute(post.id), getPostReturnPath(ROUTES.profile)) : ROUTES.profile,
+    backHref,
+    backToProfile: backHref === ROUTES.profile,
     title: post?.title ?? '',
     statusText: CLEAN_STATUS[mode],
   };
