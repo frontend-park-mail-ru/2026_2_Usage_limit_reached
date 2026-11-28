@@ -160,6 +160,11 @@ function bindTitleInput(title: HTMLTextAreaElement, saveButton: HTMLButtonElemen
 
   window.addEventListener('resize', resize, { signal });
   update();
+  void document.fonts.ready.then(() => {
+    if (!signal.aborted) {
+      resize();
+    }
+  });
   return resize;
 }
 

@@ -732,12 +732,25 @@ audio.post-editor__attachment-preview {
     overflow-wrap: anywhere;
   }
 
+  .post-editor .rich-editor__block-button {
+    padding-inline: 32px 12px;
+    background-position: left 12px center;
+  }
+
   .post-editor__status {
     padding-top: 16px;
   }
 
   .post-editor__button:first-child {
     flex: 1;
+  }
+
+  .post-editor_form[data-editor-step='content'] [data-intent='publish'] + .post-editor__next {
+    flex: 0 0 calc((100% - 8px) * 154 / 353);
+  }
+
+  .post-editor_form[data-editor-step='content'] .post-editor__next > .button_view_primary {
+    width: 100%;
   }
 }
 
