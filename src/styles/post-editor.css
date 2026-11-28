@@ -646,7 +646,7 @@ audio.post-editor__attachment-preview {
     border-color: var(--color-input-placeholder);
   }
 
-  .post-access .select__input:enabled {
+  .post-access .select > .select__input:enabled {
     padding-left: 44px;
     background-image: none;
   }
@@ -728,8 +728,17 @@ audio.post-editor__attachment-preview {
     box-sizing: border-box;
   }
 
-  .post-access__stage-fields .form-field__input {
-    font-size: 16px;
+  .post-access__stage-fields .select__input {
+    padding-left: 44px;
+    background-position: 20px center;
+  }
+
+  .publication-end details[open] summary::before {
+    background-position: 20px center;
+  }
+
+  .post-access__stage-dates {
+    grid-template-columns: minmax(0, 1fr) 80px;
   }
 
   .post-editor_form[data-editor-step='settings'] .post-cover {
@@ -800,7 +809,7 @@ audio.post-editor__attachment-preview {
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 335px) {
   .post-access__stage-dates {
     grid-template-columns: minmax(0, 1fr);
   }
