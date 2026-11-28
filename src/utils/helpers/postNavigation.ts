@@ -29,7 +29,7 @@ export function getPostListPath(value: unknown): NavigationPath | undefined {
 }
 
 /** Восстанавливает источник из ссылки или истории, в том числе после редактора. */
-export function getPostReturnPath(fallback: NavigationPath = ROUTES.home): NavigationPath {
+export function getPostReturnSource(): NavigationPath | undefined {
   const explicit = getPostListPath(new URLSearchParams(window.location.search).get('returnTo'));
   if (explicit) {
     return explicit;
@@ -43,10 +43,14 @@ export function getPostReturnPath(fallback: NavigationPath = ROUTES.home): Navig
   if (url) {
     const pattern = matchRoute(url.pathname)?.pattern;
     if (pattern === ROUTES.post || pattern === ROUTES.postEdit || pattern === ROUTES.postNew) {
-      return getPostListPath(url.searchParams.get('returnTo')) ?? fallback;
+      return getPostListPath(url.searchParams.get('returnTo'));
     }
   }
-  return fallback;
+  return undefined;
+}
+
+export function getPostReturnPath(fallback: NavigationPath = ROUTES.home): NavigationPath {
+  return getPostReturnSource() ?? fallback;
 }
 
 /** Сохраняет источник в адресе для перезагрузки и открытия в новой вкладке. */
