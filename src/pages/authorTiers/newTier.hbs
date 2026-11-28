@@ -10,7 +10,7 @@
         </div>
         {{> formField id="tier-name" name="name" label="Название" type="text" large=true value=tier.name}}
         {{#if editing}}
-          {{> formField id="tier-price" name="price" label="Цена за 30 дней, ₽" type="text" inputMode="numeric" large=true value=price hint="Цена совпадает с ценой архивного уровня. Изменить её нельзя"}}
+          {{> formField id="tier-price" name="price" label="Цена в месяц, ₽" type="text" inputMode="numeric" large=true value=price hint="Цена совпадает с ценой архивного уровня. Изменить её нельзя"}}
         {{else}}
           {{> formField id="tier-price" name="price" label="Цена за 30 дней, ₽" type="text" inputMode="numeric" large=true hint="Уровни располагаются по возрастанию цены"}}
         {{/if}}
@@ -41,7 +41,7 @@
           <button class="button button_view_secondary tier-button" type="button" data-archive-tier>Архивировать уровень</button>
         </section>
         {{> confirmDialog id="tier-archive" title="Архивировать уровень?" hideSubject=true
-            text="Подписаться на уровень или продлить подписку больше не получится. Оплаченный доступ сохранится до конца срока. Восстановить уровень нельзя."
+            text="Уровень исчезнет из вариантов подписки. Продления прекратятся, а действующие подписчики сохранят доступ до конца оплаченного периода. Восстановить уровень нельзя."
             errorTitle="Не удалось архивировать уровень" cancelLabel="Отмена" confirmLabel="Архивировать"
             errorConfirmLabel="Повторить" checkHref="/settings/tiers"}}
       {{/if}}
