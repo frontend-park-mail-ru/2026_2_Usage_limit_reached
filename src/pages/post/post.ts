@@ -86,8 +86,8 @@ function buildAccessNote(restriction: Post['access_restriction']) {
       };
     case 'no_eligible_tier':
       return {
-        message: `Для доступа нужен уровень «${restriction.required_tier.name}» или выше`,
-        detail: 'Среди доступных уровней сейчас нет подходящего',
+        message: 'Подписка для этого поста недоступна',
+        detail: 'Сейчас нет уровня, который можно выбрать для доступа к посту.',
       };
     default:
       return { message: 'У вас нет доступа к этой публикации' };

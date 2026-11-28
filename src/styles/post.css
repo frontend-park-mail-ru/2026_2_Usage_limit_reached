@@ -348,12 +348,14 @@
   }
 
   .post-page__access-note {
+    gap: 12px;
     padding: 12px;
     border-radius: 12px;
   }
 
   .post-page__access-action {
     width: 100%;
+    font-weight: 500;
   }
 
   .post-page__attachment {
