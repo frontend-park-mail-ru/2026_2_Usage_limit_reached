@@ -4,6 +4,7 @@ import postCardTemplate from '@/components/postCard/postCard.hbs';
 import sortMenuTemplate from '@/components/sortMenu/sortMenu.hbs';
 import { SortMenu } from '@/components/sortMenu/sortMenu.ts';
 import { publicProfileRoute } from '@/app/paths.ts';
+import type { NavigationPath } from '@/app/paths.ts';
 import type { PostPreview, PostsQuery, PostsSort } from '@/modules/api/posts.types.ts';
 import type { OfflinePostsPage } from '@/modules/offline/offline.pages.ts';
 import { bindOfflineRecovery, isBackendUnavailable, watchOfflineExpiry } from '@/modules/offline/offline.recovery.ts';
@@ -20,6 +21,7 @@ import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.
  * Подключает сортировку и подгрузку опубликованных постов.
  * @param root
  * @param loadPage
+ * @param getPostHref Адрес открытия поста.
  * @param bindLike
  * @param feed
  * @param offlineEnabled
@@ -30,6 +32,7 @@ import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.
 export function bindPublicPosts(
   root: HTMLElement,
   loadPage: (query: PostsQuery, isCurrent: () => boolean) => Promise<OfflinePostsPage>,
+  getPostHref: (item: PostPreview) => NavigationPath,
   bindLike?: (button: HTMLButtonElement, item: PostPreview) => void,
   feed = false,
   offlineEnabled = feed,
@@ -114,7 +117,7 @@ export function bindPublicPosts(
         panel.querySelectorAll<HTMLButtonElement>('.like-button').forEach((button) => { button.disabled = true; });
       }
       const cards = page.items.map((item) => ({
-        ...buildPostCard(item),
+        ...buildPostCard(item, getPostHref(item)),
         offlineDeadline: item.body_preview ? item.offline_cache_until ?? 'invalid' : undefined,
         hasLikesCount: item.hasLikesCount ?? item.likes_count !== undefined,
         locked: item.locked,
