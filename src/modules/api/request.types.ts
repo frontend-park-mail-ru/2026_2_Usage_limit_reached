@@ -5,4 +5,5 @@ export interface RequestOptions {
   responseType?: 'json' | 'empty';
   timeoutMs?: number;
   signal?: AbortSignal;
+  cache?: RequestCache;
 }
