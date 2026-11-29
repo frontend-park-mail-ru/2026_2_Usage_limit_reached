@@ -40,14 +40,32 @@ export function initFeed(root: HTMLElement, navigate: Navigate, _params: RoutePa
   const mobile = window.matchMedia('(max-width: 720px)');
   const title = requireElement(root, '#feed-title');
   const sort = requireElement(root, '[data-public-sort]');
-  const filterPanel = requireElement(root, '#feed-filters');
+  const panel = requireElement<HTMLFormElement>(root, '#feed-filters');
+  const filterButton = requireElement<HTMLButtonElement>(root, '[popovertarget="feed-filters"]');
+  const tools = requireElement(root, '.feed__tools');
+  const sheet = requireElement<HTMLDialogElement>(root, '#feed-filter-sheet');
+  const section = requireElement<HTMLDetailsElement>(panel, '.feed__attachment-section');
   const syncToolbar = () => {
     input.placeholder = mobile.matches ? 'Поиск' : 'Поиск по постам';
     const focused = document.activeElement;
     if (mobile.matches) {
       title.after(sort);
+      if (panel.matches(':popover-open')) {
+        panel.hidePopover();
+      }
+      panel.removeAttribute('popover');
+      filterButton.removeAttribute('popovertarget');
+      filterButton.setAttribute('aria-haspopup', 'dialog');
+      filterButton.setAttribute('aria-controls', sheet.id);
+      sheet.append(panel);
     } else {
-      filterPanel.before(sort);
+      sheet.close();
+      tools.append(sort, panel);
+      panel.setAttribute('popover', '');
+      filterButton.setAttribute('popovertarget', panel.id);
+      filterButton.removeAttribute('aria-haspopup');
+      filterButton.removeAttribute('aria-controls');
+      section.open = true;
     }
     if (focused instanceof HTMLElement && sort.contains(focused)) {
       focused.focus({ preventScroll: true });
@@ -73,32 +91,79 @@ export function initFeed(root: HTMLElement, navigate: Navigate, _params: RoutePa
     input.focus();
   }, { signal });
   const topics = root.querySelectorAll<HTMLButtonElement>('[data-topic]');
+  let appliedTag = '';
+  const syncTopics = () => {
+    topics.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.topic === appliedTag)));
+    filterButton.toggleAttribute('data-topic-applied', Boolean(appliedTag));
+  };
   topics.forEach((topic) => topic.addEventListener('click', () => {
-    topics.forEach((button) => button.setAttribute('aria-pressed', String(button === topic)));
-    posts.updateFilters({ tag: topic.dataset.topic || undefined });
+    appliedTag = topic.dataset.topic ?? '';
+    syncTopics();
+    posts.updateFilters({ tag: appliedTag || undefined });
   }, { signal }));
-  const filterButton = requireElement<HTMLButtonElement>(root, '[popovertarget="feed-filters"]');
-  const panel = requireElement<HTMLFormElement>(root, '#feed-filters');
   const attachment = panel.elements.namedItem('attachment_type') as RadioNodeList;
+  const tag = panel.elements.namedItem('tag') as RadioNodeList;
+  const topicSection = requireElement<HTMLDetailsElement>(panel, '.feed__topic-section');
+  const topicValue = requireElement(panel, '[data-topic-value]');
+  const attachmentValue = requireElement(panel, '[data-attachment-value]');
   const accessible = requireElement<HTMLInputElement>(panel, '[name="accessible_only"]');
   let appliedAttachment: FeedQuery['attachment_type'];
   let appliedAccessible = false;
+  const syncFilterValues = () => {
+    attachmentValue.textContent = ATTACHMENT_FILTERS.find(({ value }) => value === attachment.value)?.label ?? '';
+    topicValue.textContent = tag.value || 'Все темы';
+  };
+  const restoreFilters = () => {
+    panel.reset();
+    accessible.checked = appliedAccessible;
+    if (appliedTag) {
+      tag.value = appliedTag;
+    }
+    if (appliedAttachment) {
+      attachment.value = appliedAttachment;
+    }
+    syncFilterValues();
+  };
+  filterButton.addEventListener('click', () => {
+    if (mobile.matches) {
+      restoreFilters();
+      topicSection.open = false;
+      section.open = false;
+      sheet.showModal();
+      sheet.scrollTop = 0;
+    }
+  }, { signal });
+  requireElement(sheet, '.feed__filter-close').addEventListener('click', () => sheet.close(), { signal });
+  sheet.addEventListener('close', () => {
+    if (!sheet.open) {
+      filterButton.focus({ preventScroll: true });
+    }
+  }, { signal });
+  panel.addEventListener('change', syncFilterValues, { signal });
+  panel.addEventListener('reset', () => {
+    attachmentValue.textContent = ATTACHMENT_FILTERS[0].label;
+    topicValue.textContent = 'Все темы';
+  }, { signal });
   panel.addEventListener('beforetoggle', (event) => {
     if (event.newState === 'open') {
-      panel.reset();
-      accessible.checked = appliedAccessible;
-      if (appliedAttachment) {
-        attachment.value = appliedAttachment;
-      }
+      restoreFilters();
     }
   }, { signal });
   panel.addEventListener('submit', (event) => {
     event.preventDefault();
     appliedAttachment = (attachment.value || undefined) as FeedQuery['attachment_type'];
     appliedAccessible = accessible.checked;
+    if (sheet.open) {
+      appliedTag = tag.value;
+      syncTopics();
+    }
     filterButton.toggleAttribute('data-applied', Boolean(appliedAttachment) || appliedAccessible);
-    posts.updateFilters({ attachment_type: appliedAttachment, accessible_only: appliedAccessible });
-    panel.hidePopover();
+    posts.updateFilters({ tag: appliedTag || undefined, attachment_type: appliedAttachment, accessible_only: appliedAccessible });
+    if (sheet.open) {
+      sheet.close();
+    } else {
+      panel.hidePopover();
+    }
   }, { signal });
   return () => {
     events.abort();
