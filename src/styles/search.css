@@ -89,9 +89,14 @@
   font-size: 14px;
 }
 
-.author-search__option:hover,
 .author-search__chip:hover {
   background: var(--color-toggle-hover-background);
+}
+
+@media (hover: hover) {
+  .author-search__option:hover {
+    background: var(--color-toggle-hover-background);
+  }
 }
 
 .author-search__option input {
@@ -210,6 +215,15 @@
 
   .author-search__form {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .author-search__chips:not([hidden]) {
+    display: none;
+  }
+
+  .button.author-search__submit,
+  .author-search__actions .button {
+    font-weight: 500;
   }
 
   .author-search__panel {
