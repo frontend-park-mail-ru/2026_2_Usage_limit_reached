@@ -50,8 +50,9 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
     confirm = undefined;
     root.innerHTML = subscriptionTemplate({ heading: CHOOSE, message: 'Загружаем уровни…', backHref, postId });
     try {
-      const { user, author } = postId
-        ? { user: (await getPost(postId)).author, author: true }
+      const post = postId ? await getPost(postId) : undefined;
+      const { user, author } = post
+        ? { user: post.author, author: true }
         : await getPublicProfile(username);
       if (signal.aborted) {
         return;
@@ -121,6 +122,8 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         currentName: subscription?.tier.name,
         currentEnd: subscription && subscriptionEndFormat.format(new Date(subscription.period_ends_at)),
         author: { name: user.nickname, avatar: user.avatar_url ?? AVATAR_PLACEHOLDER },
+        postTitle: post?.title,
+        requiredTierName: post?.access_restriction?.required_tier?.name,
         tiers,
         message: items.length ? undefined : 'Нет доступных уровней подписки',
       });

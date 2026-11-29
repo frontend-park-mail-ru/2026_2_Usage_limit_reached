@@ -28,6 +28,12 @@
         <div class="settings__card subscription__author">
           <img src="{{author.avatar}}" width="32" height="32" alt="" data-avatar>
           <p>{{author.name}}</p>
+          {{#if postTitle}}
+            <div class="subscription__post-context">
+              <p class="subscription__post-title">{{postTitle}}</p>
+              {{#if requiredTierName}}<p class="subscription__post-tier">Доступен с уровня «{{requiredTierName}}»</p>{{/if}}
+            </div>
+          {{/if}}
         </div>
       {{/if}}
       <div class="settings__card subscription__options">
