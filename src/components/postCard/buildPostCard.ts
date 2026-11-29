@@ -3,6 +3,7 @@ import type { NavigationPath } from '@/app/paths.ts';
 import { formatDraftDate, formatPostDate } from '@/utils/helpers/posts.ts';
 import { htmlToText } from '@/modules/sanitize/sanitize.ts';
 import { DRAFT_MENU_ITEMS } from './postCard.constants.ts';
+import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
 
 /**
  * Данные карточки поста или черновика.
@@ -16,9 +17,13 @@ export function buildPostCard(item: PostPreview, href: NavigationPath, isDraft =
     id: item.id,
     href,
     preview: item.locked ? '' : htmlToText(item.body_preview),
+    coverUrl: item.cover_url ? getAttachmentUrl(item.cover_url) : null,
     title: item.title,
+    locked: item.locked,
     isDraft,
     likesCount: item.likes_count,
+    liked: item.liked_by_user,
+    hasLikesCount: item.likes_count !== undefined,
     date,
     dateLabel: date ? (isDraft ? formatDraftDate(date) : formatPostDate(date)) : '',
     menuId: `draft-menu-${item.id}`,
