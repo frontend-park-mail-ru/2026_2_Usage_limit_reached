@@ -13,7 +13,12 @@
 {{else}}
 <section class="post-editor post-editor_form" aria-labelledby="post-editor-heading">
   <header class="post-editor__bar">
-    <a class="post-editor__back" href="{{backHref}}" data-link data-editor-exit>{{backLabel}}</a>
+    <a class="post-editor__back" href="{{backHref}}" data-link data-editor-exit>
+      {{#if backToProfile}}
+        <span class="post-editor__back-profile">← Мой профиль</span>
+      {{/if}}
+      <span{{#if backToProfile}} class="post-editor__back-mobile"{{/if}}>← Назад</span>
+    </a>
     <span data-editor-settings-back hidden>
       <button class="post-editor__back post-editor__back-button" type="button">← Назад</button>
     </span>
