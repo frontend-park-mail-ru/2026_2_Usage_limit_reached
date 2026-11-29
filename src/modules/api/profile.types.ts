@@ -34,6 +34,8 @@ export interface AuthorCreationInput {
   category?: string;
 }
 
+export type CreatedAuthor = Pick<ProfileUser, 'id' | 'username' | 'nickname'> & Pick<ProfileAuthor, 'bio' | 'category'>;
+
 export interface AvatarResponse {
   avatar_url: string;
 }
