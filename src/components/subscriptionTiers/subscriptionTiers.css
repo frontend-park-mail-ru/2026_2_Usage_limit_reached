@@ -204,6 +204,43 @@
     padding: 16px;
   }
 
+  .author-tiers .tier-archive {
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .tier-archive__heading {
+    line-height: 19px;
+  }
+
+  .tier-archive .tier-button {
+    width: 100%;
+    font-weight: 500;
+  }
+
+  #tier-archive-dialog .modal__window {
+    gap: 16px;
+    padding: 20px 16px;
+  }
+
+  #tier-archive-dialog .modal__header {
+    gap: 12px;
+  }
+
+  #tier-archive-dialog .modal__title {
+    line-height: 19px;
+  }
+
+  #tier-archive-dialog .confirm-dialog__actions .button {
+    padding-inline: 16px;
+    font-weight: 500;
+  }
+
+  #tier-archive-dialog .confirm-dialog__button-cancel {
+    width: auto;
+    min-width: 95px;
+  }
+
   [data-add-tier] .tier-button {
     width: 100%;
   }
