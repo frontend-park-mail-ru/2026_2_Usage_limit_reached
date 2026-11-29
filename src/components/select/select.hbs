@@ -1,5 +1,12 @@
 <div class="form-field">
-  <label class="form-field__label" id="{{id}}-label" for="{{id}}">{{label}}</label>
+  <label class="form-field__label" id="{{id}}-label" for="{{id}}">
+    {{#if mobileLabel}}
+      <span class="select__label-desktop">{{label}}</span>
+      <span class="select__label-mobile">{{mobileLabel}}</span>
+    {{else}}
+      {{label}}
+    {{/if}}
+  </label>
   <div class="select">
     <input
       class="form-field__input select__input"

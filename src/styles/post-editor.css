@@ -159,6 +159,10 @@
   gap: 12px;
 }
 
+.post-access .select__label-mobile {
+  display: none;
+}
+
 .post-access__schedule {
   display: grid;
   gap: 12px;
@@ -292,7 +296,7 @@
 }
 
 .post-access [data-post-access-retry][hidden],
-.post-access:has([data-stage-zone]:not([hidden])) [data-post-access-hint],
+.post-access:has([data-stage-zone]:not([hidden])) [data-post-access-hint]:not([data-archived]),
 .post-access:has(.select__input[aria-invalid="true"]) [data-post-access-hint] {
   display: none;
 }
@@ -624,12 +628,42 @@ audio.post-editor__attachment-preview {
     display: flex;
   }
 
-  .post-access__heading {
+  .post-access .select__label-desktop {
     display: none;
   }
 
+  .post-access .select__label-mobile {
+    display: inline;
+  }
+
   .post-access .form-field__label {
+    font-size: 16px;
     font-weight: 500;
+    line-height: 19px;
+  }
+
+  .post-access .select__input:not([aria-invalid='true']) {
+    border-color: var(--color-input-placeholder);
+  }
+
+  .post-access .select > .select__input:enabled {
+    padding-left: 44px;
+    background-image: none;
+  }
+
+  .post-access .select:has(.select__input:enabled)::before {
+    position: absolute;
+    top: 0;
+    left: 20px;
+    width: 12px;
+    height: 44px;
+    background: url('/assets/profile/chevron.svg') center / 12px 7px no-repeat;
+    content: '';
+    pointer-events: none;
+  }
+
+  .post-access .select:has(.select__input[aria-expanded='true'])::before {
+    transform: rotate(180deg);
   }
 
   .post-access .select__list {
@@ -640,7 +674,13 @@ audio.post-editor__attachment-preview {
     box-shadow: none;
   }
 
+  .post-access .select__list:not([hidden]) {
+    display: grid;
+    gap: 8px;
+  }
+
   .post-access .select__option {
+    position: relative;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
@@ -653,20 +693,26 @@ audio.post-editor__attachment-preview {
   .post-access__option-name {
     font-size: 16px;
     font-weight: 500;
+    line-height: 19px;
   }
 
   .post-access__option-detail {
     display: block;
-    color: rgba(61, 64, 91, 0.8);
+    color: var(--color-input-placeholder);
     font-weight: 400;
+    line-height: 17px;
   }
 
   .post-access .select__option[aria-selected='true'] {
+    padding-right: 40px;
     background-color: var(--color-toggle-hover-background);
   }
 
   .post-access .select__option[aria-selected='true']::before {
-    display: none;
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
   }
 
   .post-access .button {
@@ -682,8 +728,17 @@ audio.post-editor__attachment-preview {
     box-sizing: border-box;
   }
 
-  .post-access__stage-fields .form-field__input {
-    font-size: 16px;
+  .post-access__stage-fields .select__input {
+    padding-left: 44px;
+    background-position: 20px center;
+  }
+
+  .publication-end details[open] summary::before {
+    background-position: 20px center;
+  }
+
+  .post-access__stage-dates {
+    grid-template-columns: minmax(0, 1fr) 80px;
   }
 
   .post-editor_form[data-editor-step='settings'] .post-cover {
@@ -754,7 +809,7 @@ audio.post-editor__attachment-preview {
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 335px) {
   .post-access__stage-dates {
     grid-template-columns: minmax(0, 1fr);
   }
