@@ -1,14 +1,14 @@
 {{#if message}}
   <section class="profile" aria-label="Профиль"{{#if loading}} data-profile-loading{{/if}}>
     <div class="profile__summary">
-      <p class="{{#if isError}}profile__error{{else}}profile__username{{/if}}" role="status">{{message}}</p>
+      <p class="{{#if isError}}profile__error{{else}}profile__username{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
     </div>
   </section>
 {{else}}
 <section class="profile" aria-label="Профиль"{{#if offline}} data-offline-copy{{/if}}>
   <div class="profile__summary">
     {{#if profileMissing}}
-      <p class="profile__error">Сохранённый профиль отсутствует. Загрузите его при доступном сервере.</p>
+      <p class="profile__error">Нет сохранённого профиля. Попробуйте обновить страницу позже.</p>
     {{else}}
     <div class="profile__identity">
       <img class="profile__avatar" src="{{avatarUrl}}" alt="Фото профиля" />
@@ -20,20 +20,13 @@
         <p class="profile__username">{{username}}</p>
         {{#if hasAuthor}}
 {{> profileBio}}
-          {{#if offline}}
-            {{#unless postsMissing}}
-              <p class="profile__post-count">{{postCountLabel}}{{#if hasMorePosts}}. Есть ещё посты, они не загружены.{{/if}}</p>
-            {{/unless}}
-          {{/if}}
         {{/if}}
       </div>
     </div>
-    {{#unless offline}}
     <div class="profile__actions">
       <a class="button button_view_secondary profile__button profile__button-edit" href="/settings" data-link>Редактировать профиль</a>
       <a class="button button_view_secondary profile__button profile__button-donations" href="/donations" data-link>Пожертвования</a>
     </div>
-    {{/unless}}
     {{/if}}
   </div>
 
@@ -41,8 +34,8 @@
     {{#if needsPayout}}
       <section class="profile__payout" aria-labelledby="profile-payout-title">
         <div class="profile__payout-content">
-          <h2 class="profile__payout-title" id="profile-payout-title">Настройте получение пожертвований</h2>
-          <p class="profile__payout-text">Публиковать можно сразу. Чтобы получать пожертвования, настройте оплату</p>
+          <h2 class="profile__payout-title" id="profile-payout-title">Настройте приём пожертвований</h2>
+          <p class="profile__payout-text">Посты можно публиковать сразу. Чтобы получать пожертвования, настройте оплату</p>
         </div>
         <a class="button button_view_primary button_borderless profile__payout-button" href="/settings" data-link>Настроить оплату</a>
       </section>
@@ -52,13 +45,14 @@
   {{#if showPosts}}
   <section class="profile__posts" aria-label="Публикации">
     {{#if offline}}
+      {{#if hasAuthor}}
       <div class="profile__toolbar">
         <h2 class="profile__title">Посты</h2>
+        <div data-public-sort></div>
       </div>
-      {{#if postsMissing}}
-        <p class="profile__error">Сохранённые посты отсутствуют. Загрузите список при доступном сервере.</p>
+      <div data-public-posts></div>
       {{else}}
-        {{> postsList}}
+        <p class="profile__username">Нет сохранённых постов</p>
       {{/if}}
     {{else}}
       <div class="profile__toolbar">
@@ -81,8 +75,8 @@
   {{else}}
     <section class="profile__author-invite" aria-labelledby="profile-author-title">
       <div class="profile__author-content">
-        <h2 class="profile__author-title" id="profile-author-title">Станьте автором, чтобы начать публиковать контент</h2>
-        <p class="profile__author-text">Делитесь своими идеями, историями и знаниями с аудиторией. Авторский профиль даёт доступ к публикации постов, статистике и другим возможностям.</p>
+        <h2 class="profile__author-title" id="profile-author-title">Станьте автором и публикуйте посты</h2>
+        <p class="profile__author-text">Делитесь идеями, историями и знаниями с читателями. Авторам доступны публикация постов, статистика и другие возможности.</p>
         <a class="button button_view_primary button_borderless profile__button profile__button-become-author" href="/become-author" data-link>Стать автором</a>
       </div>
       <img class="profile__author-image" src="/assets/profile/img-author.svg" alt="" />

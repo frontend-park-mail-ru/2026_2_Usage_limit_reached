@@ -8,7 +8,8 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 
 let profileMenu: ProfileMenu | null = null;
 let unsubscribeAvatar: (() => void) | null = null;
-let unbindLogo: (() => void) | undefined;
+let unbindSidebarLinks: (() => void) | undefined;
+let hintController: AbortController | undefined;
 
 /** Аватар из store. */
 function getAvatarUrl(): string | undefined {
@@ -17,7 +18,7 @@ function getAvatarUrl(): string | undefined {
 
 /** Возвращает HTML сайдбара. */
 export function renderSidebar(): string {
-  return sidebarTemplate({ avatarUrl: getAvatarUrl() });
+  return sidebarTemplate({ avatarUrl: getAvatarUrl(), feedHref: ROUTES.feed, searchHref: ROUTES.search });
 }
 
 /** Закрывает меню профиля. */
@@ -56,8 +57,34 @@ function updateSidebarMenu(): void {
  * @param navigate
  */
 export function initSidebar(navigate: Navigate): void {
+  hintController = new AbortController();
+  const { signal } = hintController;
+  const hideHints = () => document.querySelectorAll<HTMLElement>('.sidebar__hint').forEach((hint) => {
+    hint.hidden = true;
+  });
+  document.querySelectorAll<HTMLElement>('.sidebar__unavailable').forEach((item) => {
+    const hint = requireElement<HTMLElement>(item, '.sidebar__hint');
+    const showHint = () => {
+      hideHints();
+      const rect = item.getBoundingClientRect();
+      hint.style.left = `${requireElement<HTMLElement>(document, '.sidebar').getBoundingClientRect().right + 8}px`;
+      hint.hidden = false;
+      hint.style.top = `${Math.max(8, Math.min(rect.top + (rect.height - hint.offsetHeight) / 2, window.innerHeight - hint.offsetHeight - 8))}px`;
+    };
+    item.addEventListener('mouseenter', showHint, { signal });
+    item.addEventListener('focusin', showHint, { signal });
+    item.addEventListener('mouseleave', hideHints, { signal });
+    item.addEventListener('focusout', hideHints, { signal });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      hideHints();
+    }
+  }, { signal });
+  window.addEventListener('resize', hideHints, { signal });
+  document.addEventListener('scroll', hideHints, { signal, capture: true });
   profileMenu = new ProfileMenu(navigate);
-  unbindLogo = bindLinks(requireElement<HTMLElement>(document, '.sidebar__top'), navigate);
+  unbindSidebarLinks = bindLinks(requireElement<HTMLElement>(document, '.sidebar__top'), navigate);
   updateSidebarMenu();
   unsubscribeAvatar = authStore.subscribe(() => {
     updateSidebarAvatar();
@@ -67,8 +94,10 @@ export function initSidebar(navigate: Navigate): void {
 
 /** Снимает обработчики сайдбара. */
 export function destroySidebar(): void {
-  unbindLogo?.();
-  unbindLogo = undefined;
+  hintController?.abort();
+  hintController = undefined;
+  unbindSidebarLinks?.();
+  unbindSidebarLinks = undefined;
   profileMenu?.destroy();
   profileMenu = null;
   unsubscribeAvatar?.();
@@ -76,16 +105,18 @@ export function destroySidebar(): void {
 }
 
 /**
- * Отмечает кнопку профиля, если открыта страница профиля.
+ * Отмечает текущую страницу в сайдбаре.
  * @param path
  */
-export function updateSidebarProfileState(path: string): void {
-  const logo = document.querySelector('.sidebar__logo-link');
-  if (path === ROUTES.home || path === ROUTES.feed) {
-    logo?.setAttribute('aria-current', 'page');
-  } else {
-    logo?.removeAttribute('aria-current');
-  }
+export function updateSidebarCurrentPage(path: string): void {
+  const current = path === ROUTES.home ? ROUTES.feed : path;
+  document.querySelectorAll<HTMLAnchorElement>('.sidebar__item-link').forEach((link) => {
+    if (link.pathname === current) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
   const profileButton = document.querySelector('.sidebar__item-profile');
   if (!profileButton) {
     return;

@@ -1,16 +1,21 @@
 {{#if message}}
   <section class="settings" aria-label="Настройки профиля">
-    <p class="{{#if isError}}settings__load-error{{else}}settings__loading{{/if}}" role="status">{{message}}</p>
+    {{#if isError}}<a class="settings__back" href="/profile" data-link>← Мой профиль</a>{{/if}}
+    <p class="{{#if isError}}settings__load-error{{else}}settings__loading{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
   </section>
 {{else}}
 <section class="settings" aria-labelledby="settings-title">
   <a class="settings__back" href="/profile" data-link>← Мой профиль</a>
   <div class="settings__container">
     <h1 class="settings__title" id="settings-title">Настройки профиля</h1>
+    <div data-settings-offline{{#unless offline}} hidden{{/unless}}>
+      <p class="settings__hint" role="status">Доступен только просмотр. Для изменения профиля нужно соединение</p>
+    </div>
 
     {{> alert title="Не удалось сохранить изменения" className="settings__save-error"}}
 
     <form class="settings__card" id="settings-form" novalidate>
+      <fieldset class="settings__fields" data-settings-fields{{#if offline}} disabled{{/if}}>
       <div class="settings__photo">
         <img class="settings__avatar" src="{{avatarUrl}}" alt="Фото профиля" data-avatar>
         <div class="settings__photo-info">
@@ -26,17 +31,24 @@
       <hr class="settings__divider">
 
       {{> formField id="settings-nickname" name="nickname" type="text" label="Отображаемое имя" autocomplete="name" placeholder="Иван Петров" value=nickname}}
-      {{> formField id="settings-username" name="username" type="text" label="Имя пользователя" autocomplete="username" value=username readOnly=true}}
+      {{> formField id="settings-username" name="username" type="text" label="Имя пользователя" autocomplete="username" value=username disabled=true}}
 
       {{#if isAuthor}}
-        {{> select id="settings-category" name="category" label="Категория контента" placeholder="Выберите категорию" value=category options=categories}}
+        {{> select id="settings-category" name="category" label="Тематика постов" placeholder="Выберите тематику" value=category options=categories}}
 
         <div class="form-field">
           <label class="form-field__label" for="settings-bio">Описание деятельности</label>
           <textarea class="form-field__input form-field__input-textarea" id="settings-bio" name="bio" rows="3" aria-describedby="settings-bio-hint settings-bio-error">{{bio}}</textarea>
-          <p class="form-field__hint" id="settings-bio-hint">Максимальная длина описания — {{bioMax}} символов</p>
+          <p class="form-field__hint" id="settings-bio-hint">До {{bioMax}} символов</p>
           <p class="form-field__error" id="settings-bio-error" data-error-for="bio" aria-live="polite"></p>
         </div>
+        <section class="settings__tiers" aria-labelledby="settings-tiers-heading">
+          <div>
+            <h2 class="settings__label" id="settings-tiers-heading">Уровни подписки</h2>
+            <p class="settings__hint">Настройте цены и описания уровней</p>
+          </div>
+          <a class="button button_view_secondary" href="/settings/tiers" data-link>Настроить уровни</a>
+        </section>
       {{/if}}
 
       <hr class="settings__divider">
@@ -45,13 +57,14 @@
         <button class="button button_view_primary settings__button settings__button-submit" type="submit">Сохранить изменения</button>
         <a class="button button_view_secondary settings__button settings__button-cancel" href="/profile" data-link>Отмена</a>
       </div>
+      </fieldset>
     </form>
   </div>
 
   {{#> modal id="avatar-picker" title="Изменить фото" className="settings__modal settings__modal-picker"}}
     {{> alert title="Не удалось загрузить фото" className="settings__picker-error"}}
     <div class="settings__picker">
-      <p class="settings__picker-title">Выберите изображение для аватара</p>
+      <p class="settings__picker-title">Выберите фото профиля</p>
       <p class="settings__hint">JPG, PNG или WebP · до 5 МБ</p>
       <label class="button button_view_primary settings__button settings__button-file">
         Выбрать файл
@@ -64,7 +77,7 @@
     {{> avatarCropper}}
     <div class="settings__modal-actions">
       <button class="button button_view_secondary settings__button settings__button-crop-cancel" type="button" data-modal-close>Отмена</button>
-      <button class="button button_view_primary settings__button settings__button-apply" type="button" data-avatar-apply>Применить фото</button>
+      <button class="button button_view_primary settings__button settings__button-apply" type="button" data-avatar-apply>Сохранить фото</button>
     </div>
   {{/modal}}
 </section>

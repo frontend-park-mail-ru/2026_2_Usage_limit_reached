@@ -18,8 +18,11 @@
 @import url('./button.css');
 @import url('./profile.css');
 @import url('./feed.css');
+@import url('./search.css');
 @import url('./become-author.css');
 @import url('./settings.css');
+@import url('./subscription.css');
+@import url('../components/subscriptionTiers/subscriptionTiers.css');
 @import url('./rich-text.css');
 @import url('./post-editor.css');
 @import url('./post.css');
@@ -64,4 +67,8 @@ body {
   color: var(--color-text);
   font-family: 'Inter', sans-serif;
   font-optical-sizing: none;
+}
+
+[data-loading-delay]:not([data-loading-visible]) {
+  visibility: hidden;
 }
