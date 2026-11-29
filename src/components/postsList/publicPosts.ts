@@ -43,7 +43,11 @@ export function bindPublicPosts(
   const panel = requireElement<HTMLElement>(root, '[data-public-posts]');
   const unbindCovers = bindPostCardCovers(panel);
   const sortRoot = requireElement<HTMLElement>(root, '[data-public-sort]');
-  const options = POST_SORT_OPTIONS.map((option) => ({ ...option, selected: option.value === 'new' }));
+  const options = POST_SORT_OPTIONS.map((option) => ({
+    ...option,
+    selected: option.value === 'new',
+    shortLabel: feed && option.value === 'popular' ? 'Популярные' : undefined,
+  }));
   sortRoot.innerHTML = sortMenuTemplate({ id: feed ? 'feed-sort' : 'public-profile-sort', currentLabel: options[0].label, options });
   let sort: PostsSort = 'new';
   let cursor: string | null = null;
@@ -145,6 +149,7 @@ export function bindPublicPosts(
           publicProfile: !feed, feed, cards, isEmpty, hasMore: cursor !== null,
           feedStatus: filteredEmpty ? 'Посты не найдены' : undefined,
           feedStatusDetail: filteredEmpty ? 'Попробуйте изменить запрос, тему или фильтры' : undefined,
+          feedStatusMobileDetail: filteredEmpty ? 'Попробуйте изменить запрос или фильтры' : undefined,
         });
       }
       if (!offline && bindLike && cards.length > 0) {
