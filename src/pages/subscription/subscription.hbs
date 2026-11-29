@@ -1,5 +1,9 @@
 <section class="settings subscription" aria-labelledby="subscription-heading">
-  {{#if backHref}}<a class="settings__back" href="{{backHref}}" data-link>← {{#if confirmation}}К выбору уровня{{else if postId}}К посту{{else}}К профилю автора{{/if}}</a>{{/if}}
+  {{#if backHref}}
+    <a class="settings__back{{#unless confirmation}}{{#if postId}} subscription__back-to-post{{/if}}{{/unless}}" href="{{backHref}}" data-link>
+      ← {{#if confirmation}}К выбору уровня{{else if postId}}К посту{{else}}К профилю автора{{/if}}
+    </a>
+  {{/if}}
   <div class="settings__container">
     <h1 class="settings__title" id="subscription-heading">{{heading}}</h1>
     {{#if confirmation}}
@@ -28,6 +32,12 @@
         <div class="settings__card subscription__author">
           <img src="{{author.avatar}}" width="32" height="32" alt="" data-avatar>
           <p>{{author.name}}</p>
+          {{#if postTitle}}
+            <div class="subscription__post-context">
+              <p class="subscription__post-title">{{postTitle}}</p>
+              {{#if requiredTierName}}<p class="subscription__post-tier">Доступен с уровня «{{requiredTierName}}»</p>{{/if}}
+            </div>
+          {{/if}}
         </div>
       {{/if}}
       <div class="settings__card subscription__options">

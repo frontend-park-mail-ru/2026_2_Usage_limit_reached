@@ -26,6 +26,10 @@
   object-fit: cover;
 }
 
+.subscription__post-context {
+  display: none;
+}
+
 .subscription .subscription__options {
   gap: 16px;
 }
@@ -82,6 +86,15 @@
     font-size: 16px;
   }
 
+  .subscription .subscription__back-to-post {
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding-inline: 16px;
+    background: var(--color-white);
+  }
+
   .subscription .settings__container {
     gap: 16px;
   }
@@ -96,6 +109,35 @@
   .subscription .subscription__confirmation,
   .subscription__tier {
     gap: 12px;
+  }
+
+  .subscription .subscription__author:has(.subscription__post-context) {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .subscription__author:has(.subscription__post-context) > p {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    line-height: 19px;
+  }
+
+  .subscription__post-context {
+    display: grid;
+    flex-basis: 100%;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .subscription__post-title {
+    font-weight: 500;
+    line-height: 19px;
+  }
+
+  .subscription__post-tier {
+    font-size: 14px;
+    line-height: 17px;
   }
 
   .subscription .subscription__options,
