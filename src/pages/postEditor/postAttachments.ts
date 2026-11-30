@@ -1,4 +1,5 @@
 import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
+import { ConfirmDialog } from '@/components/confirmDialog/confirmDialog.ts';
 import type { RichEditor } from '@/components/richEditor/richEditor.ts';
 import { uploadAttachment } from '@/modules/api/attachments.ts';
 import type { AttachmentType, PostAttachment } from '@/modules/api/attachments.ts';
@@ -23,6 +24,12 @@ export function bindAttachments(
   const input = requireElement<HTMLInputElement>(picker, 'input[type="file"]');
   const template = requireElement<HTMLTemplateElement>(form, '[data-attachment-template]');
   const cardTemplate = requireElement<HTMLElement>(template.content, '[data-attachment]');
+  const dialogElement = requireElement<HTMLDialogElement>(form, '#remove-attachment-dialog');
+  const dialog = new ConfirmDialog(dialogElement);
+  const description = requireElement<HTMLElement>(dialogElement, '.confirm-dialog__text');
+  const cancel = requireElement<HTMLButtonElement>(dialogElement, '.confirm-dialog__button-cancel');
+  description.id = 'remove-attachment-description';
+  dialogElement.setAttribute('aria-describedby', description.id);
   const byId = new Map(attachments.map((attachment) => [attachment.id, attachment]));
   let before: ChildNode | null = null;
   let type: AttachmentType = 'image';
@@ -48,10 +55,19 @@ export function bindAttachments(
 
   function makeCard(onRemove?: () => void): HTMLElement {
     const card = cardTemplate.cloneNode(true) as HTMLElement;
-    requireElement(card, '.post-editor__attachment-close').addEventListener('click', () => {
-      onRemove?.();
-      editor.removeAttachment(card);
-      onChange();
+    const remove = requireElement<HTMLButtonElement>(card, '.post-editor__attachment-close');
+    remove.addEventListener('click', () => {
+      const name = requireElement(card, '[data-attachment-name]').textContent;
+      description.textContent = `Файл „${name}“ будет убран из текста поста.`;
+      remove.focus({ preventScroll: true });
+      dialog.open(null, async () => {
+        dialog.close();
+        onRemove?.();
+        editor.removeAttachment(card);
+        onChange();
+        return null;
+      });
+      cancel.focus({ preventScroll: true });
     });
     return card;
   }
@@ -140,7 +156,10 @@ export function bindAttachments(
     }
     void upload(file);
   }, { signal });
-  signal.addEventListener('abort', () => menu.destroy(), { once: true });
+  signal.addEventListener('abort', () => {
+    menu.destroy();
+    dialog.destroy();
+  }, { once: true });
 
   return {
     getUnfinished: () => [...form.querySelectorAll('[data-attachment]:not([data-attachment-id])')]
