@@ -29,6 +29,14 @@
   {{/chipRow}}
   <ul class="author-search__results" data-search-results hidden></ul>
   <div class="author-search__status" role="status" data-search-status></div>
+  <template data-search-skeleton>
+    <li class="author-search__result" aria-hidden="true">
+      <div class="author-search__card author-search__skeleton">
+        <span class="author-search__avatar"></span>
+        <div class="author-search__lines"><span></span><span></span><span></span></div>
+      </div>
+    </li>
+  </template>
   <div class="author-search__retry" data-search-retry hidden>
     <button class="button button_view_primary" type="button">Повторить</button>
   </div>
