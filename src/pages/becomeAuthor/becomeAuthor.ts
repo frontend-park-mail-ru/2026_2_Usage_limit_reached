@@ -255,14 +255,7 @@ function bindBecomeAuthor(root: HTMLElement, navigate: Navigate, profile: Profil
         showRequestError(root, 'Сессия изменилась. Проверьте профиль перед повтором.', true);
         return;
       }
-      if (result.author) {
-        finishSuccessfully();
-      } else {
-        requiresStatusCheck = true;
-        setBusy(false);
-        finishButtons.forEach((button) => { button.disabled = true; });
-        showRequestError(root, 'Не удалось подтвердить, что вы стали автором. Проверьте профиль перед повторной попыткой.', true);
-      }
+      finishSuccessfully();
     } catch (error) {
       if (!active || submittedVersion !== requestVersion) {
         return;

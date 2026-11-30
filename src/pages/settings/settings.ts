@@ -58,7 +58,10 @@ function buildSettingsViewModel(profile: Profile | SavedProfile) {
     category,
     bio: profile.author?.bio ?? '',
     bioMax: BIO_MAX,
-    categories: categories.map((value) => ({ value, selected: value === category })),
+    categories: [
+      { value: '', label: 'Без категории', selected: !category },
+      ...categories.map((value) => ({ value, selected: value === category })),
+    ],
   };
 }
 

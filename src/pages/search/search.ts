@@ -4,6 +4,7 @@ import { publicProfileRoute } from '@/app/paths.ts';
 import { searchAuthors } from '@/modules/api/authors.ts';
 import { checkSession } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
+import { setFieldError } from '@/modules/validation/bindForm.ts';
 import { PROFILE_CATEGORIES } from '@/pages/settings/settings.constants.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 
@@ -54,6 +55,20 @@ export function initSearch(root: HTMLElement): () => void {
     search();
   }
 
+  function updateQuery(): boolean {
+    const query = input.value.trim();
+    const length = [...query].length;
+    if (length === 1 || length > 64) {
+      setFieldError(form, 'q', 'Введите от 2 до 64 символов');
+      input.focus();
+      return false;
+    }
+    q = query;
+    return true;
+  }
+
+  input.addEventListener('input', () => setFieldError(form, 'q', null), { signal });
+
   trigger.addEventListener('click', () => {
     if (panel.open) {
       panel.close();
@@ -88,8 +103,10 @@ export function initSearch(root: HTMLElement): () => void {
   }, { signal });
   requireElement(panel, '[data-category-apply]').addEventListener('click', () => {
     panel.close();
+    if (!updateQuery()) {
+      return;
+    }
     trigger.focus();
-    q = input.value.trim();
     applyTags(options.filter((option) => option.checked).map((option) => option.value));
   }, { signal });
   chips.addEventListener('click', (event) => {
@@ -154,8 +171,9 @@ export function initSearch(root: HTMLElement): () => void {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    q = input.value.trim();
-    search();
+    if (updateQuery()) {
+      search();
+    }
   }, { signal });
   retry.addEventListener('click', loadMore, { signal });
 
