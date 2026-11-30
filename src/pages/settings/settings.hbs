@@ -1,13 +1,27 @@
-{{#if message}}
-  <section class="settings" aria-label="Настройки профиля">
-    {{#if isError}}<a class="settings__back" href="/profile" data-link>← Мой профиль</a>{{/if}}
-    <p class="{{#if isError}}settings__load-error{{else}}settings__loading{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
-  </section>
-{{else}}
 <section class="settings" aria-labelledby="settings-title">
   <a class="settings__back" href="/profile" data-link>← Мой профиль</a>
   <div class="settings__container">
     <h1 class="settings__title" id="settings-title">Настройки профиля</h1>
+    {{#if loading}}
+      <p class="settings__loading-status" role="status">{{message}}</p>
+      <div class="settings__card" aria-busy="true" data-settings-loading>
+        <div class="settings__fields settings__skeleton" aria-hidden="true">
+          <div class="settings__photo">
+            <span class="settings__avatar"></span>
+            <div class="settings__photo-info"><span></span><span></span></div>
+          </div>
+          <hr class="settings__divider">
+          {{#each skeletonFields}}
+            <div class="settings__skeleton-field{{#if tall}} settings__skeleton-field_tall{{/if}}"><span></span><span></span></div>
+          {{/each}}
+          {{#if isAuthor}}<div class="settings__skeleton-tiers"><span></span></div>{{/if}}
+          <hr class="settings__divider">
+          <div class="settings__actions"><span></span></div>
+        </div>
+      </div>
+    {{else if message}}
+      <p class="settings__load-error" role="status">{{message}}</p>
+    {{else}}
     <div data-settings-offline{{#unless offline}} hidden{{/unless}}>
       <p class="settings__hint" role="status">Доступен только просмотр. Для изменения профиля нужно соединение</p>
     </div>
@@ -59,8 +73,10 @@
       </div>
       </fieldset>
     </form>
+    {{/if}}
   </div>
 
+  {{#unless message}}
   {{#> modal id="avatar-picker" title="Изменить фото" className="settings__modal settings__modal-picker"}}
     {{> alert title="Не удалось загрузить фото" className="settings__picker-error"}}
     <div class="settings__picker">
@@ -80,5 +96,5 @@
       <button class="button button_view_primary settings__button settings__button-apply" type="button" data-avatar-apply>Сохранить фото</button>
     </div>
   {{/modal}}
+  {{/unless}}
 </section>
-{{/if}}
