@@ -1,6 +1,7 @@
 import feedTemplate from './feed.hbs';
 import { getFeed } from '@/modules/api/posts.ts';
 import { bindLikedPosts } from '@/components/postsList/bindLikedPosts.ts';
+import { FEED_SKELETON_CARDS } from '@/components/postsList/postsList.constants.ts';
 import type { Navigate } from '@/app/paths.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
@@ -20,7 +21,7 @@ const ATTACHMENT_FILTERS = [
 
 /** Показывает каркас общей ленты. */
 export function renderFeed(): string {
-  return feedTemplate({ topics: PROFILE_CATEGORIES, attachments: ATTACHMENT_FILTERS });
+  return feedTemplate({ topics: PROFILE_CATEGORIES, attachments: ATTACHMENT_FILTERS, skeletonCards: FEED_SKELETON_CARDS });
 }
 
 /**
