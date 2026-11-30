@@ -46,9 +46,36 @@
 }
 
 .donations__subtitle {
+  min-height: 1.2em;
   color: var(--color-input-placeholder);
   font-size: 16px;
 }
+
+.donations__loading-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.donations__list[hidden] { display: none; }
+.donations__panel:has([data-donations-skeleton]:not([hidden])) .donations__more { display: none; }
+
+.donation-card.donation-card_skeleton { padding-block: 36px; }
+.donation-card_skeleton span {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: rgb(61 64 91 / 12%);
+}
+.donation-card_skeleton .donation-card__meta { gap: 16px; width: min(60%, 144px); }
+.donation-card_skeleton .donation-card__meta span + span { width: 62%; }
+.donation-card_skeleton .donation-card__header > span { width: 56px; }
+.donation-card_skeleton > span { width: min(100%, 272px); }
+.donation-card_skeleton:first-child > span:first-of-type { width: min(100%, 390px); }
+.donation-card_skeleton:first-child > span:last-of-type { width: min(100%, 112px); }
 
 .donations__toolbar {
   display: flex;
@@ -159,6 +186,7 @@
 }
 
 @media (max-width: 720px) {
+  .donation-card.donation-card_skeleton { padding: 24px; }
   .donations {
     padding: 72px 16px 32px;
   }

@@ -21,8 +21,13 @@ import { ANONYMOUS_DONOR, DONATIONS_TABS, DONATIONS_TEXTS, LOADING_MESSAGE, LOAD
 
 /** Возвращает каркас страницы. */
 export function renderDonations(): string {
+  const isAuthor = authStore.getState().user?.isAuthor;
   return donationsTemplate({
     tabs: DONATIONS_TABS.map((item, index) => ({ ...item, selected: index === 0 })),
+    isAuthor,
+    subtitle: isAuthor === undefined ? '' : DONATIONS_TEXTS[isAuthor ? 'received' : 'sent'].subtitle,
+    loadingMessage: LOADING_MESSAGE,
+    skeletonCards: [1, 2, 3, 4, 5],
   });
 }
 
@@ -103,6 +108,16 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
   const toolbar = requireElement<HTMLElement>(root, '[data-donations-toolbar]');
   const panel = requireElement<HTMLElement>(root, '[data-donations-panel]');
   const list = requireElement<HTMLElement>(root, '[data-donations-list]');
+  const results = requireElement(root, '[data-donations-results]');
+  const skeleton = requireElement<HTMLElement>(root, '[data-donations-skeleton]');
+  const loadingStatus = requireElement(root, '[data-donations-loading-status]');
+  const showSkeleton = (show: boolean) => {
+    skeleton.hidden = !show;
+    results.setAttribute('aria-busy', String(show));
+    if (show !== Boolean(loadingStatus.textContent)) {
+      loadingStatus.textContent = show ? LOADING_MESSAGE : '';
+    }
+  };
   const empty = requireElement<HTMLElement>(root, '[data-donations-empty]');
   const more = requireElement<HTMLElement>(root, '[data-donations-more]');
   const moreText = requireElement<HTMLElement>(more, '[data-donations-more-text]');
@@ -146,10 +161,9 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
     updateNotice();
   };
 
-  const resetList = (keepLoading = false) => {
-    if (!keepLoading) {
-      cancelLoading(more);
-    }
+  const resetList = () => {
+    cancelLoading(more);
+    moreText.textContent = '';
     listVersion += 1;
     isLoading = false;
     cursor = null;
@@ -161,9 +175,9 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
     more.hidden = false;
   };
 
-  function showDirection(next: DonationsDirection, keepLoading = false): Promise<void> {
+  function showDirection(next: DonationsDirection): Promise<void> {
     direction = next;
-    resetList(keepLoading);
+    resetList();
     showDirectionTexts(root, next);
     return loadPage();
   }
@@ -174,7 +188,14 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
     }
     const version = listVersion;
     isLoading = true;
-    const stopLoading = setLoadingText(moreText, LOADING_MESSAGE);
+    const firstPage = cursor === null;
+    if (firstPage) {
+      moreText.textContent = '';
+      showSkeleton(true);
+    } else {
+      results.setAttribute('aria-busy', 'true');
+    }
+    const stopLoading = firstPage ? undefined : setLoadingText(moreText, LOADING_MESSAGE);
     updateNotice();
     try {
       const context = getSessionContext();
@@ -227,8 +248,9 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
       needsRetry = isBackendUnavailable(err);
       showError(donations.size > 0 ? 'Не удалось загрузить ещё пожертвования' : 'Не удалось загрузить пожертвования');
     } finally {
-      stopLoading();
-      if (version === listVersion) {
+      stopLoading?.();
+      if (isCurrent(version)) {
+        showSkeleton(false);
         isLoading = false;
         updateNotice();
         if (recoverAfterLoad && !starting) {
@@ -250,9 +272,10 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
     resetList();
     tabs?.destroy();
     tabs = undefined;
-    toolbar.hidden = true;
+    toolbar.hidden = !authStore.getState().user?.isAuthor;
+    toolbar.inert = true;
     root.querySelector<HTMLDialogElement>('.donation-message')?.close();
-    const stopLoading = setLoadingText(moreText, LOADING_MESSAGE);
+    showSkeleton(true);
     updateNotice();
     try {
       let profile;
@@ -279,12 +302,13 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
       panel.removeAttribute('role');
       panel.removeAttribute('aria-labelledby');
       const nextDirection = profile.author ? wantedDirection ?? 'received' : 'sent';
+      toolbar.hidden = !profile.author;
+      toolbar.inert = false;
       toolbar.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((button) => {
         button.setAttribute('aria-selected', String(button.dataset.tab === nextDirection));
         button.tabIndex = button.dataset.tab === nextDirection ? 0 : -1;
       });
       if (profile.author) {
-        toolbar.hidden = false;
         panel.setAttribute('role', 'tabpanel');
         panel.setAttribute('aria-labelledby', `donations-tabs-tab-${nextDirection}`);
         tabs = new Tabs(requireElement<HTMLElement>(toolbar, '.tabs'), (value) => {
@@ -293,7 +317,7 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
           showDirection(next);
         });
       }
-      await showDirection(nextDirection, true);
+      await showDirection(nextDirection);
     } catch (err) {
       if (!(err instanceof ApiError)) {
         throw err;
@@ -304,8 +328,10 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
       needsRetry = isBackendUnavailable(err);
       showError(err.status === 0 ? err.text : LOAD_ERROR);
     } finally {
-      stopLoading();
-      if (id === startRequest) {
+      if (active && id === startRequest && version === getSessionVersion()) {
+        if (!direction) {
+          showSkeleton(false);
+        }
         starting = false;
         updateNotice();
         if (recoverAfterLoad) {
