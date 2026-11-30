@@ -4,12 +4,15 @@
     {{> formField id="author-query" name="q" type="search" label="Отображаемое имя или имя пользователя" placeholder="Например, ivan_petrov" large=true}}
     <div class="author-search__filter">
       <button class="button author-search__categories" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="author-categories">Категории</button>
-      <dialog id="author-categories" class="author-search__panel" aria-labelledby="author-categories-title">
+      <dialog id="author-categories" class="author-search__panel" aria-labelledby="author-categories-title" aria-describedby="author-categories-hint">
         <div class="author-search__options">
           <h2 id="author-categories-title">Категории</h2>
-          {{#each categories}}
-            <label class="author-search__option"><input type="checkbox" value="{{this}}"> {{this}}</label>
-          {{/each}}
+          <small id="author-categories-hint">Можно выбрать до {{maxCategories}} категорий</small>
+          <div class="author-search__category-list">
+            {{#each categories}}
+              <label class="author-search__option"><input type="checkbox" value="{{this}}"> {{this}}</label>
+            {{/each}}
+          </div>
           <div class="author-search__actions">
             <button class="button button_view_secondary" type="button" data-category-reset>Сбросить</button>
             <button class="button button_view_primary" type="button" data-category-apply>Применить</button>

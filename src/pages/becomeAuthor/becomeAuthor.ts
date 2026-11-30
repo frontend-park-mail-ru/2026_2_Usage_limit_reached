@@ -4,12 +4,11 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { checkSession, getSessionContext, isSessionCurrent } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { becomeAuthor } from '@/modules/profile/profile.actions.ts';
-import type { AuthorCreationInput, Profile } from '@/modules/api/profile.types.ts';
+import type { Profile } from '@/modules/api/profile.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { becomeAuthorSchema } from '@/modules/validation/schemas.ts';
 import { validate } from '@/modules/validation/validate.ts';
-import { setFieldError } from '@/modules/validation/bindForm.ts';
-import type { FormValues } from '@/modules/validation/validation.types.ts';
+import { bindValidation, setFieldError, showErrors } from '@/modules/validation/bindForm.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { PROFILE_CATEGORIES } from '@/pages/settings/settings.constants.ts';
 import { Select } from '@/components/select/select.ts';
@@ -223,19 +222,14 @@ function bindBecomeAuthor(root: HTMLElement, navigate: Navigate, profile: Profil
     }
     const description = bioInput.value;
     const category = selectInput.value;
-    const values: FormValues = { bio: description, category };
-    const validation = validate(values, becomeAuthorSchema);
-    setFieldError(form, 'bio', validation.errors.bio ?? null);
+    const validation = validate({ bio: description, category }, becomeAuthorSchema);
     if (!validation.isValid) {
+      showErrors(form, validation.errors);
       setStep('profile');
-      bioInput.focus();
+      (validation.errors.category ? selectInput : bioInput).focus();
       return;
     }
 
-    const input: AuthorCreationInput = { bio: description.trim() };
-    if (category) {
-      input.category = category;
-    }
     clearRequestError();
     requestPending = true;
     const submittedPostVersion = ++postVersion;
@@ -244,7 +238,7 @@ function bindBecomeAuthor(root: HTMLElement, navigate: Navigate, profile: Profil
     const submittedContext = context;
     const submittedVersion = requestVersion;
     try {
-      const result = await becomeAuthor(input, submittedContext);
+      const result = await becomeAuthor({ bio: description.trim(), category }, submittedContext);
       if (!active || submittedVersion !== requestVersion) {
         return;
       }
@@ -289,19 +283,7 @@ function bindBecomeAuthor(root: HTMLElement, navigate: Navigate, profile: Profil
     }
   };
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (submitting) {
-      return;
-    }
-    const validation = validate({ bio: bioInput.value, category: selectInput.value }, becomeAuthorSchema);
-    setFieldError(form, 'bio', validation.errors.bio ?? null);
-    if (!validation.isValid) {
-      bioInput.focus();
-      return;
-    }
-    setStep('payment');
-  });
+  bindValidation(form, becomeAuthorSchema, () => setStep('payment'));
 
   bioInput.addEventListener('input', () => {
     const characterCount = [...bioInput.value].length;
@@ -364,10 +346,7 @@ export function initBecomeAuthor(
         navigate(ROUTES.profile, { replace: true, force: true });
         return;
       }
-      const categories = [
-        { value: '', label: 'Не выбрано', selected: false },
-        ...PROFILE_CATEGORIES.map((value) => ({ value, selected: false })),
-      ];
+      const categories = PROFILE_CATEGORIES.map((value) => ({ value, selected: false }));
       root.innerHTML = becomeAuthorTemplate({
         bioMax: BIO_MAX,
         nickname: profile.user.nickname,

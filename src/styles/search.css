@@ -67,8 +67,16 @@
 
 .author-search__options {
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: 4px;
+  box-sizing: border-box;
+  max-height: min(65dvh, 520px);
   padding: 8px;
+}
+
+.author-search__category-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .author-search__options h2 {
@@ -111,6 +119,11 @@
 .author-search__option input:checked {
   border-color: var(--color-primary);
   background: var(--color-primary) url('/assets/select/check-white.svg') center no-repeat;
+}
+
+.author-search__option:has(:disabled) {
+  color: rgb(61 64 91 / 60%);
+  cursor: default;
 }
 
 .author-search__actions {
@@ -236,6 +249,7 @@
 
   .author-search__options {
     gap: 8px;
+    max-height: 100dvh;
     padding: 20px 16px 24px;
   }
 
