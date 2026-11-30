@@ -13,6 +13,7 @@ authDispatcher.register((action) => {
         username: action.user.username,
         nickname: action.user.nickname,
         avatar_url: action.user.avatar_url,
+        isAuthor: action.user.isAuthor,
       }),
     });
   } else {

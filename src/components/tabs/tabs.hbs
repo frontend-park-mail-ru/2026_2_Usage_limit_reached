@@ -1,4 +1,4 @@
-<div class="tabs{{#if className}} {{className}}{{/if}}" role="tablist" aria-label="{{label}}">
+<div class="tabs{{#if className}} {{className}}{{/if}}" role="tablist" aria-label="{{label}}"{{#if inert}} inert{{/if}}>
   {{#each items}}
     <button
       class="tabs__tab"

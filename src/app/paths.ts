@@ -33,6 +33,7 @@ export type NavigationPath = RoutePath | `${RoutePath}?${string}`;
 export interface NavigateOptions {
   replace?: boolean;
   force?: boolean;
+  authorProfile?: boolean;
 }
 
 export type Navigate = (path: NavigationPath, options?: NavigateOptions) => void;

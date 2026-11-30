@@ -1,4 +1,3 @@
-import { startLoading, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import profileTemplate from './publicProfile.hbs';
 import { bindProfileBio } from '@/components/profileBio/profileBio.ts';
 import { DonateDialog } from '@/components/donateDialog/donateDialog.ts';
@@ -16,6 +15,7 @@ import type { Navigate } from '@/app/paths.ts';
 import type { RouteParams } from '@/app/router.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { LOAD_ERROR, LOADING_MESSAGE } from './profile.constants.ts';
+import { FEED_SKELETON_CARDS } from '@/components/postsList/postsList.constants.ts';
 import { bindLikedPosts } from '@/components/postsList/bindLikedPosts.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
 
@@ -37,9 +37,13 @@ function getPublicProfileBackHref(): string {
   }
 }
 
-/** Показывает состояние загрузки публичного профиля. */
+/** Показывает нейтральный каркас публичного профиля. */
 export function renderPublicProfile(): string {
-  return profileTemplate({ message: LOADING_MESSAGE, loading: true, backHref: getPublicProfileBackHref() });
+  const isAuthor = history.state?.authorProfilePath === window.location.pathname + window.location.search;
+  return profileTemplate({
+    message: LOADING_MESSAGE, loading: true, backHref: getPublicProfileBackHref(), isAuthor,
+    skeletonCards: isAuthor ? FEED_SKELETON_CARDS : undefined,
+  });
 }
 
 /**
@@ -72,21 +76,27 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
   let dialog: DonateDialog | undefined;
   let disposeBio: (() => void) | undefined;
 
-  async function load(): Promise<void> {
+  async function load(refresh = false): Promise<void> {
     const id = ++request;
     let version = getSessionVersion();
     const isCurrent = () => active && id === request && version === getSessionVersion();
+    const previousVersion = version;
+    const retained = refresh && offline ? root.querySelector('[data-public-posts]:has([data-posts-grid] > *)') : null;
     busy = true;
-    disposePosts?.();
-    disposeBio?.();
-    dialog?.destroy();
-    disposePosts = undefined;
-    setRefreshNotice(needsRetry ? { pending: true } : null, () => { void load(); });
-    disposeBio = undefined;
-    dialog = undefined;
-    cancelLoading(root);
-    root.innerHTML = renderPublicProfile();
-    const stopLoading = startLoading(root);
+    const disposeView = () => {
+      disposePosts?.();
+      disposeBio?.();
+      dialog?.destroy();
+      disposePosts = disposeBio = undefined;
+      dialog = undefined;
+    };
+    if (!retained) {
+      disposeView();
+      if (!root.querySelector('[data-profile-loading]')) {
+        root.innerHTML = renderPublicProfile();
+      }
+    }
+    setRefreshNotice(needsRetry ? { pending: true } : null, () => { void load(true); });
     try {
       if (authStore.getState().status === 'unknown' || offline) {
         await checkSession().catch(() => {});
@@ -103,6 +113,7 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
       offline = savedAt !== undefined || !navigator.onLine;
       needsRetry = offline;
       document.title = user.nickname;
+      disposeView();
       root.innerHTML = profileTemplate({
         name: user.nickname, username: `@${user.username}`, avatarUrl: user.avatar_url ?? AVATAR_PLACEHOLDER,
         bio: author?.bio, isAuthor: !!author,
@@ -112,6 +123,9 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
       });
       disposeBio = bindProfileBio(root);
       if (author) {
+        if (retained && previousVersion === version) {
+          requireElement(root, '[data-public-posts]').replaceChildren(...retained.childNodes);
+        }
         disposePosts = bindLikedPosts(root, (query) => getPublicPosts(params.username, query), navigate, false, params.username, offline,
           (state, retry) => { if (!needsRetry) { setRefreshNotice(state, retry); } }).destroy;
         const donate = requireElement<HTMLButtonElement>(root, '[data-donate]');
@@ -162,26 +176,27 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
     } catch (error) {
       if (isCurrent()) {
         needsRetry = !(error instanceof ApiError && [401, 403, 404].includes(error.status));
-        disposeBio?.();
-        const missing = error instanceof ApiError && error.status === 404;
-        root.innerHTML = profileTemplate({
-          backHref,
-          message: missing ? 'Профиль не найден' : 'Не удалось загрузить профиль', isError: true,
-        });
+        if (!retained || !needsRetry || previousVersion !== version) {
+          disposeView();
+          const missing = error instanceof ApiError && error.status === 404;
+          root.innerHTML = profileTemplate({
+            backHref,
+            message: missing ? 'Профиль не найден' : 'Не удалось загрузить профиль', isError: true,
+          });
+        }
       }
     } finally {
-      stopLoading();
       if (id === request) {
         busy = false;
         if (needsRetry) {
-          setRefreshNotice({ pending: false }, () => { void load(); });
+          setRefreshNotice({ pending: false }, () => { void load(true); });
         } else if (!disposePosts) {
           setRefreshNotice(null);
         }
         if (recoverAfterLoad) {
           recoverAfterLoad = false;
           if (active && needsRetry) {
-            void load();
+            void load(true);
           }
         }
       }
@@ -191,7 +206,7 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
     if (busy) {
       recoverAfterLoad = true;
     } else {
-      void load();
+      void load(true);
     }
   }, () => active && (needsRetry || busy) && !root.querySelector('dialog[open]'));
   const handleOffline = () => {
@@ -208,7 +223,7 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
       subscribe.setAttribute('aria-disabled', 'true');
       subscribe.removeAttribute('href');
     }
-    setRefreshNotice({ pending: busy }, () => { void load(); });
+    setRefreshNotice({ pending: busy }, () => { void load(true); });
   };
   window.addEventListener('offline', handleOffline);
   let previous = authStore.getState();
@@ -225,7 +240,6 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
   return () => {
     active = false;
     root.removeEventListener('click', handleBack, true);
-    cancelLoading(root);
     unsubscribe();
     unbindRecovery();
     window.removeEventListener('offline', handleOffline);

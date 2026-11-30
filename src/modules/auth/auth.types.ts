@@ -6,6 +6,7 @@ export interface SessionUser {
   readonly username: string;
   readonly nickname: string;
   readonly avatar_url?: string;
+  readonly isAuthor?: boolean;
 }
 
 /** Контекст подтверждённого аккаунта, заменяется после повторного входа. */
