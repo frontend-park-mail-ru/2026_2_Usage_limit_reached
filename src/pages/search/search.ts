@@ -1,5 +1,6 @@
 import searchTemplate from './search.hbs';
 import authorResultTemplate from './authorResult.hbs';
+import { bindChipRow } from '@/components/chipRow/chipRow.ts';
 import { publicProfileRoute } from '@/app/paths.ts';
 import { searchAuthors } from '@/modules/api/authors.ts';
 import { checkSession } from '@/modules/auth/auth.actions.ts';
@@ -8,9 +9,11 @@ import { setFieldError } from '@/modules/validation/bindForm.ts';
 import { PROFILE_CATEGORIES } from '@/pages/settings/settings.constants.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 
+const MAX_CATEGORIES = 5;
+
 /** Показывает форму поиска авторов. */
 export function renderSearch(): string {
-  return searchTemplate({ categories: PROFILE_CATEGORIES });
+  return searchTemplate({ categories: PROFILE_CATEGORIES, maxCategories: MAX_CATEGORIES });
 }
 
 /** Подключает поиск и отключает его при уходе со страницы. */
@@ -22,6 +25,7 @@ export function initSearch(root: HTMLElement): () => void {
   const retry = requireElement<HTMLElement>(root, '[data-search-retry]');
   const events = new AbortController();
   const { signal } = events;
+  bindChipRow(root, signal);
   const filter = requireElement(form, '.author-search__filter');
   const trigger = requireElement<HTMLButtonElement>(filter, '.author-search__categories');
   const panel = requireElement<HTMLDialogElement>(filter, '#author-categories');
@@ -32,6 +36,11 @@ export function initSearch(root: HTMLElement): () => void {
   let q = '';
   let version = 0;
   let cursor: string | null = null;
+
+  function updateCategoryOptions(): void {
+    const atLimit = options.filter((option) => option.checked).length >= MAX_CATEGORIES;
+    options.forEach((option) => { option.disabled = atLimit && !option.checked; });
+  }
 
   const observer = new IntersectionObserver((entries) => {
     if (retry.hidden && entries.some((entry) => entry.isIntersecting)) {
@@ -49,7 +58,7 @@ export function initSearch(root: HTMLElement): () => void {
     tags = next;
     trigger.textContent = tags.length ? `Категории · ${tags.length}` : 'Категории';
     chips.hidden = tags.length === 0;
-    chips.querySelectorAll<HTMLButtonElement>('button').forEach((chip) => {
+    chips.querySelectorAll<HTMLButtonElement>('[data-tag]').forEach((chip) => {
       chip.hidden = !tags.includes(chip.dataset.tag ?? '');
     });
     search();
@@ -75,6 +84,7 @@ export function initSearch(root: HTMLElement): () => void {
       return;
     }
     options.forEach((option) => { option.checked = tags.includes(option.value); });
+    updateCategoryOptions();
     if (mobile.matches) {
       panel.showModal();
     } else {
@@ -98,8 +108,10 @@ export function initSearch(root: HTMLElement): () => void {
     }
   }, { signal });
   mobile.addEventListener('change', () => panel.close(), { signal });
+  panel.addEventListener('change', updateCategoryOptions, { signal });
   requireElement(panel, '[data-category-reset]').addEventListener('click', () => {
     options.forEach((option) => { option.checked = false; });
+    updateCategoryOptions();
   }, { signal });
   requireElement(panel, '[data-category-apply]').addEventListener('click', () => {
     panel.close();
