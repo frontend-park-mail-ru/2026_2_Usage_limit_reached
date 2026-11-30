@@ -7,6 +7,7 @@ import { ApiError } from '@/modules/api/request.ts';
 import { isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { bindAttachmentDeletion } from './attachmentDeletion.ts';
 import { ATTACHMENT_OPTIONS, validateAttachment } from './attachmentValidation.ts';
 import { showAttachmentPreview } from './attachmentPreview.ts';
 
@@ -31,6 +32,8 @@ export function bindAttachments(
   description.id = 'remove-attachment-description';
   dialogElement.setAttribute('aria-describedby', description.id);
   const byId = new Map(attachments.map((attachment) => [attachment.id, attachment]));
+  const abortUploads = new WeakMap<HTMLElement, () => void>();
+  let restoreSelection: (() => void) | undefined;
   let before: ChildNode | null = null;
   let type: AttachmentType = 'image';
 
@@ -53,22 +56,42 @@ export function bindAttachments(
     }
   });
 
+  function confirmRemoval(card: HTMLElement, restore?: () => void): void {
+    if (dialogElement.open) {
+      return;
+    }
+    restoreSelection = restore;
+    const name = requireElement(card, '[data-attachment-name]').textContent;
+    description.textContent = `Файл „${name}“ будет убран из текста поста.`;
+    if (!restore) {
+      requireElement<HTMLButtonElement>(card, '.post-editor__attachment-close').focus({ preventScroll: true });
+    }
+    dialog.open(null, async () => {
+      restoreSelection = undefined;
+      dialog.close();
+      abortUploads.get(card)?.();
+      editor.removeAttachment(card);
+      onChange();
+      return null;
+    });
+    cancel.focus({ preventScroll: true });
+  }
+
+  dialogElement.addEventListener('close', () => {
+    if (!dialogElement.open) {
+      const restore = restoreSelection;
+      restoreSelection = undefined;
+      restore?.();
+    }
+  }, { signal });
+  bindAttachmentDeletion(requireElement(form, '.rich-editor__content'), confirmRemoval, signal);
+
   function makeCard(onRemove?: () => void): HTMLElement {
     const card = cardTemplate.cloneNode(true) as HTMLElement;
-    const remove = requireElement<HTMLButtonElement>(card, '.post-editor__attachment-close');
-    remove.addEventListener('click', () => {
-      const name = requireElement(card, '[data-attachment-name]').textContent;
-      description.textContent = `Файл „${name}“ будет убран из текста поста.`;
-      remove.focus({ preventScroll: true });
-      dialog.open(null, async () => {
-        dialog.close();
-        onRemove?.();
-        editor.removeAttachment(card);
-        onChange();
-        return null;
-      });
-      cancel.focus({ preventScroll: true });
-    });
+    if (onRemove) {
+      abortUploads.set(card, onRemove);
+    }
+    requireElement(card, '.post-editor__attachment-close').addEventListener('click', () => confirmRemoval(card));
     return card;
   }
 
