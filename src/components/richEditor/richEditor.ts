@@ -27,6 +27,7 @@ export class RichEditor {
   private readonly onSelectionChange: () => void;
   private readonly onSubmit: () => void;
   private savedRange: Range | null = null;
+  private attachmentPosition: ChildNode | null = null;
 
   /**
    * @param root
@@ -68,7 +69,7 @@ export class RichEditor {
   /** Возвращает текст и маркеры готовых вложений. */
   getHtml(): string {
     let body = this.content;
-    if (body.querySelector('[data-attachment], [data-attachment-tail]')) {
+    if (body.querySelector('[data-attachment], [data-editor-empty-paragraph]')) {
       body = document.createElement('div');
       for (const node of this.content.childNodes) {
         const isCard = node instanceof HTMLElement && node.hasAttribute('data-attachment');
@@ -84,9 +85,9 @@ export class RichEditor {
           card.remove();
         }
       });
-      body.querySelectorAll('[data-attachment-tail]').forEach((paragraph) => {
+      body.querySelectorAll('[data-editor-empty-paragraph]').forEach((paragraph) => {
         if (paragraph.textContent?.trim()) {
-          paragraph.removeAttribute('data-attachment-tail');
+          paragraph.removeAttribute('data-editor-empty-paragraph');
         } else {
           paragraph.remove();
         }
@@ -95,12 +96,18 @@ export class RichEditor {
     return body.textContent?.trim() || body.querySelector('li, figure[data-attachment-id]') ? body.innerHTML : '';
   }
 
-  /** Запоминает узел, перед которым нужно вставить вложение. */
+  /** Возвращает позицию вставки, сохранённую при редактировании текста. */
   getAttachmentPosition(): ChildNode | null {
-    const selection = document.getSelection();
-    const range = selection?.rangeCount && this.content.contains(selection.focusNode)
-      ? selection.getRangeAt(0) : this.savedRange;
-    if (!range || !this.content.contains(range.endContainer)) {
+    return this.attachmentPosition;
+  }
+
+  /** Возвращает фокус к текущему выделению текста. */
+  focusText(): void {
+    this.restoreSelection();
+  }
+
+  private getInsertionAnchor(range: Range): ChildNode | null {
+    if (!this.content.contains(range.endContainer)) {
       return null;
     }
     if (range.endContainer === this.content) {
@@ -110,35 +117,81 @@ export class RichEditor {
     while (node.parentNode && node.parentNode !== this.content) {
       node = node.parentNode;
     }
-    return node.nextSibling;
+    return node instanceof HTMLElement && node.hasAttribute('data-editor-empty-paragraph') ? node : node.nextSibling;
   }
 
-  /** Вставляет карточку и оставляет место для ввода после последнего вложения. */
+  /** Вставляет карточку и ставит курсор в начало текста под ней. */
   insertAttachment(card: HTMLElement, before: ChildNode | null): void {
-    const tail = this.content.querySelector(':scope > [data-attachment-tail]:last-child');
-    let next = before?.parentNode === this.content ? before : tail;
-    while (next instanceof HTMLElement && next.hasAttribute('data-attachment')) {
-      next = next.nextSibling;
-    }
+    const tail = this.content.querySelector(':scope > [data-editor-empty-paragraph]:last-child');
+    const next = before?.parentNode === this.content ? before : tail;
     this.content.insertBefore(card, next);
-    this.ensureAttachmentTail();
+    this.ensureGapBefore(card);
+    this.focusAt(card.nextSibling);
     this.sync();
   }
 
-  /** Добавляет пустой абзац для ввода после последней карточки. */
-  private ensureAttachmentTail(): void {
-    const last = this.content.lastChild;
-    if (last instanceof HTMLElement && last.hasAttribute('data-attachment')) {
-      const paragraph = document.createElement('p');
-      paragraph.setAttribute('data-attachment-tail', '');
-      paragraph.append(document.createElement('br'));
-      last.after(paragraph);
+  private createEmptyParagraph(): HTMLParagraphElement {
+    const paragraph = document.createElement('p');
+    paragraph.setAttribute('data-editor-empty-paragraph', '');
+    paragraph.append(document.createElement('br'));
+    return paragraph;
+  }
+
+  private ensureGapBefore(card: HTMLElement): void {
+    const previous = this.contentSibling(card.previousSibling, 'previousSibling');
+    if (previous instanceof HTMLElement && previous.hasAttribute('data-attachment')) {
+      card.before(this.createEmptyParagraph());
     }
   }
 
-  /** Убирает карточку и обновляет поле. */
+  private contentSibling(node: ChildNode | null, direction: 'nextSibling' | 'previousSibling'): ChildNode | null {
+    while (node && (node.nodeType === Node.COMMENT_NODE || (node instanceof Text && !node.data.trim()))) {
+      node = node[direction];
+    }
+    return node;
+  }
+
+  private focusAt(next: ChildNode | null): void {
+    next = this.contentSibling(next, 'nextSibling');
+    const block = next instanceof HTMLElement && next.matches('ol, ul') ? next.querySelector(':scope > li') : next;
+    const editable = block instanceof Text
+      || (block instanceof HTMLElement && block.isContentEditable && block.matches(`${TEXT_BLOCKS}, div`));
+    let target = editable ? block : null;
+    if (!target) {
+      target = this.createEmptyParagraph();
+      this.content.insertBefore(target, next);
+    }
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    range.collapse(true);
+    this.content.focus({ preventScroll: true });
+    const selection = document.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    this.handleSelectionChange();
+    const bounds = range.getClientRects()[0] ?? (target instanceof HTMLElement ? target.getBoundingClientRect() : null);
+    if (bounds) {
+      const viewport = window.visualViewport;
+      const top = viewport?.offsetTop ?? 0;
+      const styles = getComputedStyle(this.content);
+      const bottom = top + (viewport?.height ?? window.innerHeight) - (parseFloat(styles.scrollMarginBottom) || 0);
+      const lineBottom = bounds.top + (parseFloat(styles.lineHeight) || bounds.height);
+      const offset = bounds.top < top ? bounds.top - top : Math.max(0, lineBottom - bottom);
+      if (offset) {
+        window.scrollBy({ top: offset, behavior: 'instant' });
+      }
+    }
+  }
+
+  /** Убирает карточку и возвращает курсор к месту удаления. */
   removeAttachment(card: HTMLElement): void {
+    const { nextSibling } = card;
+    const previous = this.contentSibling(card.previousSibling, 'previousSibling');
     card.remove();
+    if (previous instanceof HTMLElement && previous.hasAttribute('data-editor-empty-paragraph')) {
+      previous.remove();
+    }
+    this.focusAt(nextSibling);
     this.sync();
   }
 
@@ -149,11 +202,18 @@ export class RichEditor {
    */
   setValue(html: string, restoreAttachment?: (id: string) => HTMLElement): void {
     this.content.innerHTML = sanitizeHtml(html, !!restoreAttachment);
+    this.savedRange = null;
+    this.attachmentPosition = null;
     if (restoreAttachment) {
       this.content.querySelectorAll<HTMLElement>('figure[data-attachment-id]').forEach((marker) => {
-        marker.replaceWith(restoreAttachment(marker.getAttribute('data-attachment-id') ?? ''));
+        const card = restoreAttachment(marker.getAttribute('data-attachment-id') ?? '');
+        marker.replaceWith(card);
+        this.ensureGapBefore(card);
       });
-      this.ensureAttachmentTail();
+      const last = this.contentSibling(this.content.lastChild, 'previousSibling');
+      if (last instanceof HTMLElement && last.hasAttribute('data-attachment')) {
+        this.content.append(this.createEmptyParagraph());
+      }
     }
     this.sync();
   }
@@ -187,10 +247,10 @@ export class RichEditor {
     if (this.content.querySelector('p, h3, ul, ol, [data-attachment]')) {
       return;
     }
-    const paragraph = document.createElement('p');
-    paragraph.append(...this.content.childNodes);
-    if (!paragraph.textContent) {
-      paragraph.replaceChildren(document.createElement('br'));
+    const paragraph = this.createEmptyParagraph();
+    if (this.content.textContent) {
+      paragraph.removeAttribute('data-editor-empty-paragraph');
+      paragraph.replaceChildren(...this.content.childNodes);
     }
     this.content.replaceChildren(paragraph);
     const range = document.createRange();
@@ -203,9 +263,9 @@ export class RichEditor {
   /** Ввод текста. */
   private handleInput(): void {
     this.ensureParagraph();
-    this.content.querySelectorAll('[data-attachment-tail]').forEach((paragraph) => {
+    this.content.querySelectorAll('[data-editor-empty-paragraph]').forEach((paragraph) => {
       if (paragraph.textContent?.trim()) {
-        paragraph.removeAttribute('data-attachment-tail');
+        paragraph.removeAttribute('data-editor-empty-paragraph');
       }
     });
     this.sync();
@@ -253,6 +313,9 @@ export class RichEditor {
       return;
     }
     this.savedRange = selection.getRangeAt(0).cloneRange();
+    if (document.activeElement === this.content) {
+      this.attachmentPosition = this.getInsertionAnchor(this.savedRange);
+    }
     this.updateToolbar();
   }
 

@@ -52,7 +52,6 @@ export function bindAttachments(
       onRemove?.();
       editor.removeAttachment(card);
       onChange();
-      add.focus();
     });
     return card;
   }
@@ -69,6 +68,11 @@ export function bindAttachments(
     }
   }
 
+  input.addEventListener('cancel', () => {
+    if (!form.inert && isSessionCurrent(context)) {
+      add.focus({ preventScroll: true });
+    }
+  }, { signal });
   input.addEventListener('change', () => {
     const selected = input.files?.[0];
     input.value = '';
@@ -110,26 +114,31 @@ export function bindAttachments(
         }
       } catch (error) {
         if (card.isConnected && !uploadSignal.aborted && isSessionCurrent(context)) {
-          const wasVisible = card.getBoundingClientRect().bottom <= window.innerHeight;
           const rejected = error instanceof ApiError && (error.status === 413 || error.status === 415);
           show(rejected ? error.text : 'Не удалось загрузить файл', true, !rejected);
-          if (wasVisible) {
-            card.scrollIntoView({ block: 'nearest' });
-          }
         }
       } finally {
         pending = undefined;
       }
     }
 
-    retry.addEventListener('click', () => { void upload(file); });
+    retry.addEventListener('pointerdown', (event) => {
+      if (event.button === 0) {
+        event.preventDefault();
+      }
+    });
+    retry.addEventListener('click', () => {
+      if (document.activeElement === retry) {
+        editor.focusText();
+      }
+      void upload(file);
+    });
     if (issue) {
       const limit = ATTACHMENT_OPTIONS[type].maxMiB;
       show(issue === 'size' ? `Файл слишком большой. Выберите файл размером до ${limit} МиБ`
         : 'Этот формат файла не подходит. Выберите другой', true);
     }
     void upload(file);
-    card.scrollIntoView({ block: 'nearest' });
   }, { signal });
   signal.addEventListener('abort', () => menu.destroy(), { once: true });
 
