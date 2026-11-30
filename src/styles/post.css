@@ -184,19 +184,11 @@
 }
 
 .post-page__attachment_file,
-.post-page__attachment_unavailable,
-.post-page__attachment_media {
+.post-page__attachment_unavailable {
   padding: 8px 8px 8px 16px;
   border: 1px solid var(--color-sidebar-border);
   border-radius: 12px;
   background: rgba(61, 64, 91, 0.04);
-}
-
-.post-page__attachment_media {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding: 16px;
 }
 
 .post-page__attachment_file {
@@ -380,16 +372,6 @@
 
   .post-page__attachment:not(:last-child) {
     margin-bottom: 16px;
-  }
-
-  .post-page__attachment_media {
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-
-  .post-page__attachment_media > :is(figcaption, .post-page__file-size) {
-    display: none;
   }
 
   .post-page__footer {
