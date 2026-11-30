@@ -1,5 +1,6 @@
 import searchTemplate from './search.hbs';
 import authorResultTemplate from './authorResult.hbs';
+import { bindChipRow } from '@/components/chipRow/chipRow.ts';
 import { publicProfileRoute } from '@/app/paths.ts';
 import { searchAuthors } from '@/modules/api/authors.ts';
 import { checkSession } from '@/modules/auth/auth.actions.ts';
@@ -24,6 +25,7 @@ export function initSearch(root: HTMLElement): () => void {
   const retry = requireElement<HTMLElement>(root, '[data-search-retry]');
   const events = new AbortController();
   const { signal } = events;
+  bindChipRow(root, signal);
   const filter = requireElement(form, '.author-search__filter');
   const trigger = requireElement<HTMLButtonElement>(filter, '.author-search__categories');
   const panel = requireElement<HTMLDialogElement>(filter, '#author-categories');
@@ -56,7 +58,7 @@ export function initSearch(root: HTMLElement): () => void {
     tags = next;
     trigger.textContent = tags.length ? `Категории · ${tags.length}` : 'Категории';
     chips.hidden = tags.length === 0;
-    chips.querySelectorAll<HTMLButtonElement>('button').forEach((chip) => {
+    chips.querySelectorAll<HTMLButtonElement>('[data-tag]').forEach((chip) => {
       chip.hidden = !tags.includes(chip.dataset.tag ?? '');
     });
     search();
