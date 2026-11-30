@@ -48,7 +48,6 @@ export function renderSettings(): string {
  */
 function buildSettingsViewModel(profile: Profile | SavedProfile) {
   const category = profile.author?.category ?? '';
-  const categories = [...new Set([...(category ? [category] : []), ...PROFILE_CATEGORIES])];
   return {
     nickname: profile.user.nickname,
     username: profile.user.username,
@@ -58,10 +57,7 @@ function buildSettingsViewModel(profile: Profile | SavedProfile) {
     category,
     bio: profile.author?.bio ?? '',
     bioMax: BIO_MAX,
-    categories: [
-      { value: '', label: 'Без категории', selected: !category },
-      ...categories.map((value) => ({ value, selected: value === category })),
-    ],
+    categories: PROFILE_CATEGORIES.map((value) => ({ value, selected: value === category })),
   };
 }
 
@@ -73,8 +69,8 @@ function buildSettingsViewModel(profile: Profile | SavedProfile) {
 function buildProfileUpdate(profile: Profile, values: FormValues): ProfileUpdate {
   const data: ProfileUpdate = { nickname: values.nickname };
   const author = profile.author;
-  const category = values.category || null;
-  if (author && (values.bio !== author.bio || category !== (author.category ?? null))) {
+  const category = values.category && values.category !== author?.category ? values.category : undefined;
+  if (author && (values.bio !== author.bio || category)) {
     data.author = { bio: values.bio, category };
   }
   return data;

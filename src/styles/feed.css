@@ -171,6 +171,12 @@
   border-bottom: 1px solid rgb(61 64 91 / 12%);
 }
 
+.feed__filter-sheet .feed__topic-section .feed__attachment-options {
+  max-height: 35dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .feed__filter-sheet {
   position: fixed;
   inset: auto 0 0;
@@ -403,24 +409,14 @@ html:has(.feed__filter-sheet[open]) {
 }
 
 .feed__topics {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
   min-height: 40px;
 }
 
 .feed__topics .button {
-  width: auto;
-  padding-inline: 14px;
-  border-radius: 18px;
   background: var(--color-white);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 14px;
 }
 
-.feed__topics [aria-pressed='true'] {
+.feed__topics .button[aria-pressed='true'] {
   background: var(--color-text);
   color: var(--color-white);
 }
@@ -574,6 +570,7 @@ html:has(.feed__filter-sheet[open]) {
 
   .feed .post-card__excerpt {
     -webkit-line-clamp: 6;
+    line-clamp: 6;
   }
 
   .feed .post-card__title {
