@@ -1,6 +1,7 @@
 import feedTemplate from './feed.hbs';
 import { getFeed } from '@/modules/api/posts.ts';
 import { bindLikedPosts } from '@/components/postsList/bindLikedPosts.ts';
+import { bindChipRow } from '@/components/chipRow/chipRow.ts';
 import type { Navigate } from '@/app/paths.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
@@ -37,6 +38,7 @@ export function initFeed(root: HTMLElement, navigate: Navigate, _params: RoutePa
   const clear = requireElement<HTMLButtonElement>(form, '[type="reset"]');
   const events = new AbortController();
   const { signal } = events;
+  bindChipRow(root, signal);
   const mobile = window.matchMedia('(max-width: 720px)');
   const title = requireElement(root, '#feed-title');
   const sort = requireElement(root, '[data-public-sort]');
