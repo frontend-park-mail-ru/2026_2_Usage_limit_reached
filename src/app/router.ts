@@ -49,7 +49,7 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.donations]: { title: 'Пожертвования', render: renderDonations, init: initDonations, layout: 'sidebar' },
   [ROUTES.postNew]: { title: 'Новый пост', render: renderPostEditor, init: initPostEditor, layout: 'sidebar' },
   [ROUTES.post]: { title: 'Публикация', render: renderPost, init: initPost, layout: 'sidebar' },
-  [ROUTES.postEdit]: { title: 'Редактирование поста', render: renderPostEditor, init: initPostEditor, layout: 'sidebar' },
+  [ROUTES.postEdit]: { title: 'Редактирование поста', render: () => renderPostEditor(true), init: initPostEditor, layout: 'sidebar' },
 };
 
 const notFoundRoute: Route = { title: 'Страница не найдена', render: renderNotFound };
