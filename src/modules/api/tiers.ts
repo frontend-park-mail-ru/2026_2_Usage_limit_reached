@@ -1,4 +1,5 @@
-import { ApiError, request } from './request.ts';
+import { request } from './request.ts';
+import { loadTierPages } from './tierPages.ts';
 
 export interface SubscriptionTier {
   id: string;
@@ -20,11 +21,6 @@ export const createTier = (data: TierInput) =>
 export const updateTier = (id: string, data: TierUpdate) =>
   request<SubscriptionTier>(`/profile/me/tiers/${encodeURIComponent(id)}`, { method: 'PATCH', data });
 
-/** Загружает уровни автора и проверяет структуру ответа. */
-export async function getMyTiers(signal: AbortSignal): Promise<{ items: SubscriptionTier[] }> {
-  const response = await request<{ items: SubscriptionTier[] } | null>('/profile/me/tiers', { signal });
-  if (!Array.isArray(response?.items)) {
-    throw new ApiError(200, 'invalid subscription tiers response');
-  }
-  return response;
-}
+/** Загружает все уровни автора. */
+export const getMyTiers = (signal: AbortSignal) =>
+  loadTierPages<{ items: SubscriptionTier[] }>('/profile/me/tiers', signal);
