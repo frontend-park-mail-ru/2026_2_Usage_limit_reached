@@ -2,11 +2,14 @@
   <div class="feed__toolbar">
     <h1 class="feed__title" id="feed-title">Лента</h1>
     <form class="feed__search" role="search" data-feed-search>
-      <button type="submit" aria-label="Найти посты">
-        <img src="/assets/feed/search.svg" width="20" height="20" alt="">
-      </button>
-      <input type="search" name="q" aria-label="Поиск по постам" placeholder="Поиск по постам">
-      <button type="reset" aria-label="Очистить поиск" hidden>×</button>
+      <div class="feed__search-field">
+        <button type="submit" aria-label="Найти посты">
+          <img src="/assets/feed/search.svg" width="20" height="20" alt="">
+        </button>
+        <input type="search" name="q" aria-label="Поиск по постам" placeholder="Поиск по постам" aria-describedby="feed-search-error">
+        <button type="reset" aria-label="Очистить поиск" hidden>×</button>
+      </div>
+      <p class="form-field__error" id="feed-search-error" data-error-for="q" aria-live="polite"></p>
     </form>
     <div class="feed__tools">
       <button class="feed__filters-button" type="button" popovertarget="feed-filters">

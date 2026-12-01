@@ -101,7 +101,7 @@ export function bindLikedPosts(
   return {
     updateFilters(changes: FeedFilters) {
       const next = { ...filters, ...changes };
-      const q = next.q?.trim() || undefined;
+      const q = next.q || undefined;
       const accessible_only = next.accessible_only || undefined;
       if (q !== filters.q || next.tag !== filters.tag || next.attachment_type !== filters.attachment_type
         || accessible_only !== filters.accessible_only) {
