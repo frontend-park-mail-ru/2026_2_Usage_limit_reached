@@ -1,4 +1,4 @@
-import { postRoute, publicProfileRoute, ROUTES, subscriptionRoute } from '@/app/paths.ts';
+import { matchRoute, postRoute, publicProfileRoute, ROUTES, subscriptionRoute } from '@/app/paths.ts';
 import type { Navigate, NavigationPath } from '@/app/paths.ts';
 import type { RouteParams } from '@/app/router.types.ts';
 import { getPost } from '@/modules/api/posts.ts';
@@ -9,6 +9,7 @@ import { authStore } from '@/modules/auth/auth.store.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
+import { TIER_SKELETON_CARDS } from '@/components/subscriptionTiers/subscriptionTiers.ts';
 import { confirmSubscription, loadSubscriptionOptions } from './subscriptionOptions.ts';
 import type { SubscriptionConfirmation } from './subscriptionOptions.ts';
 import subscriptionTemplate from './subscription.hbs';
@@ -26,7 +27,12 @@ const conflicts = new Set(['subscription_changed', 'subscription_tier_unavailabl
 
 /** Показывает экран выбора до загрузки данных автора. */
 export function renderSubscription(): string {
-  return subscriptionTemplate({ heading: CHOOSE, message: 'Загружаем уровни…' });
+  const search = new URLSearchParams(window.location.search);
+  const postId = search.get('post_id') || undefined;
+  const username = matchRoute(window.location.pathname)?.params.username;
+  const backHref = search.get('step') === 'confirm' ? undefined
+    : postId ? postRoute(postId) : username && publicProfileRoute(username);
+  return subscriptionTemplate({ heading: CHOOSE, backHref, postId, skeletonCards: TIER_SKELETON_CARDS });
 }
 
 /** Загружает профиль и показывает варианты подписки. */
@@ -45,16 +51,21 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
   const verifySession = () => checkSession().catch(() => {});
   let confirm: (() => Promise<void>) | undefined;
   let notice = '';
+  let request = 0;
 
   async function load(reconciling = false): Promise<void> {
+    const id = ++request;
+    const current = () => !signal.aborted && id === request;
     confirm = undefined;
-    root.innerHTML = subscriptionTemplate({ heading: CHOOSE, message: 'Загружаем уровни…', backHref, postId });
+    if (!root.querySelector('[data-options-loading]')) {
+      root.innerHTML = renderSubscription();
+    }
     try {
       const post = postId ? await getPost(postId) : undefined;
       const { user, author } = post
         ? { user: post.author, author: true }
         : await getPublicProfile(username);
-      if (signal.aborted) {
+      if (!current()) {
         return;
       }
       if (postId && user.username !== username) {
@@ -65,14 +76,14 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
       if (!reconciling) {
         await submissions.get(target);
       }
-      if (signal.aborted) {
+      if (!current()) {
         return;
       }
       const options = author ? await loadSubscriptionOptions(user.id, signal, postId) : null;
       if (search.get('step') === 'confirm') {
         await session;
       }
-      if (signal.aborted) {
+      if (!current()) {
         return;
       }
       const subscription = options?.current_subscription;
@@ -127,7 +138,7 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         message: items.length ? undefined : 'Нет доступных уровней подписки',
       });
     } catch (error) {
-      if (!signal.aborted) {
+      if (current()) {
         if (postId && error instanceof ApiError && error.status === 404) {
           navigate(postRoute(postId), { replace: true });
         } else {

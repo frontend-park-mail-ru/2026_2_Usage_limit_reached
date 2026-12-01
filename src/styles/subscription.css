@@ -63,6 +63,14 @@
   white-space: pre-wrap;
 }
 
+.subscription__loading { display: contents; }
+.subscription__skeleton-author span { display: block; background: rgb(61 64 91 / 12%); border-radius: 6px; }
+.subscription__skeleton-author > span:first-child { flex: 0 0 32px; height: 32px; border-radius: 50%; }
+.subscription__skeleton-author > span + span { width: 124px; height: 12px; }
+.subscription__skeleton-author .subscription__post-context span { width: min(100%, 248px); height: 12px; }
+.subscription__skeleton-author .subscription__post-context span + span { width: min(100%, 164px); }
+.subscription__tier.subscription-tiers__skeleton > span { margin-top: 0; }
+
 @media (max-width: 720px) {
   .subscription .subscription__end {
     flex-basis: 100%;
