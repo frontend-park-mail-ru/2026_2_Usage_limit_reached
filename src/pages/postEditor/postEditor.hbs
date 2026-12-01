@@ -99,7 +99,7 @@
     <div class="post-editor__settings" data-editor-settings>
       <section class="post-access" aria-labelledby="post-access-heading">
         <h2 class="post-cover__heading" id="post-access-heading">Доступ к посту</h2>
-        {{> select id="post-access-tier" name="post-access-tier" label="Минимальный уровень" mobileLabel="При публикации"}}
+        {{> select id="post-access-tier" name="post-access-tier" label="От уровня и выше"}}
         <p class="post-cover__hint" data-post-access-hint></p>
         <p class="post-cover__status" data-post-access-status role="status"></p>
         <button class="button button_view_secondary" type="button" data-post-access-retry hidden>Повторить</button>
@@ -107,7 +107,8 @@
           <p class="post-cover__hint" data-stage-zone hidden></p>
           <p class="post-cover__status post-cover__status_error" data-schedule-error role="status"></p>
           <div data-access-stages></div>
-          <button class="button button_view_secondary" type="button" data-stage-add>Добавить этап</button>
+          <button class="button button_view_secondary" type="button" data-stage-add aria-describedby="post-access-schedule-hint">Добавить этап</button>
+          <p class="post-cover__hint" id="post-access-schedule-hint">Выберите, когда и для кого изменится доступ к посту</p>
           <template data-access-stage>
             <details class="post-access__stage">
               <summary>
