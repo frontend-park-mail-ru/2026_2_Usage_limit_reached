@@ -3,7 +3,7 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
-import { getPostReturnPath, getPostReturnSource, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
+import { addPostSourceToLinks, getPostReturnPath, getPostReturnSource, getUnavailableBackLink, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import {
   checkSession,
   getSessionContext,
@@ -327,11 +327,12 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         const restricted = status === 403;
         const unavailable = restricted || status === 400 || status === 404;
         root.innerHTML = unavailable
-          ? postTemplate({ unavailable: true, restricted })
+          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink() })
           : postTemplate({ message: LOAD_ERROR, isError: true });
-        bindBackLink(root);
         if (unavailable) {
           renderedSession = sessionKey();
+        } else {
+          bindBackLink(root);
         }
         return;
       }
@@ -402,6 +403,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
       root.innerHTML = postTemplate({ ...buildViewModel(post, isOwner && !offline), offline });
       const body = requireElement<HTMLElement>(root, '[data-post-body]');
       body.innerHTML = sanitizeHtml(post.body, !offline);
+      addPostSourceToLinks(body, post.id);
       bindBackLink(root);
       if (offline) {
         if (hasOfflineAttachments || !body.textContent?.trim()) {

@@ -23,7 +23,7 @@
   </section>
 {{else if unavailable}}
   <section class="post-page" aria-labelledby="post-page-unavailable">
-    <a class="post-page__back" href="/profile" data-link data-back>← Профиль</a>
+    <a class="post-page__back" href="{{back.href}}" data-link>← {{back.label}}</a>
     <div class="post-page__card post-page__card-unavailable">
       <h1 class="post-page__title" id="post-page-unavailable">Публикация недоступна</h1>
       {{#if restricted}}
