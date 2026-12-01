@@ -8,6 +8,7 @@ import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
 import type { RouteParams } from '@/app/router.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { setFieldError } from '@/modules/validation/bindForm.ts';
 import { PROFILE_CATEGORIES } from '@/pages/settings/settings.constants.ts';
 import type { FeedQuery } from '@/modules/api/posts.types.ts';
 
@@ -78,9 +79,19 @@ export function initFeed(root: HTMLElement, navigate: Navigate, _params: RoutePa
   mobile.addEventListener('change', syncToolbar, { signal });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    posts.updateFilters({ q: input.value });
+    // trim() оставляет U+0085 по краям строки, а сервер убирает его перед подсчётом символов.
+    const query = input.value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
+    const length = [...query].length;
+    if (length === 1 || length > 64) {
+      setFieldError(form, 'q', 'Введите от 2 до 64 символов');
+      input.focus();
+      return;
+    }
+    setFieldError(form, 'q', null);
+    posts.updateFilters({ q: query || undefined });
   }, { signal });
   const syncSearchClear = () => {
+    setFieldError(form, 'q', null);
     clear.hidden = !input.value;
     if (clear.hidden) {
       posts.updateFilters({ q: undefined });

@@ -1,4 +1,5 @@
 import { request } from '@/modules/api/request.ts';
+import { loadTierPages } from '@/modules/api/tierPages.ts';
 
 export interface SubscriptionOption {
   id: string;
@@ -21,8 +22,8 @@ export interface SubscriptionOptions {
 
 /** Загружает доступные уровни и текущую подписку читателя. */
 export function loadSubscriptionOptions(authorId: string, signal: AbortSignal, postId?: string): Promise<SubscriptionOptions> {
-  const query = postId ? `?${new URLSearchParams({ post_id: postId })}` : '';
-  return request<SubscriptionOptions>(`/authors/${encodeURIComponent(authorId)}/subscription-options${query}`, { signal });
+  const query = new URLSearchParams(postId ? { post_id: postId } : {});
+  return loadTierPages<SubscriptionOptions>(`/authors/${encodeURIComponent(authorId)}/subscription-options`, signal, query);
 }
 
 export interface SubscriptionConfirmation {
