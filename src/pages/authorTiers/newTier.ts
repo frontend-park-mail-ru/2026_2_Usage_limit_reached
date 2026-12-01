@@ -140,17 +140,20 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
           return;
         }
       }
-      const changes = edit && currentTier ? {
-        ...(input.name !== edit.tier.name ? { name: input.name } : {}),
-        ...(input.description !== originalDescription ? { description: input.description } : {}),
-        ...(!priceRules?.fixed && input.price_minor !== currentTier.price_minor ? { price_minor: input.price_minor } : {}),
+      const update = edit && currentTier ? {
+        name: input.name === edit.tier.name.trim() ? currentTier.name : input.name,
+        description: input.description === originalDescription.trim() ? currentTier.description : input.description,
+        price_minor: priceRules?.fixed || input.price_minor === edit.tier.price_minor
+          ? currentTier.price_minor : input.price_minor,
+        status: 'open' as const,
       } : null;
-      if (changes && !Object.keys(changes).length) {
+      if (update && currentTier && update.name === currentTier.name
+        && update.description === currentTier.description && update.price_minor === currentTier.price_minor) {
         navigate(ROUTES.settingsTiers, { replace: true });
         return;
       }
       const tier = await runSessionMutation(context,
-        () => currentTier && changes ? updateTier(currentTier.id, changes) : createTier(input));
+        () => currentTier && update ? updateTier(currentTier.id, update) : createTier(input));
       if (!signal.aborted && tier) {
         navigate(ROUTES.settingsTiers, { replace: true });
       }
