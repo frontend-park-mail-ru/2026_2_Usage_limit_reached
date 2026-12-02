@@ -73,7 +73,7 @@ export function loadOfflineDonations(ownerId: string, direction: DonationsDirect
     next_cursor: page.next_cursor,
     items: page.items.map((item) => ({
       id: item.id, message: item.message, amount_minor: item.amount_minor, currency: item.currency,
-      status: item.status, created_or_paid_at: item.created_or_paid_at, is_anonymous: item.is_anonymous,
+      status: item.status, created_at: item.created_at, is_anonymous: item.is_anonymous,
       user: item.is_anonymous || !item.user ? null
         : { username: item.user.username, nickname: item.user.nickname, avatar_url: null },
     })),
