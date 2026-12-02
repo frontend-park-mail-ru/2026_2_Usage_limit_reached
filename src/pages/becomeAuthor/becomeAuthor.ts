@@ -1,4 +1,4 @@
-import { setLoadingText, startLoading, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
+import { setLoadingText, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import becomeAuthorTemplate from './becomeAuthor.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { checkSession, getSessionContext, isSessionCurrent } from '@/modules/auth/auth.actions.ts';
@@ -26,7 +26,7 @@ const AUTHOR_CREATED_MESSAGE = 'Вы стали автором';
 
 /** Возвращает каркас страницы. */
 export function renderBecomeAuthor(): string {
-  return becomeAuthorTemplate({ message: 'Загрузка профиля...', loading: true });
+  return becomeAuthorTemplate({ message: 'Загружаем профиль…', loading: true });
 }
 
 function renderLoadError(root: HTMLElement): void {
@@ -329,7 +329,6 @@ export function initBecomeAuthor(
     const version = ++requestVersion;
     cancelLoading(root);
     root.innerHTML = renderBecomeAuthor();
-    const stopLoading = startLoading(root);
     try {
       const profile = await checkSession();
       if (!active || version !== requestVersion) {
@@ -362,8 +361,6 @@ export function initBecomeAuthor(
       }
       renderLoadError(root);
       root.querySelector('[data-retry-profile]')?.addEventListener('click', () => { void load(); });
-    } finally {
-      stopLoading();
     }
   };
   const unsubscribeAuth = authStore.subscribe(() => {
