@@ -1,0 +1,68 @@
+.like-access .modal__window {
+  gap: 29px;
+}
+
+.like-access__message {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 19px;
+}
+
+.like-access__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 152px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.like-access__actions .button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+  line-height: 19px;
+  text-align: center;
+}
+
+.like-access__actions .button[hidden] {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .like-access .modal__window {
+    gap: 10px;
+    padding: 12px 16px 24px;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .like-access .modal__header {
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .like-access .modal__title {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .like-access .modal__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .like-access__actions {
+    display: block;
+  }
+
+  .like-access__actions button.button {
+    display: none;
+  }
+
+  .like-access__actions:has(a[hidden]) {
+    display: none;
+  }
+}
