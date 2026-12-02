@@ -146,6 +146,70 @@
   position: absolute;
 }
 
+.tier-form.settings__skeleton .settings__skeleton-field {
+  gap: 8px;
+}
+
+.tier-form.settings__skeleton .settings__skeleton-field span:first-child {
+  height: 19px;
+}
+
+.tier-form.settings__skeleton .settings__skeleton-field span:nth-child(2) {
+  height: 44px;
+}
+
+.tier-form.settings__skeleton .settings__skeleton-field_tall span:nth-child(2) {
+  height: 88px;
+}
+
+.settings__skeleton span.tier-form__skeleton-line {
+  width: min(100%, 272px);
+  height: 17px;
+  border-radius: 6px;
+}
+
+.settings__skeleton .tier-button {
+  box-sizing: border-box;
+  min-width: 0;
+  border-radius: 16px;
+}
+
+.tier-form.settings__skeleton .settings__skeleton-field .tier-form__skeleton-line {
+  height: 17px;
+}
+
+/* Текст занимает столько же строк, сколько подсказка в готовой форме. */
+.tier-form__skeleton-hint {
+  position: relative;
+  color: transparent;
+  user-select: none;
+}
+
+.tier-form__skeleton-hint::before {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: min(100%, 272px);
+  height: 17px;
+  border-radius: 6px;
+  background: var(--color-settings-divider);
+  content: '';
+}
+
+.tier-archive_skeleton {
+  margin-top: 24px;
+}
+
+.tier-archive_skeleton span:nth-child(2) {
+  width: 100%;
+  height: 34px;
+}
+
+@media (max-width: 720px) {
+  .tier-archive_skeleton {
+    margin-top: 16px;
+  }
+}
+
 [data-tier-return][inert] {
   opacity: 0.6;
 }

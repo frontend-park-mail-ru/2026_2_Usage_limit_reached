@@ -13,6 +13,7 @@
   .post-editor_skeleton :is(.post-editor__skeleton-heading, .post-editor__skeleton-title div, .post-editor__skeleton-lines span,
     .post-editor__skeleton-media, .post-editor__skeleton-settings span, .post-editor__actions span),
   .settings__skeleton span,
+  .tier-form__skeleton-hint::before,
   .donation-card_skeleton span,
   .subscription-tiers__skeleton span,
   .subscription-tiers__add:has([hidden]):has(+ [data-author-tiers] [data-tiers-loading])::before,

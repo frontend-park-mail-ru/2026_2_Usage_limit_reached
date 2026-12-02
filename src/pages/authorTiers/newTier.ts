@@ -15,7 +15,14 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { toMinor } from '@/utils/helpers/money.ts';
 import { MINOR_IN_MAJOR } from '@/utils/helpers/money.constants.ts';
 import { getTierPriceRules } from './tierPrice.ts';
-import newTierTemplate from './newTier.hbs';
+import template from './newTier.hbs';
+
+const newTierTemplate = (data: object) => template({
+  descriptionHint: 'Расскажите, какие посты откроет этот уровень',
+  priceNotice: 'Новая цена действует для новых подписчиков',
+  accessHint: 'Подписчики увидят посты этого уровня и всех уровней ниже',
+  ...data,
+});
 
 const NAME_ERROR = 'Введите от 3 до 64 символов';
 const DESCRIPTION_ERROR = 'Введите не больше 1000 символов';
@@ -34,12 +41,12 @@ const invalidFields = new Map([
 
 /** Возвращает страницу создания уровня в состоянии загрузки. */
 export function renderNewTier(): string {
-  return newTierTemplate({ message: 'Загружаем форму…' });
+  return newTierTemplate({ loading: true, message: 'Загружаем форму…' });
 }
 
 /** Возвращает страницу редактирования в состоянии загрузки. */
 export function renderEditTier(): string {
-  return newTierTemplate({ editing: true, message: 'Загружаем уровень…' });
+  return newTierTemplate({ editing: true, loading: true, message: 'Загружаем уровень…' });
 }
 
 const ARCHIVED = 'Уровень уже в архиве';
