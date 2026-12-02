@@ -759,10 +759,6 @@ audio.post-editor__attachment-preview {
     background: var(--color-white);
   }
 
-  .post-editor .rich-editor__content {
-    scroll-margin-bottom: calc(69px + env(safe-area-inset-bottom));
-  }
-
   .post-editor__button {
     min-width: 0;
     min-height: 44px;
