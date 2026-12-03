@@ -39,6 +39,8 @@ export function bindPublicPosts(
 ) {
   const panel = requireElement<HTMLElement>(root, '[data-public-posts]');
   const feedStatus = root.querySelector<HTMLElement>('[data-feed-loading-status]');
+  const profilePosts = panel.hasAttribute('data-profile-posts');
+  const retainedOffline = profilePosts && !!panel.querySelector('[data-posts-grid] > *');
   const unbindCovers = bindPostCardCovers(panel);
   const sortRoot = requireElement<HTMLElement>(root, '[data-public-sort]');
   const options = POST_SORT_OPTIONS.map((option) => ({
@@ -52,7 +54,7 @@ export function bindPublicPosts(
   let request = 0;
   let busy = false;
   let active = true;
-  let offline = readOnly;
+  let offline = readOnly || retainedOffline;
   let unavailable = false;
   let recoverAfterLoad = false;
   let retryAction: (() => void) | undefined;
@@ -91,8 +93,8 @@ export function bindPublicPosts(
     }
     const id = ++request;
     const next = append ? cursor : null;
-    const keepCards = !!feedStatus && mode !== 'replace' && !!panel.querySelector('[data-posts-grid] > *');
-    const keepOfflineCards = keepCards && mode === 'offline' && offline && !onlineOnly();
+    const keepCards = (feedStatus || (profilePosts && mode === 'offline'))
+      && mode !== 'replace' && !!panel.querySelector('[data-posts-grid] > *');
     busy = true;
     observer.disconnect();
     if (retryAction) {
@@ -106,8 +108,8 @@ export function bindPublicPosts(
       if (!keepCards) {
         offline = readOnly;
         if (!panel.querySelector('.posts-list__skeletons')) {
-          panel.innerHTML = postsListTemplate(feedStatus
-            ? { skeletonCards: FEED_SKELETON_CARDS } : { message: LIST_LOADING_MESSAGE });
+          panel.innerHTML = postsListTemplate(feedStatus || profilePosts
+            ? { skeletonCards: FEED_SKELETON_CARDS, hideSkeletonAuthor: profilePosts } : { message: LIST_LOADING_MESSAGE });
         }
       }
     }
@@ -116,7 +118,7 @@ export function bindPublicPosts(
     if (moreRetry) {
       moreRetry.hidden = true;
     }
-    const busyRegion = feedStatus && (append ? panel.querySelector('[data-posts-grid]') : panel);
+    const busyRegion = append ? panel.querySelector('[data-posts-grid]') : panel;
     busyRegion?.setAttribute('aria-busy', 'true');
     let stopLoading: () => void;
     if (moreText) {
@@ -198,6 +200,10 @@ export function bindPublicPosts(
         return;
       }
       unavailable = isBackendUnavailable(error) && (!onlineOnly() || !navigator.onLine);
+      const keepOfflineCards = keepCards && mode === 'offline' && offline && !onlineOnly() && (!profilePosts || unavailable);
+      if (profilePosts && !unavailable && !append) {
+        offline = false;
+      }
       offline ||= !onlineOnly() && offlineEnabled && unavailable;
       if (offline) {
         panel.querySelectorAll<HTMLButtonElement>('.like-button').forEach((button) => { button.disabled = true; });
@@ -270,7 +276,10 @@ export function bindPublicPosts(
     }
   };
   window.addEventListener('offline', handleOffline);
-  void load();
+  if (retainedOffline) {
+    expiry.refresh();
+  }
+  void load(false, retainedOffline ? 'offline' : 'replace');
   return {
     reload: (keepCards = false) => { void load(false, keepCards ? 'refresh' : 'replace'); },
     destroy: () => {

@@ -1,4 +1,4 @@
-import { setLoadingText, startLoading, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
+import { setLoadingText, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import { buildPostCard } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
 import profileTemplate from './profile.hbs';
@@ -7,7 +7,9 @@ import { LikeButton } from '@/components/likeButton/likeButton.ts';
 import { sendLike } from '@/components/likeButton/sendLike.ts';
 import { POST_MENU_ITEMS } from '@/components/postCard/postCard.constants.ts';
 import { profileStore } from '@/modules/profile/profile.store.ts';
+import { authStore } from '@/modules/auth/auth.store.ts';
 import postsListTemplate from '@/components/postsList/postsList.hbs';
+import { FEED_SKELETON_CARDS } from '@/components/postsList/postsList.constants.ts';
 import postCardTemplate from '@/components/postCard/postCard.hbs';
 import sortMenuTemplate from '@/components/sortMenu/sortMenu.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
@@ -120,7 +122,7 @@ function bindPosts(
   root: HTMLElement,
   navigate: Navigate,
   context: SessionContext,
-  initialPage: PostsPage,
+  initialPage: PostsPage | undefined,
   setRefreshNotice: SetRefreshNotice
 ): () => void {
   const panel = requireElement<HTMLElement>(root, '[data-profile-panel]');
@@ -271,6 +273,7 @@ function bindPosts(
     const id = request;
     const text = requireElement<HTMLElement>(more, '[data-posts-more-text]');
     busy = true;
+    grid.setAttribute('aria-busy', 'true');
     if (retryAction) {
       setRefreshNotice({ pending: true }, retryAction);
     }
@@ -310,6 +313,7 @@ function bindPosts(
       setRetry(() => { void (cursor ? loadMore() : load()); });
     } finally {
       stopLoading();
+      grid.removeAttribute('aria-busy');
       if (isActive() && id === request) {
         busy = false;
         if (retryAction) {
@@ -355,30 +359,35 @@ function bindPosts(
       cancelLoading(panel);
       clearList();
       cursor = null;
-      panel.innerHTML = postsListTemplate({ message: LIST_LOADING_MESSAGE });
     }
     if (retryAction) {
       setRefreshNotice({ pending: true }, retryAction);
     }
-    const stopLoading = startLoading(panel);
+    if (reset || !panel.querySelector('[data-posts-grid], .posts-list__empty')) {
+      panel.innerHTML = postsListTemplate({ skeletonCards: FEED_SKELETON_CARDS, hideSkeletonAuthor: true });
+    }
+    panel.setAttribute('aria-busy', 'true');
     try {
       const page = await fetchPage(null, id);
       if (page) {
         showList(page);
         setRetry();
+      } else if (isActive() && id === request) {
+        panel.innerHTML = postsListTemplate({ message: LIST_ERROR, isError: true });
+        setRetry(() => { void load(); });
       }
     } catch (error) {
       if (!isActive() || id !== request || (error instanceof ApiError && error.isUnauthorized)) {
         return;
       }
-      if (!isBackendUnavailable(error) || !panel.querySelector('[data-posts-grid], .posts-list__empty')) {
+      if (reset || !isBackendUnavailable(error) || !panel.querySelector('[data-posts-grid], .posts-list__empty')) {
         const message = error instanceof ApiError ? error.text : LIST_ERROR;
         panel.innerHTML = postsListTemplate({ message, isError: true });
       }
       setRetry(() => { void load(); });
     } finally {
-      stopLoading();
       if (isActive() && id === request) {
+        panel.removeAttribute('aria-busy');
         busy = false;
         if (retryAction) {
           setRefreshNotice({ pending: false }, retryAction);
@@ -415,7 +424,11 @@ function bindPosts(
   const unbindCovers = bindPostCardCovers(panel);
   panel.setAttribute('aria-labelledby', 'profile-tabs-tab-posts');
   renderSort();
-  showList(initialPage);
+  if (initialPage) {
+    showList(initialPage);
+  } else {
+    setRetry(() => { void load(); });
+  }
   return () => {
     cancelLoading(root);
     active = false;
@@ -431,9 +444,14 @@ function bindPosts(
   };
 }
 
-/** Возвращает каркас профиля с текстом загрузки. */
+/** Возвращает нейтральный каркас профиля. */
 export function renderProfile(): string {
-  return profileTemplate({ message: LOADING_MESSAGE, loading: true });
+  const hasAuthor = authStore.getState().user?.isAuthor;
+  return profileTemplate({
+    message: LOADING_MESSAGE, loading: true, hasAuthor,
+    skeletonCards: hasAuthor ? FEED_SKELETON_CARDS : undefined,
+    tabs: PROFILE_TABS.map((item, index) => ({ ...item, selected: index === 0 })),
+  });
 }
 
 /**
@@ -477,7 +495,14 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
     }
     let version = getSessionVersion();
     let profile: Profile | undefined;
-    let stopLoading = startLoading(root);
+    let initialPanel: HTMLElement | null = null;
+    const enablePosts = (context: SessionContext, posts?: PostsPage) => {
+      root.querySelector('.profile__tabs[inert]')?.removeAttribute('inert');
+      displayedOwnerId = context.userId;
+      needsRetry = false;
+      setRefreshNotice(null);
+      disposePosts = bindPosts(root, navigate, context, posts, setRefreshNotice);
+    };
     try {
       profile = savedProfile ?? await checkSession();
       if (!active) {
@@ -491,34 +516,49 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
       if (displayedOwnerId && displayedOwnerId !== context.userId) {
         disposePosts?.();
         disposePosts = undefined;
-        stopLoading();
-        render(renderProfile());
-        stopLoading = startLoading(root);
         displayedOwnerId = undefined;
+      }
+      if (profile.author && !displayedOwnerId) {
+        render(profileTemplate({ ...buildProfileViewModel(profile), skeletonCards: FEED_SKELETON_CARDS }));
+        initialPanel = requireElement(root, '[data-profile-panel]');
       }
       const posts = profile.author ? await loadProfilePosts(undefined, () => active) : undefined;
       if (!active || !isSessionCurrent(context)) {
         return;
       }
       if (profile.author && !posts) {
-        showError('Не удалось загрузить публикации. Попробуйте ещё раз');
+        if (initialPanel) {
+          initialPanel.innerHTML = postsListTemplate({ message: LIST_ERROR, isError: true });
+          enablePosts(context);
+        } else {
+          showError('Не удалось загрузить публикации. Попробуйте ещё раз');
+        }
         return;
       }
       disposePosts?.();
       disposePosts = undefined;
-      render(profileTemplate(buildProfileViewModel(profile)));
+      if (!initialPanel) {
+        render(profileTemplate(buildProfileViewModel(profile)));
+      }
       displayedOwnerId = context.userId;
       needsRetry = false;
       setRefreshNotice(null);
       if (posts) {
-        disposePosts = bindPosts(root, navigate, context, posts, setRefreshNotice);
+        enablePosts(context, posts);
       }
     } catch (error) {
       if (!active || version !== getSessionVersion()) {
         return;
       }
       if (!isBackendUnavailable(error)) {
-        showError(error instanceof ApiError ? error.text : 'Не удалось загрузить данные');
+        const message = error instanceof ApiError ? error.text : 'Не удалось загрузить данные';
+        const context = getSessionContext();
+        if (initialPanel && context) {
+          initialPanel.innerHTML = postsListTemplate({ message, isError: true });
+          enablePosts(context);
+        } else {
+          showError(message);
+        }
         return;
       }
       const ownerId = profile?.user.id ?? getSessionContext()?.userId;
@@ -545,7 +585,7 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
       }
       showRetry();
     } finally {
-      stopLoading();
+      initialPanel?.removeAttribute('aria-busy');
       busy = false;
       if (active && needsRetry) {
         setRefreshNotice({ pending: false }, retry);

@@ -1,6 +1,16 @@
 <section class="profile profile_public" aria-label="Публичный профиль">
   <a class="profile__back" href="{{#if backHref}}{{backHref}}{{else}}/feed{{/if}}" data-link hidden>← Назад</a>
-  {{#if message}}
+  {{#if loading}}
+    <div aria-busy="true" data-profile-loading>
+      {{> profileSkeleton author=isAuthor}}
+      {{#if skeletonCards}}
+        <div class="profile__posts" aria-hidden="true">
+          <div class="profile__toolbar"><h2 class="profile__title">Посты</h2></div>
+          {{> postsList skeletonCards=skeletonCards hideSkeletonAuthor=true}}
+        </div>
+      {{/if}}
+    </div>
+  {{else if message}}
     <div class="profile__summary">
       <p class="{{#if isError}}profile__error{{else}}profile__username{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
     </div>
@@ -37,7 +47,7 @@
           <h2 class="profile__title" id="public-profile-posts">Посты</h2>
           <div class="profile__sort" data-public-sort></div>
         </div>
-        <div data-public-posts></div>
+      <div data-public-posts data-profile-posts></div>
       </section>
       {{> donateDialog}}
     {{/if}}

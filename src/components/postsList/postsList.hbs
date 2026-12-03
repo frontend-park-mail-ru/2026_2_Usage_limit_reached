@@ -1,7 +1,7 @@
 {{#if skeletonCards}}
   <div class="posts-list__grid-container posts-list__skeletons" aria-hidden="true">
     <div class="posts-list__grid">
-      {{#each skeletonCards}}{{> postSkeleton}}{{/each}}
+      {{#each skeletonCards}}{{> postSkeleton hideAuthor=../hideSkeletonAuthor}}{{/each}}
     </div>
   </div>
 {{else if feedStatus}}
