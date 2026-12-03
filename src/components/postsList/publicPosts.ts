@@ -13,7 +13,7 @@ import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { buildPostCard } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
-import { LIST_LOADING_MESSAGE, POST_SORT_OPTIONS } from './postsList.constants.ts';
+import { FEED_SKELETON_CARDS, LIST_LOADING_MESSAGE, POST_SORT_OPTIONS } from './postsList.constants.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
 
 /**
@@ -38,6 +38,7 @@ export function bindPublicPosts(
   onlineOnly = () => false,
 ) {
   const panel = requireElement<HTMLElement>(root, '[data-public-posts]');
+  const feedStatus = root.querySelector<HTMLElement>('[data-feed-loading-status]');
   const unbindCovers = bindPostCardCovers(panel);
   const sortRoot = requireElement<HTMLElement>(root, '[data-public-sort]');
   const options = POST_SORT_OPTIONS.map((option) => ({
@@ -55,6 +56,7 @@ export function bindPublicPosts(
   let unavailable = false;
   let recoverAfterLoad = false;
   let retryAction: (() => void) | undefined;
+  let stopFeedLoading: (() => void) | undefined;
   const expiry = watchOfflineExpiry(() => {
     if (!offline) {
       return undefined;
@@ -83,29 +85,53 @@ export function bindPublicPosts(
     }
   }, { rootMargin: '200px' });
 
-  async function load(append = false): Promise<void> {
+  async function load(append = false, mode: 'replace' | 'refresh' | 'offline' = 'replace'): Promise<void> {
     if (!active || (append && (busy || cursor === null))) {
       return;
     }
     const id = ++request;
     const next = append ? cursor : null;
+    const keepCards = !!feedStatus && mode !== 'replace' && !!panel.querySelector('[data-posts-grid] > *');
+    const keepOfflineCards = keepCards && mode === 'offline' && offline && !onlineOnly();
     busy = true;
     observer.disconnect();
     if (retryAction) {
       setRefreshNotice({ pending: true }, retryAction);
     }
     if (!append) {
+      stopFeedLoading?.();
       cancelLoading(panel);
+      panel.querySelector('[data-posts-grid][aria-busy]')?.removeAttribute('aria-busy');
       cursor = null;
-      offline = readOnly;
-      panel.innerHTML = postsListTemplate({ message: LIST_LOADING_MESSAGE });
+      if (!keepCards) {
+        offline = readOnly;
+        if (!panel.querySelector('.posts-list__skeletons')) {
+          panel.innerHTML = postsListTemplate(feedStatus
+            ? { skeletonCards: FEED_SKELETON_CARDS } : { message: LIST_LOADING_MESSAGE });
+        }
+      }
     }
-    const moreText = panel.querySelector<HTMLElement>('[data-posts-more-text]');
+    const moreText = append ? panel.querySelector<HTMLElement>('[data-posts-more-text]') : null;
     const moreRetry = panel.querySelector<HTMLButtonElement>('[data-feed-retry]');
     if (moreRetry) {
       moreRetry.hidden = true;
     }
-    const stopLoading = moreText ? setLoadingText(moreText, LIST_LOADING_MESSAGE) : startLoading(panel);
+    const busyRegion = feedStatus && (append ? panel.querySelector('[data-posts-grid]') : panel);
+    busyRegion?.setAttribute('aria-busy', 'true');
+    let stopLoading: () => void;
+    if (moreText) {
+      stopLoading = setLoadingText(moreText, LIST_LOADING_MESSAGE);
+    } else if (feedStatus && keepCards) {
+      stopLoading = setLoadingText(feedStatus, 'Обновляем ленту…');
+    } else if (feedStatus) {
+      feedStatus.textContent = LIST_LOADING_MESSAGE;
+      stopLoading = () => { feedStatus.textContent = ''; };
+    } else {
+      stopLoading = startLoading(panel);
+    }
+    if (feedStatus && !append) {
+      stopFeedLoading = stopLoading;
+    }
     try {
       const page = await loadPage({ sort, cursor: next }, () => active && id === request);
       if (!active || id !== request) {
@@ -113,7 +139,7 @@ export function bindPublicPosts(
       }
       cursor = page.next_cursor;
       unavailable = page.savedAt !== undefined;
-      offline ||= page.savedAt !== undefined;
+      offline = page.savedAt !== undefined || (keepCards ? readOnly || !navigator.onLine : offline);
       if (page.savedAt !== undefined) {
         panel.querySelectorAll<HTMLButtonElement>('.like-button').forEach((button) => { button.disabled = true; });
       }
@@ -160,7 +186,7 @@ export function bindPublicPosts(
       }
       expiry.refresh();
       const more = panel.querySelector<HTMLElement>('[data-posts-more]');
-      retryAction = offline ? () => { void load(); } : undefined;
+      retryAction = offline ? () => { void load(false, 'offline'); } : undefined;
       if (more) {
         more.hidden = cursor === null;
         if (cursor !== null) {
@@ -181,29 +207,33 @@ export function bindPublicPosts(
       const message = append ? 'Не удалось загрузить ещё публикации' : 'Не удалось загрузить публикации';
       if (moreText) {
         moreText.textContent = message;
-      } else {
+      } else if (!keepOfflineCards) {
         panel.innerHTML = postsListTemplate(feed ? {
           feedStatus: filteredOffline ? 'Результаты недоступны без интернета' : 'Не удалось загрузить посты',
           feedStatusDetail: onlineOnly() && !filteredOffline ? 'Запрос и фильтры сохранены' : undefined,
           isError: true,
         } : { message, isError: true });
       }
-      const retry = () => { void load(append && (feed || !offline)); };
-      const button = panel.querySelector<HTMLButtonElement>('[data-feed-retry]');
+      const retry = () => { void load(append && (feed || !offline), keepOfflineCards ? 'offline' : 'replace'); };
+      const button = keepOfflineCards ? null : panel.querySelector<HTMLButtonElement>('[data-feed-retry]');
       if (button) {
         button.hidden = false;
         button.onclick = retry;
       }
       retryAction = button ? undefined : retry;
     } finally {
-      stopLoading();
-      if (id === request) {
+      if (!feedStatus || append || id === request) {
+        stopLoading();
+      }
+      if (active && id === request) {
+        stopFeedLoading = undefined;
+        busyRegion?.setAttribute('aria-busy', 'false');
         busy = false;
         setRefreshNotice(retryAction ? { pending: false } : null, retryAction);
         if (recoverAfterLoad) {
           recoverAfterLoad = false;
           if (active && (unavailable || offline)) {
-            void load();
+            void load(false, 'offline');
           }
         }
       }
@@ -214,14 +244,14 @@ export function bindPublicPosts(
     const option = POST_SORT_OPTIONS.find((item) => item.value === value);
     if (option) {
       sort = option.value;
-      void load();
+      void load(false, 'refresh');
     }
   });
   const unbindRecovery = bindOfflineRecovery(() => {
     if (busy) {
       recoverAfterLoad = true;
     } else {
-      void load();
+      void load(false, 'offline');
     }
   }, () => offlineEnabled && active && unavailable);
   const handleOffline = () => {
@@ -235,15 +265,16 @@ export function bindPublicPosts(
       panel.querySelectorAll<HTMLButtonElement>('.like-button').forEach((button) => { button.disabled = true; });
       expiry.refresh();
       if (!busy) {
-        void load();
+        void load(false, 'offline');
       }
     }
   };
   window.addEventListener('offline', handleOffline);
   void load();
   return {
-    reload: () => { void load(); },
+    reload: (keepCards = false) => { void load(false, keepCards ? 'refresh' : 'replace'); },
     destroy: () => {
+      stopFeedLoading?.();
       cancelLoading(panel);
       active = false;
       setRefreshNotice(null);

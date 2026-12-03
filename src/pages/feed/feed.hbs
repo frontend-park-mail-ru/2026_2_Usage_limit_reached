@@ -59,5 +59,8 @@
       <button class="button button_borderless" type="button" data-topic="{{this}}" aria-pressed="false">{{this}}</button>
     {{/each}}
   {{/chipRow}}
-  <div data-public-posts></div>
+  <p class="feed__loading-status" role="status" data-feed-loading-status></p>
+  <div data-public-posts aria-busy="true">
+    {{> postsList skeletonCards=skeletonCards}}
+  </div>
 </section>
