@@ -22,6 +22,7 @@ export function initSearch(root: HTMLElement): () => void {
   const input = requireElement<HTMLInputElement>(form, '#author-query');
   const status = requireElement<HTMLElement>(root, '[data-search-status]');
   const results = requireElement<HTMLUListElement>(root, '[data-search-results]');
+  const skeleton = requireElement<HTMLTemplateElement>(root, '[data-search-skeleton]');
   const retry = requireElement<HTMLElement>(root, '[data-search-retry]');
   const events = new AbortController();
   const { signal } = events;
@@ -137,8 +138,6 @@ export function initSearch(root: HTMLElement): () => void {
 
   function search(): void {
     version += 1;
-    results.replaceChildren();
-    results.hidden = true;
     void load(null);
   }
 
@@ -148,8 +147,16 @@ export function initSearch(root: HTMLElement): () => void {
     cursor = null;
     retry.hidden = true;
     if (!q && tags.length === 0) {
+      results.replaceChildren();
+      results.hidden = true;
+      results.removeAttribute('aria-busy');
       status.textContent = '';
       return;
+    }
+    results.setAttribute('aria-busy', 'true');
+    if (next === null) {
+      results.replaceChildren(...Array.from({ length: 7 }, () => skeleton.content.cloneNode(true)));
+      results.hidden = false;
     }
     status.textContent = next === null ? 'Ищем авторов…' : 'Загружаем ещё авторов…';
 
@@ -157,6 +164,9 @@ export function initSearch(root: HTMLElement): () => void {
       const page = await searchAuthors(q, tags, next);
       if (version !== submitted) {
         return;
+      }
+      if (next === null) {
+        results.replaceChildren();
       }
       results.insertAdjacentHTML('beforeend', page.items.map((author) => authorResultTemplate({
         ...author,
@@ -172,11 +182,19 @@ export function initSearch(root: HTMLElement): () => void {
       }
     } catch {
       if (version === submitted) {
+        if (next === null) {
+          results.replaceChildren();
+          results.hidden = true;
+        }
         cursor = next;
         retry.hidden = next === null;
         status.textContent = next === null
           ? 'Не удалось найти авторов. Попробуйте ещё раз'
           : 'Не удалось загрузить ещё авторов';
+      }
+    } finally {
+      if (version === submitted) {
+        results.removeAttribute('aria-busy');
       }
     }
   }
