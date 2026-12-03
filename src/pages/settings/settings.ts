@@ -1,4 +1,3 @@
-import { startLoading, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import settingsTemplate from './settings.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { checkSession, getSessionContext, getSessionVersion, isSessionCurrent } from '@/modules/auth/auth.actions.ts';
@@ -37,9 +36,11 @@ import {
   SAVE_NETWORK_ERROR,
 } from './settings.constants.ts';
 
-/** Возвращает каркас с текстом загрузки. */
+/** Показывает скелетон настроек с учётом известной роли пользователя. */
 export function renderSettings(): string {
-  return settingsTemplate({ message: LOADING_MESSAGE, loading: true });
+  const isAuthor = authStore.getState().user?.isAuthor;
+  const skeletonFields = isAuthor ? [{}, {}, {}, { tall: true }] : [{}, {}];
+  return settingsTemplate({ message: LOADING_MESSAGE, loading: true, isAuthor, skeletonFields });
 }
 
 /**
@@ -313,7 +314,9 @@ export function initSettings(root: HTMLElement, navigate: Navigate, _params: Rou
     if (needsRetry) {
       setRefreshNotice({ pending: true }, () => { void load(); });
     }
-    const stopLoading = startLoading(root);
+    if (!root.querySelector('#settings-form, [data-settings-loading]')) {
+      root.innerHTML = renderSettings();
+    }
     try {
       let profile: Profile | SavedProfile | undefined;
       let offline = false;
@@ -378,7 +381,6 @@ export function initSettings(root: HTMLElement, navigate: Navigate, _params: Rou
         needsRetry = true;
       }
     } finally {
-      stopLoading();
       if (id === request) {
         busy = false;
         setRefreshNotice(needsRetry ? { pending: false } : null, () => { void load(); });
@@ -420,7 +422,6 @@ export function initSettings(root: HTMLElement, navigate: Navigate, _params: Rou
     active = false;
     setRefreshNotice(null);
     disposeForm?.();
-    cancelLoading(root);
     unsubscribe();
     unbindRecovery();
     window.removeEventListener('offline', handleOffline);

@@ -6,7 +6,23 @@
   {{/if}}
   <div class="settings__container">
     <h1 class="settings__title" id="subscription-heading">{{heading}}</h1>
-    {{#if confirmation}}
+    {{#if skeletonCards}}
+      <p class="subscription-tiers__loading-status" role="status">Загружаем уровни…</p>
+      <div class="subscription__loading" data-options-loading aria-busy="true">
+        <div class="settings__card subscription__author subscription__skeleton-author" aria-hidden="true">
+          <span></span><span></span>
+          {{#if postId}}<div class="subscription__post-context"><span></span><span></span></div>{{/if}}
+        </div>
+        <div class="settings__card subscription__options" aria-hidden="true">
+          {{#each skeletonCards}}
+            <div class="subscription__tier subscription-tiers__skeleton">
+              <div class="subscription-tiers__header"><span></span><span></span></div>
+              <span></span><span class="tier-button"></span>
+            </div>
+          {{/each}}
+        </div>
+      </div>
+    {{else if confirmation}}
       <div class="settings__card subscription__confirmation">
         <p>{{author.name}}</p>
         <p>Уровень «{{confirmation.name}}»</p>
