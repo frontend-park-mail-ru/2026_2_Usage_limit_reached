@@ -1,7 +1,25 @@
-{{#if message}}
+{{#if loading}}
   <section class="post-page" aria-label="Публикация">
-    {{#if isError}}<a class="post-page__back" href="/feed" data-link data-back>← Лента</a>{{/if}}
-    <p class="{{#if isError}}post-page__load-error{{else}}post-page__loading{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
+    <a class="post-page__back" href="/feed" data-link data-back>← Лента</a>
+    <p class="post-page__loading-status" role="status">{{message}}</p>
+    <article class="post-page__card post-page__skeleton" aria-busy="true">
+      <div class="post-page__skeleton-content" aria-hidden="true">
+      <header class="post-page__header">
+        <span class="post-page__avatar"></span>
+        <div class="post-page__meta post-page__skeleton-meta"><span></span><span></span></div>
+      </header>
+      <div class="post-page__skeleton-title"><span></span><span></span></div>
+      {{#each skeletonSections}}
+        <div class="post-page__skeleton-lines"><span></span><span></span></div>
+        {{#unless @last}}<div class="post-page__skeleton-media"></div>{{/unless}}
+      {{/each}}
+      </div>
+    </article>
+  </section>
+{{else if message}}
+  <section class="post-page" aria-label="Публикация">
+    <a class="post-page__back" href="/feed" data-link data-back>← Лента</a>
+    <p class="post-page__load-error" role="status">{{message}}</p>
   </section>
 {{else if unavailable}}
   <section class="post-page" aria-labelledby="post-page-unavailable">

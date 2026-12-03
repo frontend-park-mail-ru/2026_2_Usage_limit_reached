@@ -42,9 +42,9 @@ import {
 } from './postEditor.constants.ts';
 import type { EditorIntent, EditorMode, EditorSnapshot } from './postEditor.types.ts';
 
-/** Возвращает каркас с текстом загрузки. */
-export function renderPostEditor(): string {
-  return postEditorTemplate({ message: LOADING_MESSAGE, loading: true });
+/** Показывает скелетон при открытии существующей публикации. */
+export function renderPostEditor(editing = false): string {
+  return postEditorTemplate({ message: LOADING_MESSAGE, loading: true, editing });
 }
 
 /**
@@ -501,7 +501,7 @@ export function initPostEditor(root: HTMLElement, navigate: Navigate, params: Ro
 }
 
 async function loadEditor(root: HTMLElement, navigate: Navigate, params: RouteParams, signal: AbortSignal): Promise<void> {
-  const stopLoading = startLoading(root);
+  const stopLoading = params.id ? undefined : startLoading(root);
   try {
     const loadingPage = root.firstElementChild;
     let post: Post | null = null;
@@ -516,7 +516,8 @@ async function loadEditor(root: HTMLElement, navigate: Navigate, params: RoutePa
         post = await getPost(params.id);
       }
     } catch (err) {
-      if (signal.aborted || root.firstElementChild !== loadingPage || (err instanceof ApiError && err.isUnauthorized)) {
+      if (signal.aborted || root.firstElementChild !== loadingPage || (context && !isSessionCurrent(context))
+        || (err instanceof ApiError && err.isUnauthorized)) {
         return;
       }
       if (err instanceof ApiError && (err.status === 400 || err.status === 404)) {
@@ -540,6 +541,6 @@ async function loadEditor(root: HTMLElement, navigate: Navigate, params: RoutePa
     root.innerHTML = postEditorTemplate(buildViewModel(post));
     bindEditor(root, post, navigate, context, signal);
   } finally {
-    stopLoading();
+    stopLoading?.();
   }
 }

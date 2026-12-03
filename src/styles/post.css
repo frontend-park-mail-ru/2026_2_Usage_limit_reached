@@ -3,11 +3,77 @@
   box-sizing: border-box;
 }
 
-.post-page__loading,
 .post-page__load-error {
   margin: 0;
   padding-top: 64px;
   font-size: 16px;
+}
+
+.post-page__loading-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.post-page__skeleton-content {
+  display: contents;
+}
+
+.post-page__skeleton :where(span, .post-page__skeleton-media) {
+  display: block;
+  background: rgb(61 64 91 / 12%);
+}
+
+.post-page__skeleton-meta,
+.post-page__skeleton-title,
+.post-page__skeleton-lines {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+}
+
+.post-page__skeleton-meta span,
+.post-page__skeleton-lines span {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.post-page__skeleton-meta span:first-child { width: min(100%, 144px); }
+.post-page__skeleton-meta span:last-child { width: min(100%, 90px); }
+
+.post-page__skeleton-title {
+  min-height: 40px;
+}
+
+.post-page__skeleton-title span {
+  width: min(100%, 544px);
+  height: 26px;
+  border-radius: 6px;
+}
+
+.post-page__skeleton-title span + span,
+.post-page__skeleton-lines:not(:last-child) span + span {
+  display: none;
+}
+
+.post-page__skeleton-lines {
+  min-height: 19px;
+}
+
+.post-page__skeleton-lines:last-child {
+  min-height: 44px;
+}
+
+.post-page__skeleton-lines span + span {
+  width: min(100%, 217px);
+}
+
+.post-page__skeleton-media {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
 }
 
 .post-page__load-error {
@@ -291,7 +357,6 @@
     padding: 16px;
   }
 
-  .post-page__loading,
   .post-page__load-error {
     padding-top: 16px;
   }
@@ -309,6 +374,33 @@
   .post-page__card {
     gap: 16px;
     padding: 12px;
+  }
+
+  .post-page__skeleton-title {
+    min-height: 58px;
+    gap: 9px;
+  }
+
+  .post-page__skeleton-title span {
+    width: min(100%, 257px);
+    height: 20px;
+  }
+
+  .post-page__skeleton-title span + span,
+  .post-page__skeleton-lines:not(:last-child) span + span {
+    display: block;
+  }
+
+  .post-page__skeleton-title span + span {
+    width: min(100%, 145px);
+  }
+
+  .post-page__skeleton-lines {
+    min-height: 38px;
+  }
+
+  .post-page__skeleton-media {
+    aspect-ratio: 337 / 170;
   }
 
   .post-page__card-with-cover {

@@ -1,4 +1,34 @@
-{{#if message}}
+{{#if editing}}
+  <div class="post-editor post-editor_form post-editor_skeleton" aria-label="Редактор поста" data-editor-step="content">
+    <header class="post-editor__bar">
+      <span class="post-editor__back post-editor__skeleton-back" aria-hidden="true" data-editor-exit>
+        <span class="post-editor__back-profile">← Мой профиль</span><span class="post-editor__back-mobile">← Назад</span>
+      </span>
+      <div class="post-editor__skeleton-heading" aria-hidden="true"></div>
+    </header>
+    <p class="post-editor__skeleton-status" role="status">{{message}}</p>
+    <div class="post-editor__form" aria-busy="true">
+      <div class="post-editor__card" data-editor-content aria-hidden="true">
+        <div class="post-editor__skeleton-title"><div></div></div>
+        <div class="post-editor__skeleton-tools" inert>
+          {{#> richEditor id="post-editor-skeleton-body"}}
+            <div class="rich-editor__attachment-slot">
+              <button class="action-menu__button post-editor__attachment-add" type="button" disabled></button>
+            </div>
+          {{/richEditor}}
+        </div>
+        <div class="post-editor__skeleton-lines"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="post-editor__skeleton-media"></div>
+        <div class="post-editor__skeleton-lines"><span></span><span></span><span></span></div>
+      </div>
+      <div class="post-editor__settings post-editor__skeleton-settings" aria-hidden="true">
+        <div><span></span><span></span><span></span><span></span><span></span></div>
+        <div><span></span><span></span></div>
+      </div>
+    </div>
+    <div class="post-editor__actions" aria-hidden="true"><span></span></div>
+  </div>
+{{else if message}}
   <section class="post-editor" aria-label="Редактор поста">
     <p class="{{#if isError}}post-editor__load-error{{else}}post-editor__loading{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
   </section>
