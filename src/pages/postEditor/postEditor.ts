@@ -252,8 +252,27 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
   const saveButton = requireElement<HTMLButtonElement>(root, '[data-intent="save"]');
   const resizeTitle = bindTitleInput(titleInput, saveButton, signal);
   const publishSettings = bindPublishSettings(root, saveButton, resizeTitle, signal);
+  const toTop = requireElement<HTMLButtonElement>(root, '[data-editor-to-top]');
+  const heading = requireElement<HTMLElement>(root, '#post-editor-heading');
+  const editorRoot = requireElement<HTMLElement>(form, '.rich-editor');
+  const controls = requireElement<HTMLElement>(editorRoot, '.rich-editor__controls');
+  const viewport = window.visualViewport;
+  const updateToTop = () => {
+    const height = viewport?.height ?? window.innerHeight;
+    const stickyTop = parseFloat(getComputedStyle(controls).top) || 0;
+    toTop.hidden = editorRoot.getBoundingClientRect().top >= stickyTop || height < window.innerHeight * 0.75;
+  };
+  window.addEventListener('scroll', updateToTop, { passive: true, signal });
+  window.addEventListener('resize', updateToTop, { signal });
+  viewport?.addEventListener('resize', updateToTop, { signal });
+  toTop.addEventListener('click', () => {
+    heading.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    updateToTop();
+  }, { signal });
+  updateToTop();
   const linkDialog = new LinkDialog(requireElement<HTMLDialogElement>(root, '.link-dialog'));
-  const editor = new RichEditor(requireElement<HTMLElement>(form, '.rich-editor'), linkDialog);
+  const editor = new RichEditor(editorRoot, linkDialog);
   const cover = bindPostCover(form, loaded?.cover_url ?? null, context, signal, () => updateStatus());
   const access = bindPostAccess(form, loaded, context, signal);
   const publicationEnd = bindPublicationEnd(form, loaded?.publication_ends_at ?? null, signal);

@@ -5,11 +5,16 @@
   --color-editor-tool-pressed: rgba(61, 64, 91, 0.12);
 }
 
-.rich-editor {
+.rich-editor__controls {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   column-gap: 12px;
+  background: var(--color-white);
+  border-radius: 12px;
 }
 
 .rich-editor__toolbar {
@@ -128,7 +133,6 @@
 .rich-editor__content {
   --editor-content-top: 24px;
 
-  grid-column: 1 / -1;
   position: relative;
   min-height: 200px;
   padding-top: var(--editor-content-top);
@@ -153,7 +157,6 @@
 }
 
 .rich-editor__error {
-  grid-column: 1 / -1;
   margin-top: 16px;
 }
 

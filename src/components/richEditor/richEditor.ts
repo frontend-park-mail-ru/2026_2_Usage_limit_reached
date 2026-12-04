@@ -11,6 +11,7 @@ export class RichEditor {
   private readonly content: HTMLElement;
   private readonly valueInput: HTMLInputElement;
   private readonly form: HTMLFormElement | null;
+  private readonly controls: HTMLElement;
   private readonly toolbar: HTMLElement;
   private readonly tools: HTMLButtonElement[];
   private readonly blockLabel: HTMLElement;
@@ -38,6 +39,7 @@ export class RichEditor {
     this.content = requireElement<HTMLElement>(root, '.rich-editor__content');
     this.valueInput = requireElement<HTMLInputElement>(root, '[data-rich-editor-value]');
     this.form = this.valueInput.form;
+    this.controls = requireElement<HTMLElement>(root, '.rich-editor__controls');
     this.toolbar = requireElement<HTMLElement>(root, '.rich-editor__toolbar');
     this.tools = [...this.toolbar.querySelectorAll<HTMLButtonElement>('[data-command]')];
     this.blockLabel = requireElement<HTMLElement>(root, '[data-block-label]');
@@ -176,7 +178,8 @@ export class RichEditor {
       const styles = getComputedStyle(this.content);
       const bottom = top + (viewport?.height ?? window.innerHeight) - (parseFloat(styles.scrollMarginBottom) || 0);
       const lineBottom = bounds.top + (parseFloat(styles.lineHeight) || bounds.height);
-      const offset = bounds.top < top ? bounds.top - top : Math.max(0, lineBottom - bottom);
+      const visibleTop = this.getVisibleTextTop(bounds.top, lineBottom, top);
+      const offset = bounds.top < visibleTop ? bounds.top - visibleTop : Math.max(0, lineBottom - bottom);
       if (offset) {
         window.scrollBy({ top: offset, behavior: 'instant' });
       }
@@ -315,8 +318,24 @@ export class RichEditor {
     this.savedRange = selection.getRangeAt(0).cloneRange();
     if (document.activeElement === this.content) {
       this.attachmentPosition = this.getInsertionAnchor(this.savedRange);
+      const viewport = window.visualViewport;
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const bounds = this.savedRange.getBoundingClientRect();
+      const availableHeight = (viewport?.height ?? window.innerHeight) - this.controls.offsetHeight;
+      if (bounds.height > 0 && bounds.height <= availableHeight) {
+        const visibleTop = this.getVisibleTextTop(bounds.top, bounds.bottom, viewportTop);
+        if (visibleTop > viewportTop) {
+          window.scrollBy(0, bounds.top - visibleTop);
+        }
+      }
     }
     this.updateToolbar();
+  }
+
+  /** Учитывает панель, если она закрывает строку с курсором. */
+  private getVisibleTextTop(lineTop: number, lineBottom: number, viewportTop: number): number {
+    const panel = this.controls.getBoundingClientRect();
+    return panel.top < lineBottom && panel.bottom > lineTop ? Math.max(viewportTop, panel.bottom) : viewportTop;
   }
 
   /** Показывает, какое оформление стоит под курсором. */
