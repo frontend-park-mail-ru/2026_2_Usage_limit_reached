@@ -1,0 +1,26 @@
+@keyframes skeleton-shimmer {
+  from { background-position: 115% 0; }
+  71.4286%, to { background-position: -15% 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .post-skeleton :is(span, .post-skeleton__cover),
+  .profile-skeleton__avatar,
+  .profile-skeleton :is(.profile-skeleton__identity, .profile-skeleton__bio, .profile-skeleton__actions) span,
+  .author-search__skeleton .author-search__avatar,
+  .author-search__lines span,
+  .post-page__skeleton :is(span, .post-page__skeleton-media),
+  .post-editor_skeleton :is(.post-editor__skeleton-heading, .post-editor__skeleton-title div, .post-editor__skeleton-lines span,
+    .post-editor__skeleton-media, .post-editor__skeleton-settings span, .post-editor__actions span),
+  .settings__skeleton span,
+  .donation-card_skeleton span,
+  .subscription-tiers__skeleton span,
+  .subscription-tiers__add:has([hidden]):has(+ [data-author-tiers] [data-tiers-loading])::before,
+  .subscription__skeleton-author span {
+    background-image: linear-gradient(105deg, transparent 39%, rgb(255 255 255 / 75%) 50%, transparent 61%);
+    background-size: 250% 100%;
+    background-position: 115% 0;
+    background-repeat: no-repeat;
+    animation: skeleton-shimmer 1.4s linear 200ms infinite;
+  }
+}

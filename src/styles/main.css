@@ -33,6 +33,7 @@
 @import url('../components/postCard/postCard.css');
 @import url('../components/likeButton/likeButton.css');
 @import url('../components/donationCard/donationCard.css');
+@import url('./skeleton.css');
 
 @font-face {
   font-family: 'Inter';
