@@ -1,9 +1,10 @@
 import { setLoadingText, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
-import { buildPostCard } from '@/components/postCard/buildPostCard.ts';
+import { buildPostCard, postToPreview } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
 import profileTemplate from './profile.hbs';
 import { bindProfileBio } from '@/components/profileBio/profileBio.ts';
 import { LikeButton } from '@/components/likeButton/likeButton.ts';
+import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { sendLike } from '@/components/likeButton/sendLike.ts';
 import { POST_MENU_ITEMS } from '@/components/postCard/postCard.constants.ts';
 import { profileStore } from '@/modules/profile/profile.store.ts';
@@ -171,7 +172,7 @@ function bindPosts(
 
   const buildCard = (item: PostPreview) => ({
     ...buildPostCard(item, tab === 'drafts'),
-    canLike: tab === 'posts' && !item.locked,
+    canLike: tab === 'posts',
     liked: item.liked_by_user,
     canManage: tab === 'posts' && item.author.id === context.userId,
     ...(tab === 'posts' ? { menuId: `post-menu-${item.id}`, menuItems: POST_MENU_ITEMS } : {}),
@@ -230,6 +231,21 @@ function bindPosts(
       const card = cards[index];
       const button = card?.querySelector<HTMLButtonElement>('.post-card__like');
       if (button) {
+        if (item.locked) {
+          bindLockedLike(button, item.id, undefined, (post) => {
+            if (!isActive() || !card.isConnected) {
+              return null;
+            }
+            const fresh = postToPreview(post);
+            const holder = document.createElement('template');
+            holder.innerHTML = postCardTemplate(buildCard(fresh));
+            bindCards(holder.content, [fresh]);
+            const like = holder.content.querySelector<HTMLButtonElement>('.post-card__like');
+            card.replaceWith(holder.content);
+            return like;
+          });
+          return;
+        }
         new LikeButton(button, item, async (liked) => {
           const request = sendLike(item.id, liked, context, () => isActive() && card.isConnected);
           pendingLikes.add(request);

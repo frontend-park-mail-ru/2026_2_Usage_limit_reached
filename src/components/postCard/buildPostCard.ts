@@ -1,10 +1,15 @@
-import type { PostPreview } from '@/modules/api/posts.types.ts';
+import type { Post, PostPreview } from '@/modules/api/posts.types.ts';
 import { postEditRoute, postRoute } from '@/app/paths.ts';
 import { formatDraftDate, formatPostDate } from '@/utils/helpers/posts.ts';
 import { htmlToText } from '@/modules/sanitize/sanitize.ts';
 import { DRAFT_MENU_ITEMS } from './postCard.constants.ts';
 import { getPostListPath, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
+
+/** Собирает данные карточки из свежего ответа страницы поста. */
+export function postToPreview(post: Post): PostPreview {
+  return { ...post, body_preview: post.body, published_or_updated_at: post.published_at };
+}
 
 /**
  * Данные карточки поста или черновика.

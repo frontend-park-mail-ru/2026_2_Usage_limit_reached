@@ -21,6 +21,7 @@ import { deletePost, getPost } from '@/modules/api/posts.ts';
 import type { Post } from '@/modules/api/posts.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
+import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { bindPostAttachments } from './postAttachments.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
@@ -379,6 +380,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         root.innerHTML = postTemplate({
           ...buildViewModel(post, false),
           locked: true,
+          offline,
           lockedCoverUrl,
           accessNote: buildAccessNote(post.access_restriction),
           accessAction,
@@ -398,6 +400,10 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
           }
         }, { once: true });
         bindBackLink(root);
+        const like = root.querySelector<HTMLButtonElement>('.like-button');
+        if (like) {
+          bindLockedLike(like, post.id, post);
+        }
         return;
       }
       root.innerHTML = postTemplate({ ...buildViewModel(post, isOwner && !offline), offline });

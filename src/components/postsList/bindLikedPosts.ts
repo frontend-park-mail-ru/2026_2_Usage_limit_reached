@@ -4,6 +4,7 @@ import { authStore } from '@/modules/auth/auth.store.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { bindPublicPosts } from '@/components/postsList/publicPosts.ts';
 import { LikeButton } from '@/components/likeButton/likeButton.ts';
+import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { sendLike } from '@/components/likeButton/sendLike.ts';
 import { showToast } from '@/components/toast/toast.ts';
 import { ROUTES } from '@/app/paths.ts';
@@ -62,7 +63,11 @@ export function bindLikedPosts(
       offline = page.savedAt !== undefined;
     }
     return page;
-  }, (button, item) => {
+  }, (button, item, unlock) => {
+    if (item.locked) {
+      bindLockedLike(button, item.id, undefined, unlock);
+      return;
+    }
     new LikeButton(button, item, async (liked) => {
       if (authStore.getState().status === 'unknown') {
         await checkSession().catch(() => {});
