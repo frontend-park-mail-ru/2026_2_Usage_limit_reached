@@ -33,9 +33,8 @@ export const getMyPosts = (query: PostsQuery) => request<PostsPage>(`/profile/me
  */
 export function getFeed(query: FeedQuery) {
   const params = buildPostsQuery(query);
-  const q = query.q?.trim();
-  if (q) {
-    params.set('q', q);
+  if (query.q) {
+    params.set('q', query.q);
   }
   if (query.tag) {
     params.set('tag', query.tag);

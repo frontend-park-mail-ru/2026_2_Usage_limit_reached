@@ -18,7 +18,7 @@ import { bindPublicationEnd } from './publicationEnd.ts';
 import { Modal } from '@/components/modal/modal.ts';
 import { setAlert } from '@/components/alert/alert.ts';
 import { showToast } from '@/components/toast/toast.ts';
-import { getPostReturnPath, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
+import { getPostReturnPath, getUnavailableBackLink, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import { setLeaveGuard } from '@/app/router.ts';
 import { ROUTES, postEditRoute, postRoute } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
@@ -520,8 +520,8 @@ async function loadEditor(root: HTMLElement, navigate: Navigate, params: RoutePa
         || (err instanceof ApiError && err.isUnauthorized)) {
         return;
       }
-      if (err instanceof ApiError && (err.status === 400 || err.status === 404)) {
-        root.innerHTML = postEditorTemplate({ unavailable: true });
+      if (context && params.id && err instanceof ApiError && [400, 403, 404].includes(err.status)) {
+        root.innerHTML = postEditorTemplate({ unavailable: true, restricted: err.status === 403, back: getUnavailableBackLink() });
         return;
       }
       const message = err instanceof ApiError && err.status === 0 ? err.text : LOAD_ERROR;
@@ -535,7 +535,7 @@ async function loadEditor(root: HTMLElement, navigate: Navigate, params: RoutePa
       return;
     }
     if (post && post.author.id !== context.userId) {
-      root.innerHTML = postEditorTemplate({ unavailable: true });
+      root.innerHTML = postEditorTemplate({ unavailable: true, restricted: true, back: getUnavailableBackLink() });
       return;
     }
     root.innerHTML = postEditorTemplate(buildViewModel(post));

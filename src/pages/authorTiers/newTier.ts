@@ -9,7 +9,7 @@ import type { SubscriptionTier } from '@/modules/api/tiers.ts';
 import { checkSession, getSessionContext, isSessionCurrent, runSessionMutation, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { bindValidation, setFieldError } from '@/modules/validation/bindForm.ts';
-import { maxLength, minLength } from '@/modules/validation/rules.ts';
+import { maxLength, minLength, required } from '@/modules/validation/rules.ts';
 import type { FormValues, Schema } from '@/modules/validation/validation.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { toMinor } from '@/utils/helpers/money.ts';
@@ -22,7 +22,7 @@ const DESCRIPTION_ERROR = 'Введите не больше 1000 символо�
 const PRICE_ERROR = 'Введите целое число от 1 до 999 999 ₽';
 const schema: Schema = {
   name: [(value) => minLength(3, NAME_ERROR)(value.trim()) ?? maxLength(64, NAME_ERROR)(value.trim())],
-  description: [maxLength(1000, DESCRIPTION_ERROR)],
+  description: [required('Введите описание уровня'), (value) => maxLength(1000, DESCRIPTION_ERROR)(value.trim())],
   price: [(value) => /^\d+$/.test(value.trim()) && Number(value) >= 1 && Number(value) <= 999_999 ? null : PRICE_ERROR],
 };
 
@@ -124,7 +124,7 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
     try {
       const input = {
         name: values.name.trim(),
-        description: values.description,
+        description: values.description.trim(),
         price_minor: toMinor(Number(values.price)),
       };
       if (currentTier && (refreshRequired || (!priceRules?.fixed && priceRules?.validate(input.price_minor)))) {
@@ -140,17 +140,20 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
           return;
         }
       }
-      const changes = edit && currentTier ? {
-        ...(input.name !== edit.tier.name ? { name: input.name } : {}),
-        ...(input.description !== originalDescription ? { description: input.description } : {}),
-        ...(!priceRules?.fixed && input.price_minor !== currentTier.price_minor ? { price_minor: input.price_minor } : {}),
+      const update = edit && currentTier ? {
+        name: input.name === edit.tier.name.trim() ? currentTier.name : input.name,
+        description: input.description === originalDescription.trim() ? currentTier.description : input.description,
+        price_minor: priceRules?.fixed || input.price_minor === edit.tier.price_minor
+          ? currentTier.price_minor : input.price_minor,
+        status: 'open' as const,
       } : null;
-      if (changes && !Object.keys(changes).length) {
+      if (update && currentTier && update.name === currentTier.name
+        && update.description === currentTier.description && update.price_minor === currentTier.price_minor) {
         navigate(ROUTES.settingsTiers, { replace: true });
         return;
       }
       const tier = await runSessionMutation(context,
-        () => currentTier && changes ? updateTier(currentTier.id, changes) : createTier(input));
+        () => currentTier && update ? updateTier(currentTier.id, update) : createTier(input));
       if (!signal.aborted && tier) {
         navigate(ROUTES.settingsTiers, { replace: true });
       }
