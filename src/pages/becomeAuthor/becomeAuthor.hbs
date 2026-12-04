@@ -1,15 +1,31 @@
-{{#if message}}
+{{#if canRetry}}
   <main class="become-author" aria-label="Стать автором">
-    <p class="become-author__status" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
-    {{#if canRetry}}
-      <button class="button button_view_secondary" type="button" data-retry-profile>Повторить</button>
-    {{/if}}
+    <p class="become-author__status" role="status">{{message}}</p>
+    <button class="button button_view_secondary" type="button" data-retry-profile>Повторить</button>
   </main>
 {{else}}
 <main class="become-author" aria-labelledby="become-author-title">
   <a class="become-author__back" href="/profile" data-link>← Мой профиль</a>
   <div class="become-author__container">
     <h1 class="become-author__title" id="become-author-title">Стать автором</h1>
+    {{#if loading}}
+      <p class="settings__loading-status" role="status">{{message}}</p>
+      <section class="become-author__card settings__skeleton become-author__skeleton" aria-busy="true">
+        <div class="become-author__step" aria-hidden="true">ШАГ 1 ИЗ 2 · ПРОФИЛЬ</div>
+        <div class="become-author__identity" aria-hidden="true">
+          <span class="become-author__avatar"></span>
+          <div class="become-author__identity-text"><span></span><span></span></div>
+        </div>
+        <p class="become-author__intro" aria-hidden="true">Публикуйте посты и получайте пожертвования от читателей</p>
+        <div class="become-author__form" aria-hidden="true">
+          <div class="settings__skeleton-field"><span></span><span></span></div>
+          <div class="settings__skeleton-field settings__skeleton-field_tall">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <span class="become-author__button"></span>
+        </div>
+      </section>
+    {{else}}
     <div data-author-error class="alert become-author__error" role="alert" hidden>
       <p class="alert__title" data-author-error-title>Не удалось создать профиль автора</p>
       <p class="alert__text" data-author-error-text></p>
@@ -47,13 +63,16 @@
       <p class="become-author__note">Бесплатные посты можно публиковать сразу</p>
       <button class="become-author__back become-author__back-step" type="button" data-author-back>← Назад</button>
     </section>
+    {{/if}}
   </div>
 
+  {{#unless loading}}
   {{#> modal id="author-payment" title="Приём платежей пока не подключён" className="become-author__modal"}}
     <p class="become-author__modal-text">Банковские данные пока указывать не нужно</p>
     <p class="become-author__note">Настроить приём пожертвований можно будет позже</p>
     <button class="button button_view_primary" type="button" data-author-finish>Начать с бесплатных публикаций</button>
     <button class="button button_view_secondary" type="button" data-modal-close>Вернуться к выбору</button>
   {{/modal}}
+  {{/unless}}
 </main>
 {{/if}}

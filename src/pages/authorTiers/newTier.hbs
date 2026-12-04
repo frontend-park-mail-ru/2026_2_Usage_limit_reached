@@ -2,7 +2,35 @@
   <a class="settings__back" href="/settings/tiers" data-link data-tier-return>← К уровням подписки</a>
   <div class="settings__container">
     <h1 class="settings__title" id="new-tier-heading">{{#if editing}}Редактировать уровень{{else}}Новый уровень{{/if}}</h1>
-    {{#if ready}}
+    {{#if loading}}
+      <p class="settings__loading-status" role="status">{{message}}</p>
+      <div aria-busy="true">
+        <div class="settings__card settings__skeleton tier-form{{#if editing}} tier-form-edit{{/if}}" aria-hidden="true">
+          <div class="settings__skeleton-field"><span></span><span></span></div>
+          <div class="settings__skeleton-field">
+            <span></span><span></span>
+            {{#unless editing}}<span class="tier-form__skeleton-line" id="tier-price-hint"></span>{{/unless}}
+          </div>
+          <div class="settings__skeleton-field settings__skeleton-field_tall">
+            <span></span><span></span>
+            <p class="form-field__hint tier-form__skeleton-hint">{{descriptionHint}}</p>
+          </div>
+          {{#if editing}}
+            <p class="form-field__hint tier-form__price-notice tier-form__skeleton-hint">{{priceNotice}}</p>
+          {{else}}
+            <p class="tier-form__access tier-form__skeleton-hint">{{accessHint}}</p>
+          {{/if}}
+          <div class="tier-form__actions"><span class="tier-button"></span><span class="tier-button"></span></div>
+        </div>
+        {{#if editing}}
+          <div class="settings__card settings__skeleton tier-archive tier-archive_skeleton" aria-hidden="true">
+            <span class="tier-form__skeleton-line"></span>
+            <span class="tier-form__skeleton-line"></span>
+            <span class="tier-button"></span>
+          </div>
+        {{/if}}
+      </div>
+    {{else if ready}}
       <form class="settings__card tier-form{{#if editing}} tier-form-edit{{/if}}" novalidate>
         {{> alert}}
         <div data-tier-check hidden>
@@ -18,13 +46,13 @@
           <label class="form-field__label" for="tier-description">Описание</label>
           <textarea class="form-field__input form-field__input_large form-field__input-textarea" id="tier-description" name="description"
             required aria-describedby="tier-description-hint tier-description-error"></textarea>
-          <p class="form-field__hint" id="tier-description-hint">Расскажите, какие посты откроет этот уровень</p>
+          <p class="form-field__hint" id="tier-description-hint">{{descriptionHint}}</p>
           <p class="form-field__error" id="tier-description-error" data-error-for="description" aria-live="polite"></p>
         </div>
         {{#if editing}}
-          <p class="form-field__hint tier-form__price-notice">Новая цена действует для новых подписчиков</p>
+          <p class="form-field__hint tier-form__price-notice">{{priceNotice}}</p>
         {{else}}
-          <p class="tier-form__access">Подписчики увидят посты этого уровня и всех уровней ниже</p>
+          <p class="tier-form__access">{{accessHint}}</p>
         {{/if}}
         <div class="tier-form__actions">
           <button class="button button_view_primary tier-button" type="submit">
