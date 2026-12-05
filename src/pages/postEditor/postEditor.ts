@@ -272,7 +272,7 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
   }, { signal });
   updateToTop();
   const linkDialog = new LinkDialog(requireElement<HTMLDialogElement>(root, '.link-dialog'));
-  const editor = new RichEditor(editorRoot, linkDialog);
+  const editor = new RichEditor(editorRoot, linkDialog, requireElement(root, '.post-editor__actions'));
   const cover = bindPostCover(form, loaded?.cover_url ?? null, context, signal, () => updateStatus());
   const access = bindPostAccess(form, loaded, context, signal);
   const publicationEnd = bindPublicationEnd(form, loaded?.publication_ends_at ?? null, signal);

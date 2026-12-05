@@ -4,7 +4,9 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
 import { createTextRange, getTextOffset, isInlineTagActive, toggleInlineTag } from './inlineTag.ts';
 import { BLOCK_LABELS, FORMAT_COMMANDS, INLINE_TAGS, TEXT_BLOCKS } from './richEditor.constants.ts';
-import type { BlockType } from './richEditor.types.ts';
+import type { AttachmentPosition, BlockType } from './richEditor.types.ts';
+
+const CARET_PANEL_GAP = 4;
 
 /** Редактор текста поста с панелью форматирования. */
 export class RichEditor {
@@ -28,14 +30,20 @@ export class RichEditor {
   private readonly onSelectionChange: () => void;
   private readonly onSubmit: () => void;
   private savedRange: Range | null = null;
-  private attachmentPosition: ChildNode | null = null;
+  private attachmentPosition: AttachmentPosition | null = null;
 
   /**
    * @param root
    * @param linkDialog
+   * @param bottomActions
    * @param onChange
    */
-  constructor(root: HTMLElement, linkDialog: LinkDialog, onChange: () => void = () => {}) {
+  constructor(
+    root: HTMLElement,
+    linkDialog: LinkDialog,
+    private readonly bottomActions: HTMLElement,
+    onChange: () => void = () => {},
+  ) {
     this.content = requireElement<HTMLElement>(root, '.rich-editor__content');
     this.valueInput = requireElement<HTMLInputElement>(root, '[data-rich-editor-value]');
     this.form = this.valueInput.form;
@@ -99,7 +107,11 @@ export class RichEditor {
   }
 
   /** Возвращает позицию вставки, сохранённую при редактировании текста. */
-  getAttachmentPosition(): ChildNode | null {
+  getAttachmentPosition(): AttachmentPosition | null {
+    const selection = document.getSelection();
+    if (document.activeElement === this.content && selection?.rangeCount) {
+      return this.captureAttachmentPosition(selection.getRangeAt(0));
+    }
     return this.attachmentPosition;
   }
 
@@ -108,24 +120,63 @@ export class RichEditor {
     this.restoreSelection();
   }
 
-  private getInsertionAnchor(range: Range): ChildNode | null {
+  private captureAttachmentPosition(range: Range): AttachmentPosition | null {
     if (!this.content.contains(range.endContainer)) {
       return null;
     }
     if (range.endContainer === this.content) {
-      return this.content.childNodes[range.endOffset] ?? null;
+      return { before: this.content.childNodes[range.endOffset] ?? null };
     }
     let node = range.endContainer;
     while (node.parentNode && node.parentNode !== this.content) {
       node = node.parentNode;
     }
-    return node instanceof HTMLElement && node.hasAttribute('data-editor-empty-paragraph') ? node : node.nextSibling;
+    if (node instanceof HTMLElement && node.hasAttribute('data-editor-empty-paragraph')) {
+      return { before: node };
+    }
+    return {
+      before: node.nextSibling,
+      point: node instanceof HTMLParagraphElement
+        ? { paragraph: node, node: range.endContainer, offset: range.endOffset }
+        : undefined,
+    };
+  }
+
+  /** Отделяет конец абзаца, сохраняя разметку по обе стороны курсора. */
+  private splitParagraph(point: NonNullable<AttachmentPosition['point']>): ChildNode | null | undefined {
+    const { paragraph } = point;
+    let { node, offset } = point;
+    const size = (node: Node) => node instanceof CharacterData ? node.length : node.childNodes.length;
+    if (paragraph.parentNode !== this.content || !paragraph.contains(node) || offset > size(node)) {
+      return undefined;
+    }
+    // На краю форматированного фрагмента поднимаем точку к границе его узла.
+    while (node !== paragraph && (offset === 0 || offset === size(node))) {
+      const parent = node.parentNode!;
+      offset = Array.prototype.indexOf.call(parent.childNodes, node) + (offset === 0 ? 0 : 1);
+      node = parent;
+    }
+    if (node === paragraph && offset === 0) {
+      return paragraph;
+    }
+    if (node === paragraph && offset === size(paragraph)) {
+      return paragraph.nextSibling;
+    }
+    const suffix = document.createRange();
+    suffix.setStart(node, offset);
+    suffix.setEnd(paragraph, paragraph.childNodes.length);
+    const continuation = paragraph.cloneNode(false) as HTMLParagraphElement;
+    continuation.append(suffix.extractContents());
+    paragraph.after(continuation);
+    return continuation;
   }
 
   /** Вставляет карточку и ставит курсор в начало текста под ней. */
-  insertAttachment(card: HTMLElement, before: ChildNode | null): void {
+  insertAttachment(card: HTMLElement, position: AttachmentPosition | null): void {
     const tail = this.content.querySelector(':scope > [data-editor-empty-paragraph]:last-child');
-    const next = before?.parentNode === this.content ? before : tail;
+    const before = position?.before;
+    const split = position?.point ? this.splitParagraph(position.point) : undefined;
+    const next = split !== undefined ? split : before?.parentNode === this.content ? before : tail;
     this.content.insertBefore(card, next);
     this.ensureGapBefore(card);
     this.focusAt(card.nextSibling);
@@ -173,17 +224,63 @@ export class RichEditor {
     this.handleSelectionChange();
     const bounds = range.getClientRects()[0] ?? (target instanceof HTMLElement ? target.getBoundingClientRect() : null);
     if (bounds) {
-      const viewport = window.visualViewport;
-      const top = viewport?.offsetTop ?? 0;
-      const styles = getComputedStyle(this.content);
-      const bottom = top + (viewport?.height ?? window.innerHeight) - (parseFloat(styles.scrollMarginBottom) || 0);
-      const lineBottom = bounds.top + (parseFloat(styles.lineHeight) || bounds.height);
-      const visibleTop = this.getVisibleTextTop(bounds.top, lineBottom, top);
-      const offset = bounds.top < visibleTop ? bounds.top - visibleTop : Math.max(0, lineBottom - bottom);
-      if (offset) {
-        window.scrollBy({ top: offset, behavior: 'instant' });
-      }
+      this.revealCaret(bounds);
     }
+  }
+
+  /** Прокручивает к строке только если она вышла из видимой области. */
+  private caretScrollOffset(bounds: DOMRect): number {
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? window.innerHeight);
+    const lineBottom = bounds.top + (parseFloat(getComputedStyle(this.content).lineHeight) || bounds.height);
+    const visibleTop = this.getVisibleTextTop(bounds.top, lineBottom, top);
+    const editor = this.content.getBoundingClientRect();
+    const panel = this.bottomActions.getBoundingClientRect();
+    const blocksEditor = panel.width > 0 && panel.height > 0
+      && panel.left < editor.right && panel.right > editor.left
+      && panel.top < Math.min(editor.bottom, bottom) && panel.bottom > Math.max(editor.top, top);
+    const visibleBottom = blocksEditor ? panel.top : bottom;
+    if (bounds.top < visibleTop) {
+      return bounds.top - visibleTop;
+    }
+    return lineBottom > visibleBottom ? lineBottom - visibleBottom + (blocksEditor ? CARET_PANEL_GAP : 0) : 0;
+  }
+
+  private revealCaret(bounds: DOMRect): void {
+    const offset = this.caretScrollOffset(bounds);
+    if (offset) {
+      window.scrollBy({ top: offset, behavior: 'instant' });
+    }
+  }
+
+  /** Сопровождает курсор при появлении превью, пока пользователь остаётся у карточки. */
+  trackAttachmentPreview(card: HTMLElement, signal: AbortSignal): (update: () => void) => void {
+    const paragraph = card.nextElementSibling;
+    const caret = () => {
+      const selection = document.getSelection();
+      if (document.activeElement !== this.content || card.nextElementSibling !== paragraph
+        || !(paragraph instanceof HTMLParagraphElement) || !selection?.rangeCount
+        || !paragraph.contains(selection.anchorNode) || !paragraph.contains(selection.focusNode)) {
+        return null;
+      }
+      const range = document.createRange();
+      range.setStart(selection.focusNode!, selection.focusOffset);
+      range.collapse(true);
+      return range.getClientRects()[0] ?? paragraph.getBoundingClientRect();
+    };
+    const initialScroll = window.scrollY;
+    let scrolled = false;
+    window.addEventListener('scroll', () => { scrolled ||= window.scrollY !== initialScroll; }, { passive: true, signal });
+    return (update) => {
+      const before = !scrolled && window.scrollY === initialScroll ? caret() : null;
+      const wasVisible = before && Math.abs(this.caretScrollOffset(before)) < 1;
+      update();
+      const after = wasVisible ? caret() : null;
+      if (after) {
+        this.revealCaret(after);
+      }
+    };
   }
 
   /** Убирает карточку и возвращает курсор к месту удаления. */
@@ -317,7 +414,7 @@ export class RichEditor {
     }
     this.savedRange = selection.getRangeAt(0).cloneRange();
     if (document.activeElement === this.content) {
-      this.attachmentPosition = this.getInsertionAnchor(this.savedRange);
+      this.attachmentPosition = this.captureAttachmentPosition(this.savedRange);
       const viewport = window.visualViewport;
       const viewportTop = viewport?.offsetTop ?? 0;
       const bounds = this.savedRange.getBoundingClientRect();

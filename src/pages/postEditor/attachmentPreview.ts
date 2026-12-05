@@ -2,7 +2,11 @@ import type { PostAttachment } from '@/modules/api/attachments.ts';
 import { formatAttachmentSize, getAttachmentUrl } from '@/utils/helpers/attachments.ts';
 
 /** Показывает данные файла и предпросмотр по адресу из ответа загрузки. */
-export function showAttachmentPreview(message: HTMLElement, attachment: PostAttachment): void {
+export function showAttachmentPreview(
+  message: HTMLElement,
+  attachment: PostAttachment,
+  mount: (media: HTMLImageElement | HTMLMediaElement) => void | Promise<void> = (media) => message.before(media),
+): void | Promise<void> {
   const extension = attachment.name.split('.').pop()?.toUpperCase();
   message.textContent = `${extension} · ${formatAttachmentSize(attachment.size_bytes)}`;
   const url = getAttachmentUrl(attachment.url);
@@ -24,5 +28,5 @@ export function showAttachmentPreview(message: HTMLElement, attachment: PostAtta
   }
   media.className = 'post-editor__attachment-preview';
   media.src = url;
-  message.before(media);
+  return mount(media);
 }
