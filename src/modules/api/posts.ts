@@ -1,5 +1,8 @@
 import { request } from './request.ts';
-import type { CreatedPost, FeedQuery, Post, PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate } from './posts.types.ts';
+import type {
+  CreatedPost, FeedQuery, Post, PostCommentsPage, PostCommentsSort,
+  PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
+} from './posts.types.ts';
 
 /**
  * Собирает параметры списка постов.
@@ -65,6 +68,17 @@ export const getMyDrafts = (query: PostsQuery) => request<PostsPage>(`/profile/m
  * @throws {ApiError}
  */
 export const getPost = (id: string) => request<Post>(postPath(id));
+
+/** @throws {ApiError} */
+export const getPostComments = (
+  id: string,
+  sort: PostCommentsSort,
+  cursor: string | null,
+  signal: AbortSignal,
+) => request<PostCommentsPage>(
+  `${postPath(id)}/comments?${buildPostsQuery({ sort, cursor })}`,
+  { signal },
+);
 
 /**
  * Создаёт пост.
