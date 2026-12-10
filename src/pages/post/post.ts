@@ -428,14 +428,16 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         return;
       }
       const unbindAttachments = bindPostAttachments(body, post.attachments ?? []);
-      const sendComment = async (text: string): Promise<PostComment | undefined> => {
+      const sendComment = async (text: string, parentId?: string): Promise<PostComment | undefined> => {
         const session = getSessionContext();
         const author = authStore.getState().user;
         if (!isCurrent() || offline || !session || session.userId !== context?.userId || author?.id !== session.userId) {
           return undefined;
         }
-        const comment = await runSessionRequest(session, () => createPostComment(post.id, { text }));
-        return comment && { ...comment, author: { ...author, id: session.userId }, deleted: false };
+        const comment = await runSessionRequest(session, () => createPostComment(post.id, { text, parent_id: parentId }));
+        return comment && {
+          ...comment, author: { ...author, id: session.userId }, deleted: false, has_replies: false, replies_count: 0,
+        };
       };
       const unbindComments = showComments
         ? bindPostComments(root, post.id, !!context, sendComment)
