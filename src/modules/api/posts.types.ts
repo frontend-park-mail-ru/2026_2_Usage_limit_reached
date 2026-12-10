@@ -37,6 +37,22 @@ export interface PostsPage {
   next_cursor: string | null;
 }
 
+export type PostCommentsSort = 'popular' | 'new' | 'old';
+
+export interface PostComment {
+  id: string;
+  author: PostAuthor | null;
+  text: string;
+  created_at: string;
+  deleted: boolean;
+}
+
+export interface PostCommentsPage {
+  items: PostComment[];
+  next_cursor: string | null;
+  total_count: number;
+}
+
 export interface PostsQuery {
   sort: PostsSort;
   cursor?: string | null;

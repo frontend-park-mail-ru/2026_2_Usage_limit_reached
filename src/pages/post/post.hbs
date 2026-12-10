@@ -71,7 +71,6 @@
         <span class="post-page__stat post-page__stat-likes{{#if liked}} post-page__stat_liked{{/if}}" aria-label="{{#if liked}}Вы поставили лайк. {{/if}}Лайков: {{likesCount}}">{{likesCount}}</span>
       {{else}}
       {{> likeButton liked=liked count=likesCount}}
-      <span class="post-page__stat post-page__stat-comments" aria-label="Комментариев: 0">0</span>
       {{#unless isOwner}}
         <button class="button button_view_primary button_borderless post-page__donate" type="button" data-donate>Пожертвовать</button>
       {{/unless}}
@@ -79,6 +78,7 @@
     </footer>
     {{/if}}
   </article>
+  {{#if showComments}}<div data-post-comments></div>{{/if}}
 
   {{#unless locked}}
   {{#if isOwner}}

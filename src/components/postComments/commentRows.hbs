@@ -1,0 +1,15 @@
+{{#each comments}}
+  <li class="post-comments__row">
+    {{#if deleted}}
+      <span aria-hidden="true"></span>
+      <p class="post-comments__text">Комментарий удалён</p>
+    {{else}}
+      <img class="post-comments__avatar" src="{{avatarUrl}}" alt="" width="36" height="36" data-avatar>
+      <div class="post-comments__comment">
+        <p class="post-comments__author">{{author.nickname}}</p>
+        <time datetime="{{created_at}}">{{dateLabel}}</time>
+        <p class="post-comments__text">{{text}}</p>
+      </div>
+    {{/if}}
+  </li>
+{{/each}}
