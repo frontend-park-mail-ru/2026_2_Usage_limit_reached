@@ -5,13 +5,24 @@ import { getPostComments } from '@/modules/api/posts.ts';
 import type { PostCommentsSort } from '@/modules/api/posts.types.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { SortMenu } from '@/components/sortMenu/sortMenu.ts';
+import { bindPostCommentForm } from '@/components/postCommentForm/postCommentForm.ts';
+import { ROUTES } from '@/app/paths.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
 import './postComments.css';
 
-export function bindPostComments(root: HTMLElement, postId: string): () => void {
+export function bindPostComments(
+  root: HTMLElement,
+  postId: string,
+  canComment: boolean,
+  sendComment: (text: string) => Promise<boolean>,
+): () => void {
   const mount = requireElement<HTMLElement>(root, '[data-post-comments]');
-  mount.innerHTML = template({ currentLabel: SORT_OPTIONS[0].label, options: SORT_OPTIONS, skeletonRows: SKELETON_ROWS });
+  const loginHref = `${ROUTES.login}?${new URLSearchParams({ comment_post: postId })}`;
+  mount.innerHTML = template({
+    currentLabel: SORT_OPTIONS[0].label, options: SORT_OPTIONS, skeletonRows: SKELETON_ROWS,
+    canComment, loginHref,
+  });
   const content = requireElement(mount, '[data-comments-content]');
   const list = requireElement(mount, '[data-comments-list]');
   const count = requireElement<HTMLElement>(mount, '[data-comments-count]');
@@ -73,22 +84,29 @@ export function bindPostComments(root: HTMLElement, postId: string): () => void 
     }
   };
 
+  const reload = () => {
+    cursor = null;
+    seen.clear();
+    list.replaceChildren();
+    void load();
+  };
   const menu = new SortMenu(requireElement(mount, '.sort-menu'), (selected) => {
     const option = SORT_OPTIONS.find(({ value }) => value === selected);
     if (!option) {
       return;
     }
     sort = option.value;
-    cursor = null;
-    seen.clear();
-    list.replaceChildren();
-    void load();
+    reload();
   });
+  const unbindForm = canComment
+    ? bindPostCommentForm(requireElement<HTMLFormElement>(mount, '[data-post-comment-form]'), sendComment, reload)
+    : undefined;
   more.onclick = retry.onclick = () => { void load(); };
   void load();
   return () => {
     currentRequest?.abort();
     menu.destroy();
+    unbindForm?.();
     more.onclick = retry.onclick = null;
   };
 }
