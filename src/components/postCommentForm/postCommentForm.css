@@ -63,6 +63,19 @@
   line-height: 42px;
 }
 
+.post-comments__row > .post-comment-form { grid-column: 2; min-width: 0; }
+
+.post-comment-form__reply:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.post-comment-form__reply .button { width: auto; height: 44px; line-height: 42px; }
+
 @media (max-width: 720px) {
   .post-comment-form,
   .post-comment-form__guest { margin-bottom: 12px; }
