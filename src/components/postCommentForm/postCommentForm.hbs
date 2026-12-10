@@ -1,0 +1,16 @@
+{{#if canComment}}
+  <form class="post-comment-form" data-post-comment-form novalidate>
+    <div class="post-comment-form__control">
+      <textarea class="post-comment-form__text" name="text" rows="1" placeholder="Написать комментарий"
+        aria-label="Написать комментарий" aria-describedby="post-comment-text-error post-comment-send-error"></textarea>
+      <button class="button button_view_primary post-comment-form__send" type="submit" aria-label="Отправить комментарий">↑</button>
+    </div>
+    <p class="form-field__error post-comment-form__error" id="post-comment-text-error" data-error-for="text" aria-live="polite"></p>
+    <p class="form-field__error post-comment-form__error" id="post-comment-send-error" data-form-error aria-live="polite"></p>
+  </form>
+{{else}}
+  <div class="post-comment-form__guest">
+    <p>Войдите, чтобы комментировать</p>
+    <a class="button button_view_secondary" href="{{loginHref}}" data-link>Войти</a>
+  </div>
+{{/if}}

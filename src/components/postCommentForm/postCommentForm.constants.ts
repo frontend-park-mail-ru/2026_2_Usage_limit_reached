@@ -1,0 +1,14 @@
+import { maxLength, pattern } from '@/modules/validation/rules.ts';
+import type { Schema } from '@/modules/validation/validation.types.ts';
+
+const COMMENT_LIMIT = 4000;
+
+export const COMMENT_SCHEMA: Schema = {
+  text: [
+    pattern(/\P{White_Space}/u, 'Напишите комментарий'),
+    (value) => value.includes('\0') ? 'Удалите нулевой символ из комментария' : null,
+    maxLength(COMMENT_LIMIT, `Комментарий должен содержать не больше ${COMMENT_LIMIT} символов`),
+  ],
+};
+
+export const COMMENT_SEND_ERROR = 'Не удалось отправить комментарий. Попробуйте ещё раз';
