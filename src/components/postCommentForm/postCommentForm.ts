@@ -1,4 +1,5 @@
 import { ApiError } from '@/modules/api/request.ts';
+import type { PostComment } from '@/modules/api/posts.types.ts';
 import { bindValidation, setFormError } from '@/modules/validation/bindForm.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
@@ -6,8 +7,8 @@ import './postCommentForm.css';
 
 export function bindPostCommentForm(
   form: HTMLFormElement,
-  send: (text: string) => Promise<boolean>,
-  onPosted: () => void,
+  send: (text: string) => Promise<PostComment | undefined>,
+  onPosted: (comment: PostComment) => void,
 ): () => void {
   const input = requireElement<HTMLTextAreaElement>(form, '[name="text"]');
   const button = requireElement<HTMLButtonElement>(form, '[type="submit"]');
@@ -32,7 +33,7 @@ export function bindPostCommentForm(
       if (input.value === text) {
         input.value = '';
       }
-      onPosted();
+      onPosted(posted);
     } catch (error) {
       if (active) {
         const apiError = error instanceof ApiError ? error : undefined;
