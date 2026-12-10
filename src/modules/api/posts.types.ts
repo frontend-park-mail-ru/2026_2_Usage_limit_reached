@@ -41,9 +41,10 @@ export type PostCommentsSort = 'popular' | 'new' | 'old';
 
 export interface PostComment {
   id: string;
-  author: PostAuthor;
+  author: PostAuthor | null;
   text: string;
   created_at: string;
+  deleted: boolean;
 }
 
 export interface PostCommentsPage {

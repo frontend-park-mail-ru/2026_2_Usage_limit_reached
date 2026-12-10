@@ -48,7 +48,7 @@ export function bindPostComments(root: HTMLElement, postId: string): () => void 
       const uniqueItems = new Map(page.items.map((item) => [item.id, item]));
       const comments = [...uniqueItems.values()].filter(({ id }) => !seen.has(id)).map((item) => ({
         ...item,
-        avatarUrl: item.author.avatar_url ?? AVATAR_PLACEHOLDER,
+        avatarUrl: item.author?.avatar_url ?? AVATAR_PLACEHOLDER,
         dateLabel: formatPostDate(item.created_at),
       }));
       list.insertAdjacentHTML('beforeend', commentRows({ comments }));
