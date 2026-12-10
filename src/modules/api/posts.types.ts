@@ -45,13 +45,19 @@ export interface PostComment {
   author: PostAuthor | null;
   text: string;
   created_at: string;
+  updated_at: string;
   deleted: boolean;
   has_replies: boolean;
   replies_count: number;
 }
 
+export interface ListedPostComment extends PostComment {
+  can_edit: boolean;
+  can_delete: boolean;
+}
+
 export interface PostCommentListPage {
-  items: PostComment[];
+  items: ListedPostComment[];
   next_cursor: string | null;
 }
 
@@ -64,7 +70,12 @@ export interface PostCommentInput {
   parent_id?: string | null;
 }
 
-export interface CreatedPostComment {
+export interface PostCommentUpdate {
+  text: string;
+  last_updated_at: string;
+}
+
+export interface PostCommentMutationResult {
   id: string;
   post_id: string;
   user_id: string;
