@@ -7,7 +7,10 @@
     <div class="post-comment-form__control">
       <textarea class="post-comment-form__text" name="text" rows="1" placeholder="Написать комментарий"
         aria-label="Написать комментарий" aria-describedby="post-comment-text-error post-comment-send-error"></textarea>
-      <button class="button button_view_primary post-comment-form__send" type="submit" aria-label="Отправить комментарий">↑</button>
+      <button class="button button_view_primary post-comment-form__send" type="submit" aria-label="Отправить комментарий">
+        <span class="post-comment-form__send-icon" aria-hidden="true">↑</span>
+        <span class="post-comment-form__save-label">Сохранить</span>
+      </button>
     </div>
     <p class="form-field__error post-comment-form__error" id="post-comment-text-error" data-error-for="text" aria-live="polite"></p>
     <p class="form-field__error post-comment-form__error" id="post-comment-send-error" data-form-error aria-live="polite"></p>

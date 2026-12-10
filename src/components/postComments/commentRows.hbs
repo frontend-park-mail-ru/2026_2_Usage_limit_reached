@@ -1,15 +1,23 @@
 {{#each comments}}
-  <li class="post-comments__row" data-comment-id="{{id}}" data-comment-author="{{author.nickname}}" data-replies-count="{{replies_count}}">
+  <li class="post-comments__row" data-comment-id="{{id}}" data-comment-author="{{author.nickname}}"
+    data-comment-updated-at="{{updated_at}}" data-replies-count="{{replies_count}}">
     {{#if deleted}}
       <span aria-hidden="true"></span>
       <p class="post-comments__text">Комментарий удалён</p>
     {{else}}
       <img class="post-comments__avatar" src="{{avatarUrl}}" alt="" width="36" height="36" data-avatar>
       <div class="post-comments__comment">
-        <p class="post-comments__author">{{author.nickname}}</p>
-        <time datetime="{{created_at}}">{{dateLabel}}</time>
+        <div class="post-comments__comment-header">
+          <div class="post-comments__meta">
+            <p class="post-comments__author">{{author.nickname}}</p>
+            <time datetime="{{created_at}}">{{dateLabel}}</time>
+          </div>
+          {{#if menuItems}}
+            {{> actionMenu id=menuId label="Действия с комментарием" items=menuItems className="post-comments__menu"}}
+          {{/if}}
+        </div>
         {{#if replyTo}}<p class="post-comments__address">↶ {{replyTo}}</p>{{/if}}
-        <p class="post-comments__text">{{text}}</p>
+        <p class="post-comments__text" data-comment-text>{{text}}</p>
         {{#if ../canComment}}<button class="post-comments__action" type="button" data-comment-reply>Ответить</button>{{/if}}
       </div>
     {{/if}}

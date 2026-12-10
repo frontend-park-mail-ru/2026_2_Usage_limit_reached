@@ -70,6 +70,22 @@
   overflow-wrap: anywhere;
 }
 
+.post-comments__comment-header {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.post-comments__meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
 .post-comments :is(p, time) { margin: 0; }
 .post-comments__author { font-weight: 500; }
 .post-comments time { font-size: 14px; }
@@ -136,7 +152,10 @@
   .post-comments__content { padding-top: 12px; }
   .post-comments__row { gap: 10px; }
   .post-comments__row + .post-comments__row { margin-top: 12px; }
-  .post-comments__comment { display: grid; }
+  .post-comments__comment,
+  .post-comments__meta { display: grid; }
+  .post-comments__menu .action-menu__button { width: 44px; height: 44px; }
+  .post-comments__menu .action-menu__item { min-height: 44px; }
   .post-comments__skeleton .post-comments__row:nth-child(n + 4) { display: none; }
   .post-comments__thread .post-comments__thread .post-comments__thread {
     margin-left: 0;
