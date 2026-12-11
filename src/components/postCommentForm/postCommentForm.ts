@@ -91,8 +91,9 @@ export function bindPostCommentForm(
           return;
         }
         const isDataError = apiError?.status === 400;
+        const isVersionConflict = apiError?.status === 409 && apiError.code === 'version_conflict';
         const message = apiError && (isDataError || apiError.isCsrfError || apiError.isMutationTimeout)
-          ? apiError.text : edited && apiError?.status === 409 ? COMMENT_EDIT_CONFLICT : fallback;
+          ? apiError.text : edited && isVersionConflict ? COMMENT_EDIT_CONFLICT : fallback;
         setFormError(form, message, isDataError ? 'data' : 'server');
       }
     } finally {
