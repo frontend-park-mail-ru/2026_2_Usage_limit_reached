@@ -2,7 +2,7 @@ import { ApiError } from '@/modules/api/request.ts';
 import type { PostComment } from '@/modules/api/posts.types.ts';
 import { bindValidation, setFormError } from '@/modules/validation/bindForm.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
-import { COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
+import { COMMENT_ACCESS_CHANGED, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
 import './postCommentForm.css';
 
 export function bindPostCommentForm(
@@ -37,6 +37,10 @@ export function bindPostCommentForm(
     } catch (error) {
       if (active) {
         const apiError = error instanceof ApiError ? error : undefined;
+        if (apiError?.status === 409 && apiError.code === 'access_changed') {
+          setFormError(form, COMMENT_ACCESS_CHANGED);
+          return;
+        }
         const isDataError = apiError?.status === 400;
         const message = apiError && (isDataError || apiError.isCsrfError || apiError.isMutationTimeout)
           ? apiError.text : COMMENT_SEND_ERROR;
