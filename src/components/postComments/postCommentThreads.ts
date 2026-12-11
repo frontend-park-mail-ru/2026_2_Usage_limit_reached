@@ -6,7 +6,7 @@ import type { CommentRows } from './postCommentThreads.types.ts';
 export function repliesLabel(count: number, expanded = false): string {
   const forms = { one: 'ответ', few: 'ответа', many: 'ответов', other: 'ответа' };
   const form = new Intl.PluralRules('ru').select(count) as keyof typeof forms;
-  return expanded ? `Скрыть ответы (${count})` : `Показать ${count} ${forms[form]}`;
+  return expanded ? 'Скрыть ответы' : `Показать ${count} ${forms[form]}`;
 }
 
 export function bindCommentThreads(
