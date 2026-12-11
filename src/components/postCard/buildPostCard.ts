@@ -7,8 +7,13 @@ import { getPostListPath, withPostReturnPath } from '@/utils/helpers/postNavigat
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
 
 /** Собирает данные карточки из свежего ответа страницы поста. */
-export function postToPreview(post: Post): PostPreview {
-  return { ...post, body_preview: post.body, published_or_updated_at: post.published_at };
+export function postToPreview(post: Post, commentsCount: number | undefined): PostPreview {
+  return {
+    ...post,
+    body_preview: post.body,
+    published_or_updated_at: post.published_at,
+    comments_count: commentsCount,
+  };
 }
 
 /**
@@ -30,6 +35,8 @@ export function buildPostCard(item: PostPreview, isDraft = false) {
     likesCount: item.likes_count,
     liked: item.liked_by_user,
     hasLikesCount: item.likes_count !== undefined,
+    commentsCount: item.comments_count,
+    hasCommentsCount: item.comments_count !== undefined,
     date,
     dateLabel: date ? (isDraft ? formatDraftDate(date) : formatPostDate(date)) : '',
     menuId: `draft-menu-${item.id}`,
