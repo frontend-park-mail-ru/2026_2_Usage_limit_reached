@@ -35,6 +35,8 @@ export function bindPostCommentForm(
     edited = commentText;
     (parent ?? home).append(form);
     form.toggleAttribute('data-comment-editing', !!edited);
+    const [anchor, position] = edited ? [input, 'beforebegin'] as const : [label, 'afterend'] as const;
+    anchor.insertAdjacentElement(position, cancel);
     button.setAttribute('aria-label', edited ? 'Сохранить комментарий' : 'Отправить комментарий');
     context.hidden = !parent;
     label.textContent = edited ? 'Редактирование комментария' : parent ? `Ответ для ${parent.dataset.commentAuthor}` : '';
