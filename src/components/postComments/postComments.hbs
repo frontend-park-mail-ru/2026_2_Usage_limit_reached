@@ -5,6 +5,7 @@
       {{> sortMenu id="post-comments-sort" currentLabel=currentLabel options=options}}
     </div>
   </header>
+  {{> postCommentForm canComment=canComment loginHref=loginHref}}
   <div class="post-comments__content" data-comments-content aria-busy="true">
     <ul class="post-comments__list" data-comments-list role="list"></ul>
     <div class="post-comments__skeleton" data-comments-skeleton aria-hidden="true">

@@ -10,6 +10,7 @@ import {
   getSessionVersion,
   isSessionCurrent,
   runSessionMutation,
+  runSessionRequest,
 } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { loadOfflinePost } from '@/modules/offline/offline.pages.ts';
@@ -17,8 +18,8 @@ import { bindOfflineRecovery, watchOfflineExpiry } from '@/modules/offline/offli
 import { getOfflineDeadline } from '@/modules/offline/offline.deadline.ts';
 import { expireOfflinePublications } from '@/modules/offline/offline.storage.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
-import { deletePost, getPost } from '@/modules/api/posts.ts';
-import type { Post } from '@/modules/api/posts.types.ts';
+import { createPostComment, deletePost, getPost } from '@/modules/api/posts.ts';
+import type { Post, PostComment } from '@/modules/api/posts.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
 import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
@@ -427,7 +428,18 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         return;
       }
       const unbindAttachments = bindPostAttachments(body, post.attachments ?? []);
-      const unbindComments = showComments ? bindPostComments(root, post.id) : undefined;
+      const sendComment = async (text: string): Promise<PostComment | undefined> => {
+        const session = getSessionContext();
+        const author = authStore.getState().user;
+        if (!isCurrent() || offline || !session || session.userId !== context?.userId || author?.id !== session.userId) {
+          return undefined;
+        }
+        const comment = await runSessionRequest(session, () => createPostComment(post.id, { text }));
+        return comment && { ...comment, author: { ...author, id: session.userId }, deleted: false };
+      };
+      const unbindComments = showComments
+        ? bindPostComments(root, post.id, !!context, sendComment)
+        : undefined;
       disposeBody = () => {
         unbindAttachments();
         unbindComments?.();
