@@ -163,5 +163,5 @@
     border-left: 0;
   }
   .post-comments__thread .post-comments__thread .post-comments__address { display: block; }
-  .post-comments .post-comments__action { min-height: 44px; }
+  .post-comments .post-comments__action { min-height: 44px; justify-self: start; }
 }

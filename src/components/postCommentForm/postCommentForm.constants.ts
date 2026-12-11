@@ -14,3 +14,4 @@ export const COMMENT_SCHEMA: Schema = {
 export const COMMENT_SEND_ERROR = 'Не удалось отправить комментарий. Попробуйте ещё раз';
 export const COMMENT_EDIT_ERROR = 'Не удалось сохранить комментарий. Попробуйте ещё раз';
 export const COMMENT_EDIT_CONFLICT = 'Комментарий изменился. Скопируйте свои правки и обновите страницу';
+export const COMMENT_ACCESS_CHANGED = 'Доступ к посту изменился. Скопируйте текст и обновите страницу';
