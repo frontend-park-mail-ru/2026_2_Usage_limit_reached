@@ -1,5 +1,5 @@
 {{#each comments}}
-  <li class="post-comments__row">
+  <li class="post-comments__row" data-comment-id="{{id}}" data-comment-author="{{author.nickname}}" data-replies-count="{{replies_count}}">
     {{#if deleted}}
       <span aria-hidden="true"></span>
       <p class="post-comments__text">Комментарий удалён</p>
@@ -8,8 +8,21 @@
       <div class="post-comments__comment">
         <p class="post-comments__author">{{author.nickname}}</p>
         <time datetime="{{created_at}}">{{dateLabel}}</time>
+        {{#if replyTo}}<p class="post-comments__address">↶ {{replyTo}}</p>{{/if}}
         <p class="post-comments__text">{{text}}</p>
+        {{#if ../canComment}}<button class="post-comments__action" type="button" data-comment-reply>Ответить</button>{{/if}}
       </div>
     {{/if}}
+    <div class="post-comments__thread" id="comment-replies-{{id}}" data-replies-branch hidden>
+      <ul class="post-comments__list" data-replies-list role="list"></ul>
+      <p data-replies-loading role="status" hidden>Загрузка…</p>
+      <div class="post-comments__feedback" data-replies-error hidden>
+        <p class="post-comments__message" role="alert">Не удалось загрузить ответы</p>
+        <button class="post-comments__action" type="button" data-replies-retry>Повторить</button>
+      </div>
+      <button class="post-comments__action" type="button" data-replies-more hidden>Показать ещё ответы</button>
+    </div>
+    <button class="post-comments__action post-comments__toggle" type="button" data-replies-toggle
+      aria-controls="comment-replies-{{id}}" aria-expanded="false"{{#unless has_replies}} hidden{{/unless}}>{{repliesLabel}}</button>
   </li>
 {{/each}}

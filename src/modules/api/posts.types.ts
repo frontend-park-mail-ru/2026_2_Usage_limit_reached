@@ -41,15 +41,21 @@ export type PostCommentsSort = 'popular' | 'new' | 'old';
 
 export interface PostComment {
   id: string;
+  parent_id: string | null;
   author: PostAuthor | null;
   text: string;
   created_at: string;
   deleted: boolean;
+  has_replies: boolean;
+  replies_count: number;
 }
 
-export interface PostCommentsPage {
+export interface PostCommentListPage {
   items: PostComment[];
   next_cursor: string | null;
+}
+
+export interface PostCommentsPage extends PostCommentListPage {
   total_count: number;
 }
 

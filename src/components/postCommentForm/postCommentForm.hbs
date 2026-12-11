@@ -1,5 +1,9 @@
 {{#if canComment}}
   <form class="post-comment-form" data-post-comment-form novalidate>
+    <p class="post-comment-form__reply" data-reply-context hidden>
+      <span data-reply-label></span>
+      <button class="button button_view_secondary" type="button" data-reply-cancel>Отмена</button>
+    </p>
     <div class="post-comment-form__control">
       <textarea class="post-comment-form__text" name="text" rows="1" placeholder="Написать комментарий"
         aria-label="Написать комментарий" aria-describedby="post-comment-text-error post-comment-send-error"></textarea>
