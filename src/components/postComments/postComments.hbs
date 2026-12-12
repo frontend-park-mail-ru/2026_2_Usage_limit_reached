@@ -5,8 +5,12 @@
       {{> sortMenu id="post-comments-sort" currentLabel=currentLabel options=options}}
     </div>
   </header>
-  <div data-comment-form-home>
+  <div data-comment-form-home hidden>
     {{> postCommentForm canComment=canComment loginHref=loginHref formId="post-comment-root"}}
+  </div>
+  <div class="post-comments__skeleton post-comments__skeleton-form" data-comments-form-skeleton aria-hidden="true">
+    <span class="post-comments__avatar"></span>
+    <span class="post-comments__skeleton-field"></span>
   </div>
   <div class="post-comments__content" data-comments-content aria-busy="true">
     <ul class="post-comments__list" data-comments-list role="list"></ul>
@@ -24,7 +28,10 @@
     </div>
     <p class="post-comments__message" data-comments-empty role="status" hidden>Комментариев пока нет</p>
     <div class="post-comments__feedback" data-comments-error hidden>
-      <p class="post-comments__message" role="alert">Не удалось загрузить комментарии</p>
+      <div class="post-comments__feedback-copy">
+        <span class="post-comments__feedback-icon" aria-hidden="true">!</span>
+        <p class="post-comments__message" role="alert">Не удалось загрузить комментарии</p>
+      </div>
       <button class="button button_view_secondary" type="button" data-comments-retry>Повторить</button>
     </div>
     <button class="button button_view_secondary" type="button" data-comments-more hidden>Показать ещё</button>

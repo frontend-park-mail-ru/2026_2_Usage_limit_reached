@@ -42,6 +42,8 @@ export function bindPostComments(
     currentLabel: SORT_OPTIONS[0].label, options: SORT_OPTIONS, skeletonRows: SKELETON_ROWS,
     canComment, loginHref,
   });
+  const formHome = requireElement<HTMLElement>(mount, '[data-comment-form-home]');
+  const formSkeleton = requireElement<HTMLElement>(mount, '[data-comments-form-skeleton]');
   const content = requireElement(mount, '[data-comments-content]');
   const list = requireElement(mount, '[data-comments-list]');
   const count = requireElement<HTMLElement>(mount, '[data-comments-count]');
@@ -157,6 +159,7 @@ export function bindPostComments(
     currentRequest = request;
     retryRefresh = refresh;
     const position = refresh ? null : cursor;
+    formSkeleton.hidden = !formHome.hidden;
     skeleton.hidden = position !== null || list.childElementCount > 0;
     empty.hidden = error.hidden = true;
     more.hidden = cursor === null;
@@ -182,6 +185,7 @@ export function bindPostComments(
           threads.restore(row, pages);
         }
       }
+      formHome.hidden = false;
       cursor = page.next_cursor;
       const hasRows = list.childElementCount > 0;
       count.textContent = String(page.total_count);
@@ -198,6 +202,7 @@ export function bindPostComments(
       }
     } finally {
       if (!request.signal.aborted) {
+        formSkeleton.hidden = true;
         skeleton.hidden = true;
         more.disabled = false;
         content.setAttribute('aria-busy', 'false');
@@ -244,7 +249,7 @@ export function bindPostComments(
     void load(true);
   };
   const commentForm = canComment
-    ? bindPostCommentForms(requireElement(mount, '[data-comment-form-home]'), sorter, actions, onPosted)
+    ? bindPostCommentForms(formHome, sorter, actions, onPosted)
     : undefined;
   const refreshAfterDelete = (row: HTMLElement) => {
     if (mount.contains(row) && row.parentElement) {

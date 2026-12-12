@@ -90,6 +90,9 @@
   width: auto;
   min-width: 88px;
   height: 44px;
+  border-color: var(--color-input-border);
+  color: var(--color-text);
+  font-weight: 400;
   line-height: 42px;
 }
 
