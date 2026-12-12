@@ -10,7 +10,7 @@ import { getPostComments } from '@/modules/api/posts.ts';
 import type { PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { SortMenu } from '@/components/sortMenu/sortMenu.ts';
-import { bindPostCommentForm } from '@/components/postCommentForm/postCommentForm.ts';
+import { bindPostCommentForms } from '@/components/postCommentForm/postCommentForm.ts';
 import { ROUTES } from '@/app/paths.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
@@ -74,9 +74,6 @@ export function bindPostComments(
       if (confirmed) {
         const header = confirmed.querySelector(':scope > .post-comments__comment > .post-comments__comment-header');
         if (!header) {
-          if (row.querySelector('[data-post-comment-form]')) {
-            commentForm?.reset();
-          }
           row.remove();
           continue;
         }
@@ -87,6 +84,7 @@ export function bindPostComments(
         target.append(row);
       }
     }
+    commentForm?.restore(target);
   };
   const showPreview = (target: Element, comment: ThreadCommentRow) => {
     target.insertAdjacentHTML('beforeend', renderRows([comment]));
@@ -150,22 +148,17 @@ export function bindPostComments(
     }
   };
 
-  const reload = (pages = 1, preserveThreads = false) => {
+  const reload = (pages = 1) => {
     cursor = null;
     loadedPages = 0;
     reopen.clear();
-    if (preserveThreads) {
-      for (const row of list.querySelectorAll<HTMLElement>(':scope > [data-comment-id]')) {
-        const count = threads.openPages(row);
-        if (count > 0 && row.dataset.commentId) {
-          reopen.set(row.dataset.commentId, count);
-        }
+    for (const row of list.querySelectorAll<HTMLElement>(':scope > [data-comment-id]')) {
+      const count = threads.openPages(row);
+      if (count > 0 && row.dataset.commentId) {
+        reopen.set(row.dataset.commentId, count);
       }
-    } else {
-      replyPreview = undefined;
     }
     threads.reset();
-    commentForm?.reset();
     list.replaceChildren(...list.querySelectorAll(':scope > [data-comment-preview]'));
     void load(Math.max(1, pages));
   };
@@ -175,6 +168,7 @@ export function bindPostComments(
       return;
     }
     sort = option.value;
+    replyPreview = undefined;
     reload();
   });
   const threads = bindCommentThreads(mount, postId, { renderPage, showPreview }, () => sort,
@@ -182,18 +176,18 @@ export function bindPostComments(
   const onPosted = (comment: PostComment, parent?: HTMLElement) => {
     if (!parent) {
       showPreview(list, comment);
-      reload(loadedPages, true);
+      reload(loadedPages);
       return;
     }
     replyPreview = threads.preview(parent, comment);
-    reload(loadedPages, true);
+    reload(loadedPages);
   };
   const commentForm = canComment
-    ? bindPostCommentForm(requireElement(mount, '[data-comment-form-home]'), sorter, actions, onPosted)
+    ? bindPostCommentForms(requireElement(mount, '[data-comment-form-home]'), sorter, actions, onPosted)
     : undefined;
   const refreshAfterDelete = (row: HTMLElement) => {
     row.removeAttribute('data-comment-preview');
-    reload(loadedPages, true);
+    reload(loadedPages);
   };
   const stopActions = commentForm && bindPostCommentActions(mount, actions.remove, commentForm.edit, refreshAfterDelete);
   const stopLikes = bindPostCommentLikes(mount, actions.like);
