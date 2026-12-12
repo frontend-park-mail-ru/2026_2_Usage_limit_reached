@@ -4,7 +4,7 @@ import { bindCommentThreads, repliesLabel } from './postCommentThreads.ts';
 import { bindPostCommentActions } from './postCommentActions.ts';
 import { bindPostCommentLikes } from './postCommentLikes.ts';
 import type { CommentRow, PostCommentActions } from './postCommentActions.types.ts';
-import type { ThreadCommentRow, ThreadReplyPreview } from './postCommentThreads.types.ts';
+import type { CommentPageOrder, ThreadCommentRow } from './postCommentThreads.types.ts';
 import { COMMENT_DELETE_ACTION, COMMENT_EDIT_ACTION, SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
 import { getPostComments } from '@/modules/api/posts.ts';
 import type { PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
@@ -40,11 +40,10 @@ export function bindPostComments(
 
   let sort: PostCommentsSort = SORT_OPTIONS[0].value;
   let cursor: string | null = null;
-  let loadedPages = 0;
   let currentRequest: AbortController | undefined;
+  let retryRefresh = false;
 
   const reopen = new Map<string, number>();
-  let replyPreview: ThreadReplyPreview | undefined;
   const renderRows = (items: (CommentRow & ThreadCommentRow)[]) => commentRows({
     canComment,
     comments: items.map((item) => ({
@@ -56,14 +55,17 @@ export function bindPostComments(
         ...(item.can_delete === true ? [COMMENT_DELETE_ACTION] : []),
       ] : [],
       avatarUrl: item.author?.avatar_url ?? AVATAR_PLACEHOLDER,
-      dateLabel: formatPostDate(item.created_at),
+      dateLabel: item.deleted ? '' : formatPostDate(item.created_at),
     })),
   });
 
-  const renderPage = (target: Element, items: ThreadCommentRow[], readStarted: number) => {
+  const renderPage = (target: Element, items: ThreadCommentRow[], readStarted: number, order: CommentPageOrder = 'append') => {
     const focused = document.activeElement;
     const existing = new Map([...target.querySelectorAll<HTMLElement>(':scope > [data-comment-id]')]
       .map((row) => [row.dataset.commentId, row]));
+    const anchor = order === 'append' ? undefined
+      : [...existing.values()].find((row) => row.getBoundingClientRect().bottom > 0);
+    const anchorTop = anchor?.getBoundingClientRect().top;
     const previews = target.querySelectorAll<HTMLElement>(':scope > [data-comment-preview]');
     const unique = new Map(items.map((item) => [item.id, item]));
     const incoming = [...unique.values()].map((item) => {
@@ -76,12 +78,16 @@ export function bindPostComments(
       }
       return { ...item, ...like };
     });
+    const ordered: HTMLElement[] = [];
+    let appended = false;
     const fragment = document.createElement('template');
     fragment.innerHTML = renderRows(incoming);
     for (const fresh of fragment.content.querySelectorAll<HTMLElement>('[data-comment-id]')) {
       const row = existing.get(fresh.dataset.commentId);
       if (!row) {
         target.append(fresh);
+        ordered.push(fresh);
+        appended = true;
         continue;
       }
       const branch = row.querySelector<HTMLElement>(':scope > [data-replies-branch]');
@@ -98,9 +104,11 @@ export function bindPostComments(
         row.setAttribute(name, value);
       }
       row.replaceChildren(...fresh.children);
+      ordered.push(row);
       if (row.hasAttribute('data-comment-preview')) {
         row.removeAttribute('data-comment-preview');
         target.append(row);
+        appended = true;
       }
     }
     for (const row of previews) {
@@ -108,49 +116,55 @@ export function bindPostComments(
         target.append(row);
       }
     }
+    if (order === 'front') {
+      target.prepend(...ordered);
+    } else if (order === 'replace') {
+      target.replaceChildren(...ordered, ...[...previews].filter((row) => row.hasAttribute('data-comment-preview')));
+    }
     commentForm?.restore(target);
     if (focused instanceof HTMLElement && target.contains(focused) && document.activeElement !== focused) {
       focused.focus({ preventScroll: true });
     }
+    if (anchor?.isConnected && anchorTop !== undefined) {
+      window.scrollBy(0, anchor.getBoundingClientRect().top - anchorTop);
+    }
+    return appended;
   };
   const showPreview = (target: Element, comment: ThreadCommentRow) => {
     target.insertAdjacentHTML('beforeend', renderRows([comment]));
     requireElement(target, ':scope > li:last-child').setAttribute('data-comment-preview', '');
   };
 
-  const load = async (remaining = 1) => {
+  const load = async (refresh = false): Promise<void> => {
     currentRequest?.abort();
     const request = new AbortController();
     currentRequest = request;
-    skeleton.hidden = cursor !== null;
+    retryRefresh = refresh;
+    const position = refresh ? null : cursor;
+    skeleton.hidden = position !== null || list.childElementCount > 0;
     empty.hidden = error.hidden = true;
     more.hidden = cursor === null;
     more.disabled = true;
     content.setAttribute('aria-busy', 'true');
     try {
       const readStarted = performance.now();
-      const page = await getPostComments(postId, sort, cursor, request.signal);
+      const page = await getPostComments(postId, sort, position, request.signal);
       if (request.signal.aborted) {
         return;
       }
       if (!Array.isArray(page?.items) || !Number.isSafeInteger(page.total_count)
         || page.total_count < 0 || (page.next_cursor !== null && (typeof page.next_cursor !== 'string'
-          || !page.next_cursor || page.next_cursor === cursor))) {
+          || !page.next_cursor || page.next_cursor === position))) {
         throw new Error('Invalid comments page');
       }
-      renderPage(list, page.items, readStarted);
+      const appended = renderPage(list, page.items, readStarted, refresh ? 'front' : 'append');
       for (const row of list.querySelectorAll<HTMLElement>(':scope > [data-thread-replies-count]')) {
         const id = row.dataset.commentId ?? '';
         const pages = reopen.get(id);
-        const preview = replyPreview?.rootId === id ? replyPreview : undefined;
-        if (row.hasAttribute('data-comment-preview') || (pages === undefined && !preview)) {
-          continue;
+        if (pages !== undefined && !row.hasAttribute('data-comment-preview')) {
+          reopen.delete(id);
+          threads.restore(row, pages);
         }
-        reopen.delete(id);
-        if (preview) {
-          replyPreview = undefined;
-        }
-        threads.restore(row, pages ?? 1, preview);
       }
       cursor = page.next_cursor;
       const hasRows = list.childElementCount > 0;
@@ -158,9 +172,8 @@ export function bindPostComments(
       count.hidden = sorter.hidden = !hasRows;
       empty.hidden = hasRows || cursor !== null;
       more.hidden = cursor === null;
-      loadedPages += 1;
-      if (cursor && remaining > 1) {
-        void load(remaining - 1);
+      if (!refresh && position !== null && cursor && !appended) {
+        void load();
       }
     } catch {
       if (!request.signal.aborted) {
@@ -176,9 +189,8 @@ export function bindPostComments(
     }
   };
 
-  const reload = (pages = 1) => {
+  const reload = () => {
     cursor = null;
-    loadedPages = 0;
     reopen.clear();
     for (const row of list.querySelectorAll<HTMLElement>(':scope > [data-comment-id]')) {
       const count = threads.openPages(row);
@@ -188,7 +200,7 @@ export function bindPostComments(
     }
     threads.reset();
     list.replaceChildren(...list.querySelectorAll(':scope > [data-comment-preview]'));
-    void load(Math.max(1, pages));
+    void load();
   };
   const menu = new SortMenu(requireElement(mount, '.sort-menu'), (selected) => {
     const option = SORT_OPTIONS.find(({ value }) => value === selected);
@@ -196,30 +208,60 @@ export function bindPostComments(
       return;
     }
     sort = option.value;
-    replyPreview = undefined;
     reload();
   });
   const threads = bindCommentThreads(mount, postId, { renderPage, showPreview }, () => sort,
     (parent) => commentForm?.reply(parent));
+  const branchRoot = (row: HTMLElement) => row.parentElement?.closest<HTMLElement>('[data-comment-id]') ?? row;
+  const changeReplies = (row: HTMLElement, delta: number) => {
+    row.dataset.threadRepliesCount = String(Math.max(0, Number(row.dataset.threadRepliesCount) + delta));
+  };
   const onPosted = (comment: PostComment, parent?: HTMLElement) => {
-    if (!parent) {
+    if (parent && mount.contains(parent)) {
+      const root = branchRoot(parent);
+      changeReplies(root, 1);
+      parent.dataset.directRepliesCount = String(Number(parent.dataset.directRepliesCount) + 1);
+      threads.refresh(root, parent, comment);
+    } else if (!parent) {
       showPreview(list, comment);
-      reload(loadedPages);
-      return;
     }
-    replyPreview = threads.preview(parent, comment);
-    reload(loadedPages);
+    void load(true);
   };
   const commentForm = canComment
     ? bindPostCommentForms(requireElement(mount, '[data-comment-form-home]'), sorter, actions, onPosted)
     : undefined;
   const refreshAfterDelete = (row: HTMLElement) => {
-    row.removeAttribute('data-comment-preview');
-    reload(loadedPages);
+    if (mount.contains(row) && row.parentElement) {
+      const root = branchRoot(row);
+      const isRoot = root === row;
+      const count = Number(row.dataset.directRepliesCount);
+      if (count > 0) {
+        const depth = row.dataset.commentDepth === '1' ? 1 : row.dataset.commentDepth === '2' ? 2 : undefined;
+        renderPage(row.parentElement, [{
+          id: row.dataset.commentId ?? '', parent_id: row.dataset.commentParentId || null,
+          author: null, text: '', created_at: '', updated_at: row.dataset.commentUpdatedAt ?? '',
+          deleted: true, has_replies: true, replies_count: count, likes_count: 0, liked_by_me: false, depth,
+          thread_replies_count: isRoot ? Number(row.dataset.threadRepliesCount) : undefined,
+        }], performance.now());
+      } else {
+        row.remove();
+      }
+      if (!isRoot) {
+        changeReplies(root, -1);
+      }
+      if (mount.contains(root)) {
+        threads.refresh(root);
+        if (root.dataset.commentDeleted === 'true' && Number(root.dataset.threadRepliesCount) === 0) {
+          root.remove();
+        }
+      }
+    }
+    void load(true);
   };
   const stopActions = commentForm && bindPostCommentActions(mount, actions.remove, commentForm.edit, refreshAfterDelete);
   const likes = bindPostCommentLikes(mount, actions.like);
-  more.onclick = retry.onclick = () => { void load(); };
+  more.onclick = () => { void load(); };
+  retry.onclick = () => { void load(retryRefresh); };
   void load();
   return () => {
     currentRequest?.abort();
