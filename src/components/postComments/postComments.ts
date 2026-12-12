@@ -2,6 +2,7 @@ import template from './postComments.hbs';
 import commentRows from './commentRows.hbs';
 import { bindCommentThreads, repliesLabel } from './postCommentThreads.ts';
 import { bindPostCommentActions } from './postCommentActions.ts';
+import { bindPostCommentLikes } from './postCommentLikes.ts';
 import type { CommentRow, PostCommentActions } from './postCommentActions.types.ts';
 import { COMMENT_DELETE_ACTION, COMMENT_EDIT_ACTION, SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
 import { getPostComments } from '@/modules/api/posts.ts';
@@ -195,6 +196,7 @@ export function bindPostComments(
     }
   };
   const stopActions = commentForm && bindPostCommentActions(mount, actions.remove, commentForm.edit, refreshAfterDelete);
+  const stopLikes = bindPostCommentLikes(mount, actions.like);
   more.onclick = retry.onclick = () => { void load(); };
   void load();
   return () => {
@@ -203,6 +205,7 @@ export function bindPostComments(
     threads.destroy();
     menu.destroy();
     stopActions?.();
+    stopLikes();
     commentForm?.destroy();
     more.onclick = retry.onclick = null;
   };
