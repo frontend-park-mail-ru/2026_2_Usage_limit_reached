@@ -1,9 +1,10 @@
 import { ApiError } from '@/modules/api/request.ts';
 import type { PostComment } from '@/modules/api/posts.types.ts';
 import { bindValidation, setFormError } from '@/modules/validation/bindForm.ts';
+import { validate } from '@/modules/validation/validate.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import type { PostCommentActions } from '@/components/postComments/postCommentActions.types.ts';
-import { COMMENT_ACCESS_CHANGED, COMMENT_EDIT_CONFLICT, COMMENT_EDIT_ERROR, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
+import { COMMENT_ACCESS_CHANGED, COMMENT_EDIT_CONFLICT, COMMENT_EDIT_ERROR, COMMENT_REPLY_ERROR, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
 import './postCommentForm.css';
 
 function bindPostCommentForm(
@@ -18,18 +19,19 @@ function bindPostCommentForm(
 ) {
   const input = requireElement<HTMLTextAreaElement>(form, '[name="text"]');
   const button = requireElement<HTMLButtonElement>(form, '[type="submit"]');
-  const context = requireElement<HTMLElement>(form, '[data-reply-context]');
-  const label = requireElement(context, '[data-reply-label]');
-  const cancel = requireElement<HTMLButtonElement>(context, '[data-reply-cancel]');
+  const cancel = requireElement<HTMLButtonElement>(form, '[data-reply-cancel]');
+  const viewport = window.matchMedia('(max-width: 720px)');
   let active = true;
   let parent = initialParent;
   let edited: HTMLElement | undefined;
   const editingVersion = initialParent?.dataset.commentUpdatedAt ?? '';
-  const errors = [...form.querySelectorAll<HTMLElement>('[data-error-for], [data-form-error]')];
-  errors.forEach((element, index) => {
-    element.id = `post-comment-${instanceId}-error-${index}`;
-  });
-  input.setAttribute('aria-describedby', errors.map(({ id }) => id).join(' '));
+  const updateAvailability = () => {
+    button.disabled = form.getAttribute('aria-busy') === 'true'
+      || !validate({ text: input.value }, COMMENT_SCHEMA).isValid;
+  };
+  const updateReplyPlaceholder = () => {
+    input.placeholder = viewport.matches ? 'Ответить' : 'Написать ответ';
+  };
 
   const attach = (row: HTMLElement) => {
     if (form.isConnected && parent === row) {
@@ -52,6 +54,7 @@ function bindPostCommentForm(
 
   const destroy = () => {
     active = false;
+    viewport.removeEventListener('change', updateReplyPlaceholder);
     if (edited) {
       edited.hidden = false;
     }
@@ -63,16 +66,28 @@ function bindPostCommentForm(
   };
   if (initialParent) {
     attach(initialParent);
-    context.hidden = false;
+    const errors = [...form.querySelectorAll<HTMLElement>('[data-error-for], [data-form-error]')];
+    errors.forEach((element, index) => {
+      element.id = `post-comment-${instanceId}-error-${index}`;
+    });
+    input.setAttribute('aria-describedby', errors.map(({ id }) => id).join(' '));
+    cancel.hidden = false;
     form.toggleAttribute('data-comment-editing', editing);
-    label.textContent = editing ? 'Редактирование комментария' : `Ответ для ${initialParent.dataset.commentAuthor}`;
     if (editing) {
-      input.before(cancel);
+      cancel.setAttribute('aria-label', 'Отменить редактирование');
+      input.setAttribute('aria-label', 'Редактировать комментарий');
       button.setAttribute('aria-label', 'Сохранить комментарий');
       input.value = edited?.textContent ?? '';
+    } else {
+      input.setAttribute('aria-label', `Ответ для ${initialParent.dataset.commentAuthor}`);
+      button.setAttribute('aria-label', 'Отправить ответ');
+      updateReplyPlaceholder();
+      viewport.addEventListener('change', updateReplyPlaceholder);
     }
   }
   cancel.onclick = close;
+  input.addEventListener('input', updateAvailability);
+  updateAvailability();
 
   const submit = async (text: string) => {
     if (!active || button.disabled || sorter.inert) {
@@ -82,7 +97,7 @@ function bindPostCommentForm(
     form.setAttribute('aria-busy', 'true');
     setFormError(form, null);
     input.readOnly = !!edited;
-    const fallback = edited ? COMMENT_EDIT_ERROR : COMMENT_SEND_ERROR;
+    const fallback = edited ? COMMENT_EDIT_ERROR : parent ? COMMENT_REPLY_ERROR : COMMENT_SEND_ERROR;
     try {
       if (edited && parent) {
         const updated = await actions.update(parent.dataset.commentId ?? '', {
@@ -129,8 +144,9 @@ function bindPostCommentForm(
       sorter.inert = false;
       if (active) {
         input.readOnly = false;
-        cancel.disabled = button.disabled = false;
+        cancel.disabled = false;
         form.setAttribute('aria-busy', 'false');
+        updateAvailability();
       }
     }
   };
