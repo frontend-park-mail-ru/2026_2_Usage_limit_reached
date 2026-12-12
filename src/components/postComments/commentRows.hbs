@@ -3,8 +3,11 @@
     data-comment-updated-at="{{updated_at}}" data-comment-depth="{{depth}}"
     data-comment-deleted="{{deleted}}" data-thread-replies-count="{{thread_replies_count}}">
     {{#if deleted}}
-      <span aria-hidden="true"></span>
-      <p class="post-comments__text">Комментарий удалён</p>
+      <span class="post-comments__avatar post-comments__avatar_deleted" aria-hidden="true">–</span>
+      <div class="post-comments__deleted-copy">
+        <p class="post-comments__author">Удалено</p>
+        {{#if has_replies}}<p>Ответы доступны ниже</p>{{/if}}
+      </div>
     {{else}}
       <img class="post-comments__avatar" src="{{avatarUrl}}" alt="" width="36" height="36" data-avatar>
       <div class="post-comments__comment">
@@ -17,7 +20,9 @@
             {{> actionMenu id=menuId label="Действия с комментарием" items=menuItems className="post-comments__menu"}}
           {{/if}}
         </div>
-        {{#if replyTo}}<p class="post-comments__address">↶ {{replyTo}}</p>{{/if}}
+        {{#if replyTo}}
+          <p class="post-comments__address"><span aria-hidden="true">↶</span> <span>{{replyTo}}</span></p>
+        {{/if}}
         <p class="post-comments__text" data-comment-text>{{text}}</p>
         <div class="post-comments__row-actions" data-like-count="{{likes_count}}">
           {{#if ../canComment}}
