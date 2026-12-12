@@ -31,8 +31,6 @@
   </div>
   {{#if canComment}}
     {{> confirmDialog id="post-comment-delete" title="Удалить комментарий?"
-        text="При наличии ответов ветка останется доступной." hideSubject=true
-        errorTitle="Не удалось удалить комментарий" cancelLabel="Отмена" confirmLabel="Удалить"
-        errorCancelLabel="Закрыть" errorConfirmLabel="Повторить удаление"}}
+        text="Ответы на этот комментарий останутся" hideSubject=true cancelLabel="Отмена" confirmLabel="Удалить"}}
   {{/if}}
 </section>

@@ -35,6 +35,13 @@
           {{/if}}
         </div>
       </div>
+      {{#if can_delete}}
+        <div class="post-comments__delete-error" data-comment-delete-error hidden>
+          <span class="post-comments__delete-error-icon" aria-hidden="true">!</span>
+          <p role="alert">Не удалось удалить комментарий</p>
+          <button class="post-comments__action" data-comment-delete-retry type="button">Повторить</button>
+        </div>
+      {{/if}}
     {{/if}}
     {{#unless depth}}
       <div class="post-comments__thread" id="comment-replies-{{id}}" data-replies-branch hidden>

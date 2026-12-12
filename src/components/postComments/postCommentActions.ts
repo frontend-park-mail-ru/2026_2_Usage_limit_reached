@@ -1,7 +1,6 @@
 import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
 import { ConfirmDialog } from '@/components/confirmDialog/confirmDialog.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
-import { COMMENT_DELETE_ERROR } from './postComments.constants.ts';
 import type { PostCommentActions } from './postCommentActions.types.ts';
 
 export function bindPostCommentActions(
@@ -14,7 +13,33 @@ export function bindPostCommentActions(
   let current: HTMLElement | undefined;
   let menu: ActionMenu | undefined;
   let active = true;
+  const pending = new Set<string>();
+  const deleteComment = async (row: HTMLElement) => {
+    const id = row.dataset.commentId;
+    if (!id || pending.has(id)) {
+      return null;
+    }
+    const feedback = requireElement<HTMLElement>(row, ':scope > [data-comment-delete-error]');
+    const retry = requireElement<HTMLButtonElement>(feedback, '[data-comment-delete-retry]');
+    pending.add(id);
+    retry.disabled = true;
+    const removed = await remove(id).catch(() => false);
+    pending.delete(id);
+    retry.disabled = false;
+    if (active && removed) {
+      onDeleted(row);
+    } else if (active && mount.contains(row)) {
+      feedback.hidden = false;
+    }
+    return null;
+  };
   const click = (event: MouseEvent) => {
+    const retry = event.target instanceof Element ? event.target.closest('[data-comment-delete-retry]') : null;
+    const retryRow = retry?.closest<HTMLElement>('[data-comment-id]');
+    if (retryRow && !mount.querySelector('[data-post-comment-form][aria-busy="true"]')) {
+      void deleteComment(retryRow);
+      return;
+    }
     const button = event.target instanceof Element ? event.target.closest('.action-menu__button') : null;
     const target = button?.closest<HTMLElement>('.post-comments__menu');
     const row = target?.closest<HTMLElement>('[data-comment-id]');
@@ -30,15 +55,7 @@ export function bindPostCommentActions(
       if (action === 'edit') {
         edit(row);
       } else if (action === 'delete') {
-        dialog.open(null, async () => {
-          if (!await remove(row.dataset.commentId ?? '')) {
-            return COMMENT_DELETE_ERROR;
-          }
-          if (active) {
-            onDeleted(row);
-          }
-          return null;
-        });
+        dialog.open(null, () => deleteComment(row));
       }
     });
   };
