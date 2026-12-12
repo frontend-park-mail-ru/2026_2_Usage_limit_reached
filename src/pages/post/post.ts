@@ -456,7 +456,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         }),
       };
       const unbindComments = showComments
-        ? bindPostComments(root, post.id, !!context, commentActions)
+        ? bindPostComments(root, post, context?.userId, commentActions)
         : undefined;
       disposeBody = () => {
         unbindAttachments();
