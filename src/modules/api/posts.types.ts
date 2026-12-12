@@ -67,7 +67,13 @@ export interface PostCommentListPage {
   next_cursor: string | null;
 }
 
+export interface ListedRootComment extends ListedPostComment {
+  parent_id: null;
+  thread_replies_count: number;
+}
+
 export interface PostCommentsPage extends PostCommentListPage {
+  items: ListedRootComment[];
   total_count: number;
 }
 

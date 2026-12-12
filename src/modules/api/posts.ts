@@ -84,12 +84,12 @@ export const getPostComments = (
 /** @throws {ApiError} */
 export const getPostCommentReplies = (
   postId: string,
-  commentId: string,
+  rootCommentId: string,
   sort: PostCommentsSort,
   cursor: string | null,
   signal: AbortSignal,
 ) => request<PostCommentListPage>(
-  `${postPath(postId)}/comments/${encodeURIComponent(commentId)}/replies?${buildPostsQuery({ sort, cursor })}`,
+  `${postPath(postId)}/comments/${encodeURIComponent(rootCommentId)}/replies?${buildPostsQuery({ sort, cursor })}&limit=50`,
   { signal },
 );
 
