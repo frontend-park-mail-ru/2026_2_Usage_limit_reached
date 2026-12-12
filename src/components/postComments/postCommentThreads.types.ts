@@ -11,7 +11,16 @@ export interface ThreadParent {
   deleted: boolean;
 }
 
+export interface ThreadCommentRow extends PostComment, Partial<ThreadReplyLayout> {
+  thread_replies_count?: number;
+}
+
+export interface ThreadReplyPreview {
+  rootId: string;
+  item: ThreadCommentRow;
+}
+
 export interface CommentRows {
-  renderPage: (list: Element, items: PostComment[], replyTo?: string) => void;
-  showPreview: (list: Element, item: PostComment, replyTo?: string) => void;
+  renderPage: (list: Element, items: ThreadCommentRow[]) => void;
+  showPreview: (list: Element, item: ThreadCommentRow) => void;
 }
