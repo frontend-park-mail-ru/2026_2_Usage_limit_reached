@@ -164,7 +164,44 @@
 .post-comments__like[role="img"] { cursor: default; background: transparent; }
 .post-comments__like[aria-disabled="true"] { cursor: wait; }
 
+.post-comments__menu .action-menu__button span {
+  display: block;
+  transform: rotate(90deg);
+}
+
+.post-comments__menu .action-menu__list {
+  width: 192px;
+  padding: 5px;
+  gap: 4px;
+  border-radius: 12px;
+}
+
+.post-comments__menu .action-menu__item { min-height: 44px; padding: 10px 12px; }
+.post-comments__menu .action-menu__item-danger { color: var(--color-error); }
+
+#post-comment-delete-dialog { width: 448px; }
+#post-comment-delete-dialog .modal__window { padding: 16px; gap: 12px; border-radius: 16px; }
+#post-comment-delete-dialog .modal__header { min-height: 29px; }
+#post-comment-delete-dialog .modal__title { font-size: 24px; line-height: 29px; }
+#post-comment-delete-dialog .modal__close { display: none; }
+#post-comment-delete-dialog .confirm-dialog__text { line-height: 19px; }
+
+#post-comment-delete-dialog .confirm-dialog__actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#post-comment-delete-dialog .confirm-dialog__actions .button {
+  flex: 0 0 auto;
+  width: 148px;
+  height: 44px;
+  line-height: 42px;
+}
+
 @media (max-width: 720px) {
+  #post-comment-delete-dialog .confirm-dialog__actions { flex-direction: column-reverse; }
+  #post-comment-delete-dialog .confirm-dialog__actions .button { width: 100%; }
   .post-comments { margin-top: 16px; padding: 16px 12px; }
   .post-comments__header,
   .post-comments__feedback:not([hidden]) { align-items: flex-start; flex-direction: column; }
@@ -174,7 +211,6 @@
   .post-comments__comment,
   .post-comments__meta { display: grid; grid-template-columns: minmax(0, 1fr); }
   .post-comments__menu .action-menu__button { width: 44px; height: 44px; }
-  .post-comments__menu .action-menu__item { min-height: 44px; }
   .post-comments__skeleton .post-comments__row:nth-child(n + 4) { display: none; }
   .post-comments .post-comments__action { min-height: 44px; justify-self: start; }
   .post-comments__like { height: 44px; }
