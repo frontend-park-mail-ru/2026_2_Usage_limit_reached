@@ -186,7 +186,7 @@ function bindOwnerActions(root: HTMLElement, post: Post, navigate: Navigate, bef
   }
   const page = root.firstElementChild;
   const isActive = () => root.firstElementChild === page;
-  const dialog = new ConfirmDialog(requireElement<HTMLDialogElement>(root, '.confirm-dialog'));
+  const dialog = new ConfirmDialog(requireElement<HTMLDialogElement>(root, '#post-page-delete-dialog'));
   const menu = new ActionMenu(requireElement<HTMLElement>(root, '.post-page__menu'), (action) => {
     if (!beforeAction()) {
       return;
