@@ -49,6 +49,7 @@ export function bindCommentThreads(
     loading.hidden = false;
     error.hidden = more.hidden = true;
     try {
+      const readStarted = performance.now();
       const page = await getPostCommentReplies(postId, parent.dataset.commentId ?? '', getSort(), cursor, signal);
       if (signal.aborted) {
         return;
@@ -68,7 +69,7 @@ export function bindCommentThreads(
         index.set(item.id, { depth: layout.depth, name: item.author?.nickname ?? '', deleted: item.deleted });
         return { ...item, ...layout };
       });
-      rows.renderPage(requireElement(panel, ':scope > [data-replies-list]'), items);
+      rows.renderPage(requireElement(panel, ':scope > [data-replies-list]'), items, readStarted);
       parents.set(panel, index);
       cursors.set(panel, { cursor: page.next_cursor, pages: (loaded?.pages ?? 0) + 1 });
       more.hidden = page.next_cursor === null;

@@ -1,10 +1,12 @@
 import { showToast } from '@/components/toast/toast.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import type { PostCommentLikes } from '@/modules/api/posts.types.ts';
 import type { PostCommentActions } from './postCommentActions.types.ts';
 
-export function bindPostCommentLikes(mount: HTMLElement, like: PostCommentActions['like']): () => void {
+export function bindPostCommentLikes(mount: HTMLElement, like: PostCommentActions['like']) {
   const lifecycle = new AbortController();
   const pending = new Set<string>();
+  const saved = new Map<string, [savedAt: number, result: PostCommentLikes]>();
   const getButton = (id: string) => mount.querySelector<HTMLButtonElement>(
     `[data-comment-id="${CSS.escape(id)}"] > .post-comments__comment > .post-comments__row-actions > button.post-comments__like`,
   );
@@ -17,6 +19,7 @@ export function bindPostCommentLikes(mount: HTMLElement, like: PostCommentAction
       if (!result || lifecycle.signal.aborted) {
         return;
       }
+      saved.set(id, [performance.now(), result]);
       const current = getButton(id);
       if (current) {
         const actions = requireElement<HTMLElement>(current.parentElement!, '.like-button__count');
@@ -49,5 +52,11 @@ export function bindPostCommentLikes(mount: HTMLElement, like: PostCommentAction
     }
   }, { signal: lifecycle.signal });
 
-  return () => lifecycle.abort();
+  return {
+    after(id: string, readStarted: number) {
+      const state = saved.get(id);
+      return state && state[0] >= readStarted ? state[1] : undefined;
+    },
+    destroy: () => lifecycle.abort(),
+  };
 }

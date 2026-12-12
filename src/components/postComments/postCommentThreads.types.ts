@@ -21,6 +21,6 @@ export interface ThreadReplyPreview {
 }
 
 export interface CommentRows {
-  renderPage: (list: Element, items: ThreadCommentRow[]) => void;
+  renderPage: (list: Element, items: ThreadCommentRow[], readStarted: number) => void;
   showPreview: (list: Element, item: ThreadCommentRow) => void;
 }

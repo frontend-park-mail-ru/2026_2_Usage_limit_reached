@@ -60,31 +60,58 @@ export function bindPostComments(
     })),
   });
 
-  const renderPage = (target: Element, items: ThreadCommentRow[]) => {
-    const ids = new Set([...target.children].map((row) => row.getAttribute('data-comment-id')));
+  const renderPage = (target: Element, items: ThreadCommentRow[], readStarted: number) => {
+    const focused = document.activeElement;
+    const existing = new Map([...target.querySelectorAll<HTMLElement>(':scope > [data-comment-id]')]
+      .map((row) => [row.dataset.commentId, row]));
     const previews = target.querySelectorAll<HTMLElement>(':scope > [data-comment-preview]');
-    previews.forEach((row) => ids.delete(row.getAttribute('data-comment-id')));
-    const uniqueItems = new Map(items.map((item) => [item.id, item]));
-    const comments = [...uniqueItems.values()].filter(({ id }) => !ids.has(id));
-    const start = target.childElementCount;
-    target.insertAdjacentHTML('beforeend', renderRows(comments));
-    const appended = [...target.children].slice(start);
-    for (const row of previews) {
-      const confirmed = appended.find((item) => item.getAttribute('data-comment-id') === row.dataset.commentId);
-      if (confirmed) {
-        const header = confirmed.querySelector(':scope > .post-comments__comment > .post-comments__comment-header');
-        if (!header) {
-          row.remove();
-          continue;
+    const unique = new Map(items.map((item) => [item.id, item]));
+    const incoming = [...unique.values()].map((item) => {
+      const row = existing.get(item.id);
+      const like = item.deleted ? undefined : likes.after(item.id, readStarted);
+      const version = row?.dataset.commentUpdatedAt ?? '';
+      const text = row?.querySelector(':scope > .post-comments__comment > [data-comment-text]')?.textContent;
+      if (!item.deleted && typeof text === 'string' && Date.parse(version) > Date.parse(item.updated_at)) {
+        return { ...item, ...like, text, updated_at: version };
+      }
+      return { ...item, ...like };
+    });
+    const fragment = document.createElement('template');
+    fragment.innerHTML = renderRows(incoming);
+    for (const fresh of fragment.content.querySelectorAll<HTMLElement>('[data-comment-id]')) {
+      const row = existing.get(fresh.dataset.commentId);
+      if (!row) {
+        target.append(fresh);
+        continue;
+      }
+      const branch = row.querySelector<HTMLElement>(':scope > [data-replies-branch]');
+      const toggle = fresh.querySelector<HTMLButtonElement>(':scope > [data-replies-toggle]');
+      if (branch && toggle) {
+        branch.hidden ||= toggle.hidden;
+        toggle.setAttribute('aria-expanded', String(!branch.hidden));
+        if (!branch.hidden) {
+          toggle.textContent = repliesLabel(Number(fresh.dataset.threadRepliesCount), true);
         }
-        row.querySelector(':scope > .post-comments__comment > .post-comments__comment-header')?.replaceWith(header);
+        requireElement(fresh, ':scope > [data-replies-branch]').replaceWith(branch);
+      }
+      for (const { name, value } of fresh.attributes) {
+        row.setAttribute(name, value);
+      }
+      row.replaceChildren(...fresh.children);
+      if (row.hasAttribute('data-comment-preview')) {
         row.removeAttribute('data-comment-preview');
-        confirmed.replaceWith(row);
-      } else {
+        target.append(row);
+      }
+    }
+    for (const row of previews) {
+      if (row.hasAttribute('data-comment-preview')) {
         target.append(row);
       }
     }
     commentForm?.restore(target);
+    if (focused instanceof HTMLElement && target.contains(focused) && document.activeElement !== focused) {
+      focused.focus({ preventScroll: true });
+    }
   };
   const showPreview = (target: Element, comment: ThreadCommentRow) => {
     target.insertAdjacentHTML('beforeend', renderRows([comment]));
@@ -101,6 +128,7 @@ export function bindPostComments(
     more.disabled = true;
     content.setAttribute('aria-busy', 'true');
     try {
+      const readStarted = performance.now();
       const page = await getPostComments(postId, sort, cursor, request.signal);
       if (request.signal.aborted) {
         return;
@@ -110,7 +138,7 @@ export function bindPostComments(
           || !page.next_cursor || page.next_cursor === cursor))) {
         throw new Error('Invalid comments page');
       }
-      renderPage(list, page.items);
+      renderPage(list, page.items, readStarted);
       for (const row of list.querySelectorAll<HTMLElement>(':scope > [data-thread-replies-count]')) {
         const id = row.dataset.commentId ?? '';
         const pages = reopen.get(id);
@@ -190,7 +218,7 @@ export function bindPostComments(
     reload(loadedPages);
   };
   const stopActions = commentForm && bindPostCommentActions(mount, actions.remove, commentForm.edit, refreshAfterDelete);
-  const stopLikes = bindPostCommentLikes(mount, actions.like);
+  const likes = bindPostCommentLikes(mount, actions.like);
   more.onclick = retry.onclick = () => { void load(); };
   void load();
   return () => {
@@ -198,7 +226,7 @@ export function bindPostComments(
     threads.destroy();
     menu.destroy();
     stopActions?.();
-    stopLikes();
+    likes.destroy();
     commentForm?.destroy();
     more.onclick = retry.onclick = null;
   };
