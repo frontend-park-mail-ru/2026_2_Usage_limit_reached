@@ -1,6 +1,7 @@
 {{#each comments}}
   <li class="post-comments__row" data-comment-id="{{id}}" data-comment-author="{{author.nickname}}"
-    data-comment-updated-at="{{updated_at}}" data-replies-count="{{replies_count}}">
+    data-comment-updated-at="{{updated_at}}" data-comment-depth="{{depth}}"
+    data-comment-deleted="{{deleted}}" data-thread-replies-count="{{thread_replies_count}}">
     {{#if deleted}}
       <span aria-hidden="true"></span>
       <p class="post-comments__text">Комментарий удалён</p>
@@ -30,16 +31,18 @@
         </div>
       </div>
     {{/if}}
-    <div class="post-comments__thread" id="comment-replies-{{id}}" data-replies-branch hidden>
-      <ul class="post-comments__list" data-replies-list role="list"></ul>
-      <p data-replies-loading role="status" hidden>Загрузка…</p>
-      <div class="post-comments__feedback" data-replies-error hidden>
-        <p class="post-comments__message" role="alert">Не удалось загрузить ответы</p>
-        <button class="post-comments__action" type="button" data-replies-retry>Повторить</button>
+    {{#unless depth}}
+      <div class="post-comments__thread" id="comment-replies-{{id}}" data-replies-branch hidden>
+        <ul class="post-comments__list" data-replies-list role="list"></ul>
+        <p data-replies-loading role="status" hidden>Загрузка…</p>
+        <div class="post-comments__feedback" data-replies-error hidden>
+          <p class="post-comments__message" role="alert">Не удалось загрузить ответы</p>
+          <button class="post-comments__action" type="button" data-replies-retry>Повторить</button>
+        </div>
+        <button class="post-comments__action" type="button" data-replies-more hidden>Показать ещё</button>
       </div>
-      <button class="post-comments__action" type="button" data-replies-more hidden>Показать ещё ответы</button>
-    </div>
-    <button class="post-comments__action post-comments__toggle" type="button" data-replies-toggle
-      aria-controls="comment-replies-{{id}}" aria-expanded="false"{{#unless has_replies}} hidden{{/unless}}>{{repliesLabel}}</button>
+      <button class="post-comments__action post-comments__toggle" type="button" data-replies-toggle
+        aria-controls="comment-replies-{{id}}" aria-expanded="false"{{#unless thread_replies_count}} hidden{{/unless}}>{{repliesLabel}}</button>
+    {{/unless}}
   </li>
 {{/each}}
