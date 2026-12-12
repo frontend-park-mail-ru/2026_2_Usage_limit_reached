@@ -1,6 +1,6 @@
 import { request } from './request.ts';
 import type {
-  CreatedPost, FeedQuery, Post, PostCommentInput, PostCommentListPage, PostCommentMutationResult,
+  CreatedPost, FeedQuery, Post, PostCommentInput, PostCommentLikes, PostCommentListPage, PostCommentMutationResult,
   PostCommentsPage, PostCommentsSort, PostCommentUpdate, PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
 } from './posts.types.ts';
 
@@ -104,6 +104,10 @@ export const updatePostComment = (id: string, data: PostCommentUpdate) =>
 /** @throws {ApiError} */
 export const deletePostComment = (id: string) =>
   request<void>(commentPath(id), { method: 'DELETE', responseType: 'empty' });
+
+/** @throws {ApiError} */
+export const setPostCommentLike = (id: string, liked: boolean) =>
+  request<PostCommentLikes>(`${commentPath(id)}/like`, { method: liked ? 'POST' : 'DELETE' });
 
 /**
  * Создаёт пост.

@@ -18,7 +18,7 @@ import { bindOfflineRecovery, watchOfflineExpiry } from '@/modules/offline/offli
 import { getOfflineDeadline } from '@/modules/offline/offline.deadline.ts';
 import { expireOfflinePublications } from '@/modules/offline/offline.storage.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
-import { createPostComment, deletePost, deletePostComment, getPost, updatePostComment } from '@/modules/api/posts.ts';
+import { createPostComment, deletePost, deletePostComment, getPost, setPostCommentLike, updatePostComment } from '@/modules/api/posts.ts';
 import type { ListedPostComment, Post } from '@/modules/api/posts.types.ts';
 import type { PostCommentActions } from '@/components/postComments/postCommentActions.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
@@ -442,12 +442,14 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         }
         const comment = await createPostComment(post.id, { text, parent_id: parentId });
         return { ...comment, author: { ...author, id: author.id }, deleted: false, has_replies: false, replies_count: 0,
+          likes_count: 0, liked_by_me: false,
           can_edit: true, can_delete: true,
         };
       });
       const commentActions: PostCommentActions = {
         send: sendComment,
         update: (id, data) => withCommentSession(() => updatePostComment(id, data)),
+        like: (id, liked) => withCommentSession(() => setPostCommentLike(id, liked)),
         remove: (id) => withCommentSession(async () => {
           await deletePostComment(id);
           return true;

@@ -40,7 +40,12 @@ export interface PostsPage {
 
 export type PostCommentsSort = 'popular' | 'new' | 'old';
 
-export interface PostComment {
+export interface PostCommentLikes {
+  likes_count: number;
+  liked_by_me: boolean;
+}
+
+export interface PostComment extends PostCommentLikes {
   id: string;
   parent_id: string | null;
   author: PostAuthor | null;
