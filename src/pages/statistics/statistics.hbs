@@ -1,0 +1,11 @@
+<section class="statistics" aria-labelledby="statistics-title">
+  <h1 class="statistics__title" id="statistics-title">Статистика</h1>
+  {{#if loading}}
+    <p role="status">Проверяем доступ…</p>
+  {{else if error}}
+    <p role="alert">Не удалось проверить доступ к статистике</p>
+    <button class="button button_view_secondary" type="button" data-statistics-retry>Повторить</button>
+  {{else}}
+    <div class="statistics__content" data-statistics-content></div>
+  {{/if}}
+</section>
