@@ -48,6 +48,17 @@
 .post-comments .sort-menu__list { width: 128px; }
 .post-comments .sort-menu__option { min-height: 44px; padding: 0 2px; gap: 4px; }
 
+.post-comments__recovered-draft {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-toggle-hover-background);
+}
+
+.post-comments__recovered-draft > button { justify-self: start; }
+
 .post-comments__content {
   padding-top: 16px;
   border-top: 1px solid var(--color-input-border);
