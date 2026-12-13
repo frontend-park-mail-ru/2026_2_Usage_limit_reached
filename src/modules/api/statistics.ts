@@ -26,7 +26,7 @@ function setListParams(
   if (sort) {
     params.set('sort', sort);
   }
-  const search = q?.trim();
+  const search = q?.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
   if (search) {
     params.set('q', search);
   }
