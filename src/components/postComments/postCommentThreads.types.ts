@@ -15,12 +15,9 @@ export interface ThreadCommentRow extends PostComment, Partial<ThreadReplyLayout
   thread_replies_count?: number;
 }
 
-export interface ThreadReplyPreview {
-  rootId: string;
-  item: ThreadCommentRow;
-}
+export type CommentPageOrder = 'append' | 'front' | 'replace';
 
 export interface CommentRows {
-  renderPage: (list: Element, items: ThreadCommentRow[]) => void;
+  renderPage: (list: Element, items: ThreadCommentRow[], readStarted: number, order?: CommentPageOrder) => boolean;
   showPreview: (list: Element, item: ThreadCommentRow) => void;
 }

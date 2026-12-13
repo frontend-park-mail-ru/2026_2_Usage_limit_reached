@@ -1,7 +1,7 @@
 {{#each comments}}
   <li class="post-comments__row" data-comment-id="{{id}}" data-comment-author="{{author.nickname}}"
-    data-comment-updated-at="{{updated_at}}" data-comment-depth="{{depth}}"
-    data-comment-deleted="{{deleted}}" data-thread-replies-count="{{thread_replies_count}}">
+    data-comment-updated-at="{{updated_at}}" data-comment-depth="{{depth}}" data-comment-parent-id="{{parent_id}}"
+    data-comment-deleted="{{deleted}}" data-thread-replies-count="{{thread_replies_count}}" data-direct-replies-count="{{replies_count}}">
     {{#if deleted}}
       <span class="post-comments__avatar post-comments__avatar_deleted" aria-hidden="true">–</span>
       <div class="post-comments__deleted-copy">
