@@ -18,7 +18,16 @@
         </div>
         {{#if replyTo}}<p class="post-comments__address">↶ {{replyTo}}</p>{{/if}}
         <p class="post-comments__text" data-comment-text>{{text}}</p>
-        {{#if ../canComment}}<button class="post-comments__action" type="button" data-comment-reply>Ответить</button>{{/if}}
+        <div class="post-comments__row-actions" data-like-count="{{likes_count}}">
+          {{#if ../canComment}}
+            {{> likeButton liked=liked_by_me count=likes_count className="post-comments__like"}}
+            <button class="post-comments__action" type="button" data-comment-reply>Ответить</button>
+          {{else}}
+            <span class="like-button post-comments__like" role="img" aria-label="Лайков: {{likes_count}}">
+              <span class="like-button__count" aria-hidden="true">{{likes_count}}</span>
+            </span>
+          {{/if}}
+        </div>
       </div>
     {{/if}}
     <div class="post-comments__thread" id="comment-replies-{{id}}" data-replies-branch hidden>
