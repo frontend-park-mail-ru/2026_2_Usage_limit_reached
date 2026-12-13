@@ -1,11 +1,20 @@
 <section class="statistics" aria-labelledby="statistics-title">
-  <h1 class="statistics__title" id="statistics-title">Статистика</h1>
+  <header class="statistics__header">
+    <h1 class="statistics__title" id="statistics-title">Статистика</h1>
+    {{#if tabs}}<span class="statistics__period">За 30 дней</span>{{/if}}
+  </header>
   {{#if loading}}
     <p role="status">Проверяем доступ…</p>
   {{else if error}}
     <p role="alert">Не удалось проверить доступ к статистике</p>
     <button class="button button_view_secondary" type="button" data-statistics-retry>Повторить</button>
   {{else}}
-    <div class="statistics__content" data-statistics-content></div>
+    {{> tabs id="statistics-tabs" label="Разделы статистики" items=tabs className="statistics__tabs"}}
+    <div class="statistics__content" data-statistics-content>
+      {{#each tabs}}
+        <div class="statistics__panel" id="{{panelId}}" role="tabpanel" aria-labelledby="statistics-tabs-tab-{{value}}"
+          data-statistics-panel="{{value}}" tabindex="0"{{#unless selected}} hidden{{/unless}}></div>
+      {{/each}}
+    </div>
   {{/if}}
 </section>

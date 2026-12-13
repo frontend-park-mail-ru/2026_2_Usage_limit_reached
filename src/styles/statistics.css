@@ -1,0 +1,65 @@
+.statistics__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin-bottom: 24px;
+}
+
+.statistics__title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 39px;
+}
+
+.statistics__period {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  width: 184px;
+  height: 44px;
+  padding-inline: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 16px;
+  background: var(--color-white);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.statistics__period::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: url('/assets/profile/chevron.svg') center no-repeat;
+}
+
+.statistics__tabs {
+  box-sizing: border-box;
+  width: min(100%, 392px);
+  margin-bottom: 24px;
+}
+
+.statistics__tabs .tabs__tab {
+  flex: 1 1 112px;
+  min-width: 0;
+  padding-inline: 4px;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  line-height: 19px;
+}
+
+.statistics__tabs .tabs__tab:last-child {
+  flex-basis: 152px;
+}
+
+.statistics__tabs .tabs__tab:hover {
+  color: var(--color-text);
+}
+
+.statistics__tabs .tabs__tab[aria-selected='true'] {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--color-text);
+}

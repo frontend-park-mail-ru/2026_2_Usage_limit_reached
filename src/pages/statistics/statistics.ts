@@ -1,8 +1,16 @@
 import { ROUTES } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
+import { Tabs } from '@/components/tabs/tabs.ts';
 import { checkSession, getSessionContext, getSessionVersion } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
+import { requireElement } from '@/utils/helpers/dom.ts';
 import statisticsTemplate from './statistics.hbs';
+
+const STATISTICS_TABS = [
+  { value: 'income', label: 'Доход', selected: true },
+  { value: 'posts', label: 'Посты' },
+  { value: 'subscribers', label: 'Подписчики' },
+].map((tab) => ({ ...tab, panelId: `statistics-panel-${tab.value}` }));
 
 /** Показывает страницу на время проверки доступа. */
 export function renderStatistics(): string {
@@ -15,9 +23,12 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
   let checkId = 0;
   let viewer = authStore.getState();
   let sessionVersion = getSessionVersion();
+  let tabs: Tabs | undefined;
 
   async function checkAccess(): Promise<void> {
     const id = ++checkId;
+    tabs?.destroy();
+    tabs = undefined;
     root.innerHTML = renderStatistics();
     const profile = await checkSession().catch(() => undefined);
     if (lifecycle.signal.aborted || id !== checkId) {
@@ -28,7 +39,11 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     } else if (!profile.author) {
       navigate(ROUTES.profile, { replace: true });
     } else {
-      root.innerHTML = statisticsTemplate({});
+      root.innerHTML = statisticsTemplate({ tabs: STATISTICS_TABS });
+      const panels = root.querySelectorAll<HTMLElement>('[data-statistics-panel]');
+      tabs = new Tabs(requireElement(root, '.statistics__tabs'), (value) => {
+        panels.forEach((panel) => { panel.hidden = panel.dataset.statisticsPanel !== value; });
+      });
     }
   }
 
@@ -53,5 +68,6 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
   return () => {
     lifecycle.abort();
     unsubscribe();
+    tabs?.destroy();
   };
 }
