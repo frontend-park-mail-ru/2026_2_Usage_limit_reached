@@ -1,7 +1,7 @@
 import type { ProfileUser } from './profile.types.ts';
 import type { SubscriptionTier } from './tiers.ts';
 
-export type StatisticsPresetPeriod = '7d' | 'month' | 'year' | 'all';
+export type StatisticsPresetPeriod = '7d' | '30d' | 'year' | 'all';
 
 /** Включительные календарные границы в формате YYYY-MM-DD. */
 export interface StatisticsDateRange {
@@ -9,7 +9,10 @@ export interface StatisticsDateRange {
   to: string;
 }
 
-/** По умолчанию сервер использует month: с первого числа по сегодня в часовом поясе устройства. */
+/**
+ * По умолчанию 30d. Сервер включает сегодня и 29 предыдущих календарных дней
+ * в часовом поясе устройства.
+ */
 export type StatisticsPeriodQuery =
   | { period?: StatisticsPresetPeriod; from?: never; to?: never }
   | (StatisticsDateRange & { period?: never });
