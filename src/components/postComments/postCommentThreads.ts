@@ -1,12 +1,26 @@
 import { getPostCommentReplies } from '@/modules/api/posts.ts';
 import type { PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
-import type { CommentRows } from './postCommentThreads.types.ts';
+import type { CommentRows, ThreadParent, ThreadReplyLayout, ThreadReplyPreview } from './postCommentThreads.types.ts';
 
 export function repliesLabel(count: number, expanded = false): string {
   const forms = { one: 'ответ', few: 'ответа', many: 'ответов', other: 'ответа' };
   const form = new Intl.PluralRules('ru').select(count) as keyof typeof forms;
   return expanded ? 'Скрыть ответы' : `Показать ${count} ${forms[form]}`;
+}
+
+function replyLayout(parent: ThreadParent): ThreadReplyLayout {
+  const depth = parent.depth === 0 ? 1 : 2;
+  const replyTo = parent.deleted ? 'Удалённый комментарий' : depth === 2 ? parent.name : undefined;
+  return { depth, replyTo };
+}
+
+function rowParent(row: HTMLElement): ThreadParent {
+  return {
+    depth: row.dataset.commentDepth === '2' ? 2 : row.dataset.commentDepth === '1' ? 1 : 0,
+    name: row.dataset.commentAuthor ?? '',
+    deleted: row.dataset.commentDeleted === 'true',
+  };
 }
 
 export function bindCommentThreads(
@@ -17,6 +31,7 @@ export function bindCommentThreads(
   onReply: (parent: HTMLElement) => void,
 ) {
   const cursors = new WeakMap<HTMLElement, { cursor: string | null; pages: number }>();
+  const parents = new WeakMap<HTMLElement, Map<string, ThreadParent>>();
   const panelRequests = new Map<HTMLElement, AbortController>();
 
   const load = async (parent: HTMLElement, panel: HTMLElement, remaining = 1) => {
@@ -42,7 +57,19 @@ export function bindCommentThreads(
         || !page.next_cursor || page.next_cursor === cursor))) {
         throw new Error('Invalid replies page');
       }
-      rows.renderPage(requireElement(panel, ':scope > [data-replies-list]'), page.items, parent.dataset.commentAuthor);
+      const index = new Map(parents.get(panel));
+      index.set(parent.dataset.commentId ?? '', rowParent(parent));
+      const items = page.items.map((item) => {
+        const replyParent = index.get(item.parent_id ?? '');
+        if (!replyParent) {
+          throw new Error('Reply parent is absent from the branch');
+        }
+        const layout = replyLayout(replyParent);
+        index.set(item.id, { depth: layout.depth, name: item.author?.nickname ?? '', deleted: item.deleted });
+        return { ...item, ...layout };
+      });
+      rows.renderPage(requireElement(panel, ':scope > [data-replies-list]'), items);
+      parents.set(panel, index);
       cursors.set(panel, { cursor: page.next_cursor, pages: (loaded?.pages ?? 0) + 1 });
       more.hidden = page.next_cursor === null;
       if (page.next_cursor && remaining > 1) {
@@ -59,18 +86,12 @@ export function bindCommentThreads(
     }
   };
 
-  const toggle = (parent: HTMLElement, show: boolean, comment?: PostComment, pages = 1) => {
+  const toggle = (parent: HTMLElement, show: boolean, pages = 1) => {
     const panel = requireElement<HTMLElement>(parent, ':scope > [data-replies-branch]');
     const button = requireElement<HTMLButtonElement>(parent, ':scope > [data-replies-toggle]');
     panel.hidden = !show;
     button.setAttribute('aria-expanded', String(show));
-    if (comment) {
-      const list = requireElement(panel, ':scope > [data-replies-list]');
-      parent.dataset.repliesCount = String(Number(parent.dataset.repliesCount) + 1);
-      button.hidden = false;
-      rows.showPreview(list, comment, parent.dataset.commentAuthor);
-    }
-    button.textContent = repliesLabel(Number(parent.dataset.repliesCount), show);
+    button.textContent = repliesLabel(Number(parent.dataset.threadRepliesCount), show);
     if (show && !cursors.has(panel)) {
       void load(parent, panel, pages);
     }
@@ -92,22 +113,22 @@ export function bindCommentThreads(
     }
   };
   return {
-    add: (parent: HTMLElement, comment: PostComment) => toggle(parent, true, comment),
-    reload(parent: HTMLElement, removed: HTMLElement) {
+    openPages(parent: HTMLElement) {
       const panel = requireElement<HTMLElement>(parent, ':scope > [data-replies-branch]');
-      const list = requireElement(panel, ':scope > [data-replies-list]');
-      panelRequests.get(panel)?.abort();
-      const pages = cursors.get(panel)?.pages ?? 1;
-      cursors.delete(panel);
-      requireElement<HTMLElement>(panel, ':scope > [data-replies-loading]').hidden = true;
-      list.replaceChildren(...list.querySelectorAll(':scope > [data-comment-preview]'));
-      if (Number(removed.dataset.repliesCount) === 0) {
-        parent.dataset.repliesCount = String(Math.max(0, Number(parent.dataset.repliesCount) - 1));
+      return panel.hidden ? 0 : cursors.get(panel)?.pages ?? 1;
+    },
+    preview(parent: HTMLElement, comment: PostComment): ThreadReplyPreview {
+      const root = parent.parentElement?.closest<HTMLElement>('[data-comment-id]') ?? parent;
+      return { rootId: root.dataset.commentId ?? '', item: { ...comment, ...replyLayout(rowParent(parent)) } };
+    },
+    restore(parent: HTMLElement, pages: number, preview?: ThreadReplyPreview) {
+      if (preview) {
+        const panel = requireElement(parent, ':scope > [data-replies-branch]');
+        rows.showPreview(requireElement(panel, ':scope > [data-replies-list]'), preview.item);
       }
-      const hasReplies = Number(parent.dataset.repliesCount) > 0;
-      requireElement<HTMLButtonElement>(parent, ':scope > [data-replies-toggle]').hidden = !hasReplies;
-      toggle(parent, hasReplies, undefined, pages);
-      return hasReplies;
+      if (Number(parent.dataset.threadRepliesCount) > 0) {
+        toggle(parent, true, pages);
+      }
     },
     reset,
     destroy() {
