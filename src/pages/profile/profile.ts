@@ -236,7 +236,7 @@ function bindPosts(
             if (!isActive() || !card.isConnected) {
               return null;
             }
-            const fresh = postToPreview(post);
+            const fresh = postToPreview(post, item.comments_count);
             const holder = document.createElement('template');
             holder.innerHTML = postCardTemplate(buildCard(fresh));
             bindCards(holder.content, [fresh]);
