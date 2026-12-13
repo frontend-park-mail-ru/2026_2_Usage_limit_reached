@@ -14,6 +14,7 @@
         <div class="post-comments__comment-header">
           <div class="post-comments__meta">
             <p class="post-comments__author">{{author.nickname}}</p>
+            {{#if can_edit}}<span class="post-comments__edit-label">Редактирование</span>{{/if}}
             <time datetime="{{created_at}}">{{dateLabel}}</time>
           </div>
           {{#if menuItems}}
@@ -21,7 +22,7 @@
           {{/if}}
         </div>
         {{#if replyTo}}
-          <p class="post-comments__address"><span aria-hidden="true">↶</span> <span>{{replyTo}}</span></p>
+          <p class="post-comments__address"><img src="/assets/post/reply.svg" width="14" height="14" alt=""> <span>{{replyTo}}</span></p>
         {{/if}}
         <p class="post-comments__text" data-comment-text>{{text}}</p>
         <div class="post-comments__row-actions" data-like-count="{{likes_count}}">

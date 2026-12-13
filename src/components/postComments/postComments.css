@@ -117,6 +117,7 @@
 .post-comments__list:not(:empty) ~ :is([data-comments-more], .post-comments__feedback) { margin-top: 16px; }
 
 .post-comments__address { flex-basis: 100%; font-size: 14px; }
+.post-comments__address img { vertical-align: middle; }
 .post-comments__address span:last-child { color: var(--color-primary); text-decoration: underline; }
 
 .post-comments__thread {
@@ -196,17 +197,19 @@
 
 .post-comments__delete-error:not([hidden]) {
   grid-column: 2;
+  justify-self: start;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 4px 12px;
   border-radius: 12px;
   background: var(--color-toggle-hover-background);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 
+.post-comments__delete-error [data-comment-delete-retry] { min-height: 28px; }
 .post-comments__delete-error-icon {
   width: 14px;
   height: 14px;
