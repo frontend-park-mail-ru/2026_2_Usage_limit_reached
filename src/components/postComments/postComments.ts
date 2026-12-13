@@ -5,29 +5,45 @@ import { bindPostCommentActions } from './postCommentActions.ts';
 import { bindPostCommentLikes } from './postCommentLikes.ts';
 import type { CommentRow, PostCommentActions } from './postCommentActions.types.ts';
 import type { CommentPageOrder, ThreadCommentRow } from './postCommentThreads.types.ts';
-import { COMMENT_DELETE_ACTION, COMMENT_EDIT_ACTION, SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
+import { COMMENT_DAY_MS, COMMENT_DELETE_ACTION, COMMENT_EDIT_ACTION, COMMENT_HOUR_MS, COMMENT_MINUTE_MS, SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
 import { getPostComments } from '@/modules/api/posts.ts';
-import type { PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
+import type { Post, PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { SortMenu } from '@/components/sortMenu/sortMenu.ts';
 import { bindPostCommentForms } from '@/components/postCommentForm/postCommentForm.ts';
-import { ROUTES } from '@/app/paths.ts';
+import { publicProfileRoute, ROUTES } from '@/app/paths.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
 import './postComments.css';
 
+function commentDateLabel(iso: string): string {
+  const age = Date.now() - Date.parse(iso);
+  if (age < 0 || age >= COMMENT_DAY_MS) {
+    return formatPostDate(iso);
+  }
+  if (age < COMMENT_MINUTE_MS) {
+    return 'Только что';
+  }
+  return age < COMMENT_HOUR_MS ? `${Math.floor(age / COMMENT_MINUTE_MS)} мин. назад`
+    : `${Math.floor(age / COMMENT_HOUR_MS)} ч. назад`;
+}
+
 export function bindPostComments(
   root: HTMLElement,
-  postId: string,
-  canComment: boolean,
+  post: Pick<Post, 'id' | 'author'>,
+  viewerId: string | undefined,
   actions: PostCommentActions,
 ): () => void {
   const mount = requireElement<HTMLElement>(root, '[data-post-comments]');
+  const postId = post.id;
+  const canComment = viewerId !== undefined;
   const loginHref = `${ROUTES.login}?${new URLSearchParams({ comment_post: postId })}`;
   mount.innerHTML = template({
     currentLabel: SORT_OPTIONS[0].label, options: SORT_OPTIONS, skeletonRows: SKELETON_ROWS,
     canComment, loginHref,
   });
+  const formHome = requireElement<HTMLElement>(mount, '[data-comment-form-home]');
+  const formSkeleton = requireElement<HTMLElement>(mount, '[data-comments-form-skeleton]');
   const content = requireElement(mount, '[data-comments-content]');
   const list = requireElement(mount, '[data-comments-list]');
   const count = requireElement<HTMLElement>(mount, '[data-comments-count]');
@@ -45,7 +61,7 @@ export function bindPostComments(
 
   const reopen = new Map<string, number>();
   const renderRows = (items: (CommentRow & ThreadCommentRow)[]) => commentRows({
-    canComment,
+    canComment, loginHref,
     comments: items.map((item) => ({
       ...item,
       repliesLabel: repliesLabel(item.thread_replies_count ?? 0),
@@ -55,7 +71,9 @@ export function bindPostComments(
         ...(item.can_delete === true ? [COMMENT_DELETE_ACTION] : []),
       ] : [],
       avatarUrl: item.author?.avatar_url ?? AVATAR_PLACEHOLDER,
-      dateLabel: item.deleted ? '' : formatPostDate(item.created_at),
+      authorHref: item.author && (item.author.id === viewerId ? ROUTES.profile : publicProfileRoute(item.author.username)),
+      isPostAuthor: item.author?.id === post.author.id,
+      dateLabel: item.deleted ? '' : commentDateLabel(item.created_at),
     })),
   });
 
@@ -141,6 +159,7 @@ export function bindPostComments(
     currentRequest = request;
     retryRefresh = refresh;
     const position = refresh ? null : cursor;
+    formSkeleton.hidden = !formHome.hidden;
     skeleton.hidden = position !== null || list.childElementCount > 0;
     empty.hidden = error.hidden = true;
     more.hidden = cursor === null;
@@ -166,6 +185,7 @@ export function bindPostComments(
           threads.restore(row, pages);
         }
       }
+      formHome.hidden = false;
       cursor = page.next_cursor;
       const hasRows = list.childElementCount > 0;
       count.textContent = String(page.total_count);
@@ -182,6 +202,7 @@ export function bindPostComments(
       }
     } finally {
       if (!request.signal.aborted) {
+        formSkeleton.hidden = true;
         skeleton.hidden = true;
         more.disabled = false;
         content.setAttribute('aria-busy', 'false');
@@ -266,7 +287,7 @@ export function bindPostComments(
     input.focus();
   };
   const commentForm = canComment
-    ? bindPostCommentForms(requireElement(mount, '[data-comment-form-home]'), sorter, actions, onPosted, onParentDeleted)
+    ? bindPostCommentForms(formHome, sorter, actions, onPosted, onParentDeleted)
     : undefined;
   const stopActions = commentForm && bindPostCommentActions(mount, actions.remove, commentForm.edit, refreshAfterDelete);
   const likes = bindPostCommentLikes(mount, actions.like);
