@@ -1,0 +1,16 @@
+<div class="statistics-income">
+  {{#if loading}}
+    <p role="status">Загружаем данные о доходе…</p>
+  {{else if error}}
+    <div class="statistics-income__error">
+      <span class="statistics-income__error-icon" aria-hidden="true">!</span>
+      <p class="statistics-income__label" role="alert">Не удалось загрузить данные о доходе</p>
+      <button class="button statistics-income__retry" type="button" data-income-retry>Повторить</button>
+    </div>
+  {{else if empty}}
+    <p class="statistics-income__label" role="status">За этот период данных нет</p>
+    <p class="statistics-income__hint">Выберите другой период</p>
+  {{else}}
+    <h2 class="statistics-income__label">Доход за период</h2>
+  {{/if}}
+</div>
