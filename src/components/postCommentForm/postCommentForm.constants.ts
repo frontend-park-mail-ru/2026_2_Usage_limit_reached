@@ -15,4 +15,5 @@ export const COMMENT_SEND_ERROR = 'Не удалось отправить ком
 export const COMMENT_REPLY_ERROR = 'Не удалось отправить ответ';
 export const COMMENT_EDIT_ERROR = 'Не удалось сохранить изменения';
 export const COMMENT_EDIT_CONFLICT = 'Комментарий изменился. Скопируйте свои правки и обновите страницу';
-export const COMMENT_ACCESS_CHANGED = 'Доступ к посту изменился. Скопируйте текст и обновите страницу';
+export const COMMENT_ACCESS_CHANGED = 'Доступ к посту подтверждён. Попробуйте отправить текст ещё раз';
+export const COMMENT_ACCESS_CHECK_FAILED = 'Не удалось проверить доступ к посту. Текст сохранён. Попробуйте ещё раз';

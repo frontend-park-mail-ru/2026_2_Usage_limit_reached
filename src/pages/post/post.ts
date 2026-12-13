@@ -281,7 +281,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
     return status + (user?.id ?? '');
   };
 
-  const load = async () => {
+  const load = async (recovery?: { draft: string; result: Post | ApiError; version: number }) => {
     const id = ++request;
     const keepOffline = offlinePost && renderedSession === sessionKey()
       && getOfflineDeadline(offlinePost.offline_cache_until) !== undefined;
@@ -312,11 +312,19 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         return;
       }
       const version = getSessionVersion();
+      if (recovery && recovery.version !== version) {
+        void load();
+        return;
+      }
       let post: Post;
       let hasOfflineAttachments: boolean;
       try {
-        const result = await loadOfflinePost(params.id ?? '', () => getPost(params.id ?? ''),
-          () => isCurrent() && version === getSessionVersion());
+        const result = await loadOfflinePost(params.id ?? '', async () => {
+          if (recovery?.result instanceof ApiError) {
+            throw recovery.result;
+          }
+          return recovery?.result ?? getPost(params.id ?? '');
+        }, () => isCurrent() && version === getSessionVersion());
         post = result;
         offline = result.savedAt !== undefined || !navigator.onLine;
         hasOfflineAttachments = !!result.hasAttachments;
@@ -331,7 +339,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         const restricted = status === 403;
         const unavailable = restricted || status === 400 || status === 404;
         root.innerHTML = unavailable
-          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink() })
+          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink(), showCommentDraft: !!recovery })
           : postTemplate({ message: LOAD_ERROR, isError: true });
         if (unavailable) {
           renderedSession = sessionKey();
@@ -383,6 +391,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         root.innerHTML = postTemplate({
           ...buildViewModel(post, false),
           locked: true,
+          showCommentDraft: !!recovery,
           offline,
           lockedCoverUrl,
           accessNote: buildAccessNote(post.access_restriction),
@@ -447,6 +456,19 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         };
       });
       const commentActions: PostCommentActions = {
+        recheckAccess: async (draft) => {
+          const result = await withCommentSession(() => getPost(post.id)).catch((error: unknown) =>
+            error instanceof ApiError && [403, 404].includes(error.status) ? error : undefined);
+          if (!result || !isCurrent() || !context || !isSessionCurrent(context)) {
+            return undefined;
+          }
+          if (!(result instanceof ApiError) && !result.locked && result.status === 'published') {
+            return true;
+          }
+          const denied = result instanceof ApiError || result.locked ? result : new ApiError(404, 'post_not_found');
+          await load({ draft, result: denied, version: getSessionVersion() });
+          return false;
+        },
         send: sendComment,
         update: (id, data) => withCommentSession(() => updatePostComment(id, data)),
         like: (id, liked) => withCommentSession(() => setPostCommentLike(id, liked)),
@@ -472,6 +494,12 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
       }
     } finally {
       if (id === request) {
+        if (recovery && isCurrent() && recovery.version === getSessionVersion()) {
+          const draftField = root.querySelector<HTMLTextAreaElement>('[data-post-comment-draft]');
+          if (draftField) {
+            draftField.value = recovery.draft;
+          }
+        }
         loadingCard?.removeAttribute('aria-busy');
         busy = false;
         setRefreshNotice(needsRetry ? { pending: false } : null, () => { void load(); });
