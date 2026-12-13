@@ -4,7 +4,7 @@ import { bindValidation, setFormError } from '@/modules/validation/bindForm.ts';
 import { validate } from '@/modules/validation/validate.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import type { PostCommentActions } from '@/components/postComments/postCommentActions.types.ts';
-import { COMMENT_ACCESS_CHANGED, COMMENT_EDIT_CONFLICT, COMMENT_EDIT_ERROR, COMMENT_REPLY_ERROR, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
+import { COMMENT_ACCESS_CHANGED, COMMENT_ACCESS_CHECK_FAILED, COMMENT_EDIT_CONFLICT, COMMENT_EDIT_ERROR, COMMENT_REPLY_ERROR, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
 import './postCommentForm.css';
 
 function bindPostCommentForm(
@@ -131,7 +131,12 @@ function bindPostCommentForm(
       if (active) {
         const apiError = error instanceof ApiError ? error : undefined;
         if (apiError?.status === 409 && apiError.code === 'access_changed') {
-          setFormError(form, COMMENT_ACCESS_CHANGED);
+          const draft = input.value;
+          input.readOnly = true;
+          const accessConfirmed = await actions.recheckAccess(draft);
+          if (active) {
+            setFormError(form, accessConfirmed ? COMMENT_ACCESS_CHANGED : COMMENT_ACCESS_CHECK_FAILED);
+          }
           return;
         }
         const isDataError = apiError?.status === 400;
