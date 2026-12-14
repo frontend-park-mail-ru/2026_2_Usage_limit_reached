@@ -1,3 +1,4 @@
+import { Modal } from '@/components/modal/modal.ts';
 import { normalizeStatisticsSearch } from '@/modules/api/statistics.ts';
 import type { StatisticsPeriodQuery, StatisticsPost, StatisticsPostsSort } from '@/modules/api/statistics.types.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
@@ -12,14 +13,18 @@ import rowsTemplate from './statisticsPostsRows.hbs';
 import './statisticsPosts.css';
 
 const SORT_COLUMNS = {
-  published: { label: 'Опубликовано', descending: 'new', ascending: 'old' },
-  donations: { label: 'Пожертвования', descending: 'donations_desc', ascending: 'donations_asc' },
-  views: { label: 'Просмотры', descending: 'views_desc', ascending: 'views_asc' },
-  subscribers: { label: 'Подписчики', descending: 'subscribers_desc', ascending: 'subscribers_asc' },
-  likes: { label: 'Лайки', descending: 'likes_desc', ascending: 'likes_asc' },
-} as const satisfies Record<string, { label: string; descending: StatisticsPostsSort; ascending: StatisticsPostsSort }>;
+  published: { label: 'Опубликовано', short: 'Дата', descending: 'new', ascending: 'old' },
+  donations: { label: 'Пожертвования', short: 'Сумма', descending: 'donations_desc', ascending: 'donations_asc' },
+  views: { label: 'Просмотры', short: 'Просмотры', descending: 'views_desc', ascending: 'views_asc' },
+  subscribers: { label: 'Подписчики', short: 'Подписчики', descending: 'subscribers_desc', ascending: 'subscribers_asc' },
+  likes: { label: 'Лайки', short: 'Лайки', descending: 'likes_desc', ascending: 'likes_asc' },
+} as const satisfies Record<string, { label: string; short: string; descending: StatisticsPostsSort; ascending: StatisticsPostsSort }>;
 const { published, donations: donationsColumn, views, subscribers, likes } = SORT_COLUMNS;
 const COLUMNS = [published, donationsColumn, subscribers, views, likes];
+const SORT_OPTIONS = Object.values(SORT_COLUMNS).flatMap(({ label, short, descending, ascending }) => [
+  { value: descending, label: descending === 'new' ? 'Сначала новые' : `${label} по убыванию`, short: `${short} ↓` },
+  { value: ascending, label: ascending === 'old' ? 'Сначала старые' : `${label} по возрастанию`, short: `${short} ↑` },
+]);
 
 const countFormat = new Intl.NumberFormat('ru');
 const plural = new Intl.PluralRules('ru');
@@ -61,7 +66,7 @@ function preparePost(post: StatisticsPost, currency: string) {
 
 /** Подключает выдачу постов к панели статистики автора. */
 export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, onAccessDenied: () => void) {
-  root.innerHTML = template({ columns: COLUMNS });
+  root.innerHTML = template({ columns: COLUMNS, sortOptions: SORT_OPTIONS });
   const loading = requireElement<HTMLElement>(root, '[data-posts-loading]');
   const error = requireElement<HTMLElement>(root, '[data-posts-error]');
   const empty = requireElement<HTMLElement>(root, '[data-posts-empty]');
@@ -85,9 +90,27 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
     const button = requireElement<HTMLButtonElement>(header, 'button');
     return { header, column, button, descending, ascending };
   });
+  const sortTrigger = requireElement<HTMLButtonElement>(root, '[data-posts-sort-trigger]');
+  const sortSheet = requireElement<HTMLDialogElement>(root, '#statistics-posts-sort');
+  const sheetOptions = [...sortSheet.querySelectorAll<HTMLButtonElement>('[data-posts-sort-option]')];
+  const isCompact = () => getComputedStyle(form).getPropertyValue('--posts-compact') === '1';
+  const sortModal = new Modal(sortSheet, () => {
+    if (sortSheet.open) {
+      return;
+    }
+    sortTrigger.setAttribute('aria-expanded', 'false');
+    if (visible && !root.hidden) {
+      const activeHeader = sortControls.find(({ header }) => header.hasAttribute('aria-sort'))?.button;
+      const focus = isCompact() ? sortTrigger : (table.hidden ? input : activeHeader ?? input);
+      focus.focus({ preventScroll: true });
+    }
+  });
   const layoutObserver = new ResizeObserver(() => {
-    const compact = getComputedStyle(form).getPropertyValue('--posts-compact') === '1';
+    const compact = isCompact();
     input.placeholder = compact ? 'Найти пост' : 'Поиск по постам';
+    if (!compact && sortSheet.open) {
+      sortModal.close();
+    }
   });
   layoutObserver.observe(requireElement(root, '.statistics-posts__header'));
   const observer = new IntersectionObserver(([entry]) => {
@@ -133,6 +156,14 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   }
 
   function renderSort(): void {
+    for (const [index, option] of SORT_OPTIONS.entries()) {
+      const selected = sort === option.value;
+      sheetOptions[index].setAttribute('aria-pressed', String(selected));
+      if (selected) {
+        sortTrigger.textContent = option.short;
+        sortTrigger.setAttribute('aria-label', `Сортировка: ${option.label}`);
+      }
+    }
     for (const { header, column, descending, ascending } of sortControls) {
       const active = sort === descending || sort === ascending;
       column.toggleAttribute('data-posts-active', active);
@@ -155,6 +186,15 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   for (const { button, descending, ascending } of sortControls) {
     button.addEventListener('click', () => applySort(sort === descending ? ascending : descending), { signal });
   }
+  sortTrigger.addEventListener('click', () => {
+    sortModal.open();
+    sortTrigger.setAttribute('aria-expanded', 'true');
+    sheetOptions.find((option) => option.getAttribute('aria-pressed') === 'true')?.focus();
+  }, { signal });
+  sheetOptions.forEach((button, index) => button.addEventListener('click', () => {
+    sortModal.close();
+    applySort(SORT_OPTIONS[index].value);
+  }, { signal }));
   renderSort();
 
   form.addEventListener('submit', (event) => {
@@ -193,12 +233,16 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
     update(value: StatisticsPeriodQuery, isVisible: boolean): void {
       period = value;
       visible = isVisible;
+      if (!visible && sortSheet.open) {
+        sortModal.close();
+      }
       refresh();
     },
     destroy(): void {
       lifecycle.abort();
       observer.disconnect();
       layoutObserver.disconnect();
+      sortModal.destroy();
       list.destroy();
     },
   };

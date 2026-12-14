@@ -1,7 +1,11 @@
 <section class="statistics-posts" aria-labelledby="statistics-posts-title">
   <header class="statistics-posts__header">
     <div>
-      <h2 id="statistics-posts-title">Посты</h2>
+      <div class="statistics-posts__heading">
+        <h2 id="statistics-posts-title">Посты</h2>
+        <button class="button statistics-posts__sort-trigger" type="button" data-posts-sort-trigger
+          aria-haspopup="dialog" aria-controls="statistics-posts-sort" aria-expanded="false"></button>
+      </div>
       <p class="statistics-posts__hint">Показатели за выбранный период</p>
     </div>
     <form class="statistics-posts__search" role="search" aria-label="Поиск по постам">
@@ -19,7 +23,7 @@
   <div data-posts-search-empty hidden>
     <p role="status">Посты не найдены</p>
     <p class="statistics-posts__hint">Проверьте запрос или очистите поиск</p>
-    <button class="button button_view_secondary" type="button" data-posts-clear>Очистить поиск</button>
+    <button class="button" type="button" data-posts-clear>Очистить поиск</button>
   </div>
   <div class="statistics-posts__table" hidden>
     <table aria-labelledby="statistics-posts-title">
@@ -45,4 +49,13 @@
       <button class="button statistics-income__retry" type="button" data-posts-retry>Повторить</button>
     </div>
   </div>
+  <dialog class="statistics__sheet statistics-posts__sort-sheet" id="statistics-posts-sort" aria-labelledby="statistics-posts-sort-title">
+    <h2 id="statistics-posts-sort-title">Сортировка</h2>
+    {{#each sortOptions}}
+      <button class="action-menu__item" type="button" data-posts-sort-option="{{value}}">
+        {{label}}<span aria-hidden="true">✓</span>
+      </button>
+    {{/each}}
+    <button class="button button_view_secondary" type="button" data-modal-close>Закрыть</button>
+  </dialog>
 </section>
