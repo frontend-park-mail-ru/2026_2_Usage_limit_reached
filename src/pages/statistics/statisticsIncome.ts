@@ -1,6 +1,6 @@
 import { ApiError } from '@/modules/api/request.ts';
 import { getStatisticsIncome } from '@/modules/api/statistics.ts';
-import type { StatisticsIncome, StatisticsIncomeAmounts } from '@/modules/api/statistics.types.ts';
+import type { StatisticsIncome, StatisticsIncomeAmounts, StatisticsPresetPeriod } from '@/modules/api/statistics.types.ts';
 import { getSessionVersion, isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
@@ -36,28 +36,34 @@ function renderIncome({ totals, points, donation_sources, currency }: Statistics
 }
 
 /** Загружает доход для подтверждённой сессии и обновляет только его панель. */
-export function bindStatisticsIncome(root: HTMLElement, context: SessionContext, onAccessDenied: () => void): () => void {
+export function bindStatisticsIncome(root: HTMLElement, context: SessionContext, onAccessDenied: () => void) {
   const lifecycle = new AbortController();
-  const { signal } = lifecycle;
   const version = getSessionVersion();
-  const isCurrent = () => !signal.aborted && version === getSessionVersion() && isSessionCurrent(context);
-  let loading = false;
+  const isCurrent = () => !lifecycle.signal.aborted && version === getSessionVersion() && isSessionCurrent(context);
+  let period: StatisticsPresetPeriod | undefined;
+  let request: AbortController | undefined;
 
-  async function load(): Promise<void> {
-    if (loading || !isCurrent()) {
+  async function load(value: StatisticsPresetPeriod): Promise<void> {
+    if (!isCurrent()) {
       return;
     }
-    loading = true;
+    const controller = new AbortController();
+    request = controller;
+    const { signal } = controller;
+    const canRender = () => isCurrent() && !signal.aborted;
     root.setAttribute('aria-busy', 'true');
     root.innerHTML = incomeTemplate({ loading: true });
     try {
-      const income = await runSessionRequest(context, () => getStatisticsIncome(undefined, signal));
-      if (!isCurrent()) {
+      const income = await runSessionRequest(context, () => getStatisticsIncome({ period: value }, signal).catch((error: unknown) => {
+        signal.throwIfAborted();
+        throw error;
+      }));
+      if (!canRender()) {
         return;
       }
       root.innerHTML = income ? renderIncome(income) : incomeTemplate({ error: true });
     } catch (error) {
-      if (!isCurrent()) {
+      if (!canRender()) {
         return;
       }
       if (error instanceof ApiError && error.status === 403 && error.code === 'author_required') {
@@ -66,17 +72,35 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
         root.innerHTML = incomeTemplate({ error: true });
       }
     } finally {
-      loading = false;
-      root.removeAttribute('aria-busy');
+      if (canRender()) {
+        root.removeAttribute('aria-busy');
+      }
     }
   }
 
   root.addEventListener('click', (event) => {
-    if (event.target instanceof Element && event.target.closest('[data-income-retry]')) {
+    if (period && event.target instanceof Element && event.target.closest('[data-income-retry]')) {
       root.focus();
-      void load();
+      void load(period);
     }
-  }, { signal });
-  void load();
-  return () => lifecycle.abort();
+  }, { signal: lifecycle.signal });
+
+  return {
+    update(value: StatisticsPresetPeriod, visible: boolean): void {
+      if (value !== period) {
+        request?.abort();
+        request = undefined;
+        period = value;
+        root.removeAttribute('aria-busy');
+        root.replaceChildren();
+      }
+      if (visible && !request) {
+        void load(value);
+      }
+    },
+    destroy(): void {
+      lifecycle.abort();
+      request?.abort();
+    },
+  };
 }

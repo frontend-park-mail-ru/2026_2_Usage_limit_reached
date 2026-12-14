@@ -5,6 +5,7 @@ import { checkSession, getSessionContext, getSessionVersion } from '@/modules/au
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { bindStatisticsIncome } from './statisticsIncome.ts';
+import { bindStatisticsPeriod, DEFAULT_STATISTICS_PERIOD, STATISTICS_PERIOD_MENU } from './statisticsPeriod.ts';
 import statisticsTemplate from './statistics.hbs';
 
 const STATISTICS_TABS = [
@@ -26,6 +27,7 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
   let sessionVersion = getSessionVersion();
   let tabs: Tabs | undefined;
   let disposeIncome: (() => void) | undefined;
+  let disposePeriod: (() => void) | undefined;
 
   async function checkAccess(): Promise<void> {
     const id = ++checkId;
@@ -33,6 +35,8 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     tabs = undefined;
     disposeIncome?.();
     disposeIncome = undefined;
+    disposePeriod?.();
+    disposePeriod = undefined;
     root.innerHTML = renderStatistics();
     const profile = await checkSession().catch(() => undefined);
     if (lifecycle.signal.aborted || id !== checkId) {
@@ -44,14 +48,24 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     } else if (!profile.author) {
       navigate(ROUTES.profile, { replace: true });
     } else {
-      root.innerHTML = statisticsTemplate({ tabs: STATISTICS_TABS });
+      root.innerHTML = statisticsTemplate({ tabs: STATISTICS_TABS, period: STATISTICS_PERIOD_MENU });
+      let activeTab = 'income';
+      let period = DEFAULT_STATISTICS_PERIOD;
       const panels = root.querySelectorAll<HTMLElement>('[data-statistics-panel]');
-      tabs = new Tabs(requireElement(root, '.statistics__tabs'), (value) => {
-        panels.forEach((panel) => { panel.hidden = panel.dataset.statisticsPanel !== value; });
-      });
-      disposeIncome = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, () => {
+      const income = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, () => {
         navigate(ROUTES.profile, { replace: true });
       });
+      tabs = new Tabs(requireElement(root, '.statistics__tabs'), (value) => {
+        activeTab = value;
+        panels.forEach((panel) => { panel.hidden = panel.dataset.statisticsPanel !== value; });
+        income.update(period, value === 'income');
+      });
+      disposeIncome = income.destroy;
+      disposePeriod = bindStatisticsPeriod(requireElement(root, '.statistics__period-menu'), (value) => {
+        period = value;
+        income.update(period, activeTab === 'income');
+      });
+      income.update(period, true);
     }
   }
 
@@ -78,5 +92,6 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     unsubscribe();
     tabs?.destroy();
     disposeIncome?.();
+    disposePeriod?.();
   };
 }
