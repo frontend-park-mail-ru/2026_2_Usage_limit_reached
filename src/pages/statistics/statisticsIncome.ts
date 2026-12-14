@@ -4,14 +4,17 @@ import type { StatisticsIncome, StatisticsIncomeAmounts, StatisticsPeriodQuery }
 import { getSessionVersion, isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
+import { buildIncomeChart } from './statisticsIncomeChart.ts';
 import incomeTemplate from './statisticsIncome.hbs';
 
 const hasKnownAmount = ({ subscriptions_minor, donations_minor }: StatisticsIncomeAmounts): boolean =>
   subscriptions_minor !== null || donations_minor !== null;
 
 /** Подставляет итоги из ответа и отдельно проверяет, есть ли данные за период. */
-function renderIncome({ totals, points, donation_sources, currency }: StatisticsIncome): string {
-  if (!hasKnownAmount(totals) && !points.some(hasKnownAmount)) {
+function renderIncome(income: StatisticsIncome): string {
+  const { totals, points, donation_sources, currency } = income;
+  const hasChart = points.some(hasKnownAmount);
+  if (!hasKnownAmount(totals) && !hasChart) {
     return incomeTemplate({ empty: true });
   }
   const { subscriptions_minor, donations_minor } = totals;
@@ -32,6 +35,7 @@ function renderIncome({ totals, points, donation_sources, currency }: Statistics
       { kind: 'donations', label: 'Пожертвования', amount: money(donations_minor) },
     ],
     sources,
+    chart: hasChart ? buildIncomeChart(income) : undefined,
   });
 }
 
