@@ -23,13 +23,14 @@
   </div>
   <div class="statistics-posts__table" hidden>
     <table aria-labelledby="statistics-posts-title">
+      <colgroup><col>{{#each columns}}<col data-posts-column="{{descending}}">{{/each}}</colgroup>
       <thead><tr>
         <th scope="col">Пост</th>
-        <th scope="col">Опубликовано</th>
-        <th scope="col" aria-sort="descending">Пожертвования<span class="statistics-posts__sort" aria-hidden="true"></span></th>
-        <th scope="col">Подписчики</th>
-        <th scope="col">Просмотры</th>
-        <th scope="col">Лайки</th>
+        {{#each columns}}
+          <th scope="col" data-posts-sort="{{descending}}">
+            <button type="button">{{label}}<span class="statistics-posts__sort" aria-hidden="true"></span></button>
+          </th>
+        {{/each}}
       </tr></thead>
       <tbody></tbody>
     </table>

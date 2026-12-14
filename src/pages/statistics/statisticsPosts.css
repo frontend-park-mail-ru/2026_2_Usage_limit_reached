@@ -61,27 +61,44 @@
 .statistics-posts :is(th, td):nth-child(-n+2) { text-align: left; }
 .statistics-posts :is(th, td):first-child { padding-left: 16px; }
 .statistics-posts :is(th, td):last-child { padding-right: 16px; }
-.statistics-posts thead th { height: 42px; font-size: 14px; font-weight: 400; white-space: nowrap; }
+.statistics-posts thead th { height: 42px; padding-block: 4px; font-size: 14px; font-weight: 400; white-space: nowrap; }
 .statistics-posts thead { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .statistics-posts thead th:first-child { border-radius: 8px 0 0 8px; }
 .statistics-posts thead th:last-child { border-radius: 0 8px 8px 0; }
-.statistics-posts thead th:nth-child(2) { width: 128px; }
+.statistics-posts thead th:nth-child(2) { width: 136px; }
 .statistics-posts thead th:nth-child(3) { width: 156px; }
-.statistics-posts thead th:nth-child(4) { width: 120px; }
-.statistics-posts thead th:nth-child(5) { width: 112px; }
+.statistics-posts thead th:nth-child(4) { width: 124px; }
+.statistics-posts thead th:nth-child(5) { width: 116px; }
 .statistics-posts thead th:nth-child(6) { width: 96px; }
 .statistics-posts thead [aria-sort] { background: color-mix(in srgb, var(--color-text) 10%, transparent); font-weight: 600; }
-.statistics-posts tbody td:nth-child(3) { background: color-mix(in srgb, var(--color-text) 4%, transparent); padding-right: 16px; }
+.statistics-posts col[data-posts-active] { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.statistics-posts tbody td:nth-child(3) { padding-right: 16px; }
 .statistics-posts tbody :is(th, td) { height: 68px; border-bottom: 1px solid var(--color-input-border); }
 .statistics-posts tbody th { font-weight: 500; }
 
+.statistics-posts thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.statistics-posts thead button:focus-visible { outline: 2px solid var(--color-text); }
 .statistics-posts__sort {
-  display: inline-block;
+  display: none;
   width: 11px;
   height: 7px;
-  margin-left: 4px;
   background: url('/assets/profile/chevron.svg') center / contain no-repeat;
 }
+.statistics-posts thead [aria-sort] .statistics-posts__sort { display: block; }
+.statistics-posts thead [aria-sort='ascending'] .statistics-posts__sort { transform: rotate(180deg); }
 
 .statistics-posts__post { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
 .statistics-posts__cover {

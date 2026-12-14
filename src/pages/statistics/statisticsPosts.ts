@@ -1,5 +1,5 @@
 import { normalizeStatisticsSearch } from '@/modules/api/statistics.ts';
-import type { StatisticsPeriodQuery, StatisticsPost } from '@/modules/api/statistics.types.ts';
+import type { StatisticsPeriodQuery, StatisticsPost, StatisticsPostsSort } from '@/modules/api/statistics.types.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { setFieldError } from '@/modules/validation/bindForm.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
@@ -10,6 +10,16 @@ import template from './statisticsPosts.hbs';
 import cardsTemplate from './statisticsPostsCards.hbs';
 import rowsTemplate from './statisticsPostsRows.hbs';
 import './statisticsPosts.css';
+
+const SORT_COLUMNS = {
+  published: { label: 'Опубликовано', descending: 'new', ascending: 'old' },
+  donations: { label: 'Пожертвования', descending: 'donations_desc', ascending: 'donations_asc' },
+  views: { label: 'Просмотры', descending: 'views_desc', ascending: 'views_asc' },
+  subscribers: { label: 'Подписчики', descending: 'subscribers_desc', ascending: 'subscribers_asc' },
+  likes: { label: 'Лайки', descending: 'likes_desc', ascending: 'likes_asc' },
+} as const satisfies Record<string, { label: string; descending: StatisticsPostsSort; ascending: StatisticsPostsSort }>;
+const { published, donations: donationsColumn, views, subscribers, likes } = SORT_COLUMNS;
+const COLUMNS = [published, donationsColumn, subscribers, views, likes];
 
 const countFormat = new Intl.NumberFormat('ru');
 const plural = new Intl.PluralRules('ru');
@@ -51,7 +61,7 @@ function preparePost(post: StatisticsPost, currency: string) {
 
 /** Подключает выдачу постов к панели статистики автора. */
 export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, onAccessDenied: () => void) {
-  root.innerHTML = template({});
+  root.innerHTML = template({ columns: COLUMNS });
   const loading = requireElement<HTMLElement>(root, '[data-posts-loading]');
   const error = requireElement<HTMLElement>(root, '[data-posts-error]');
   const empty = requireElement<HTMLElement>(root, '[data-posts-empty]');
@@ -68,6 +78,13 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   let period: StatisticsPeriodQuery = {};
   let visible = false;
   let q: string | undefined;
+  let sort: StatisticsPostsSort = donationsColumn.descending;
+  const sortControls = COLUMNS.map(({ descending, ascending }) => {
+    const header = requireElement(root, `[data-posts-sort="${descending}"]`);
+    const column = requireElement(root, `[data-posts-column="${descending}"]`);
+    const button = requireElement<HTMLButtonElement>(header, 'button');
+    return { header, column, button, descending, ascending };
+  });
   const layoutObserver = new ResizeObserver(() => {
     const compact = getComputedStyle(form).getPropertyValue('--posts-compact') === '1';
     input.placeholder = compact ? 'Найти пост' : 'Поиск по постам';
@@ -81,7 +98,7 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
 
   const list = bindStatisticsPostsList({ context, onAccessDenied, onChange: ({ page, loading: phase, error: failure }) => {
     const hasRows = Boolean(page?.items.length);
-    table.setAttribute('aria-busy', String(Boolean(phase)));
+    rows.setAttribute('aria-busy', String(Boolean(phase)));
     cards.setAttribute('aria-busy', String(Boolean(phase)));
     loading.hidden = !phase;
     loading.textContent = phase === 'more' ? 'Загружаем ещё посты…' : 'Загружаем посты…';
@@ -90,7 +107,11 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
     const isEmpty = !hasRows && page?.next_cursor === null && !failure && !phase;
     empty.hidden = !isEmpty || Boolean(q);
     searchEmpty.hidden = !isEmpty || !q;
-    table.hidden = !hasRows;
+    const showTable = hasRows || (phase === 'initial' && !table.hidden);
+    if (!showTable && table.contains(document.activeElement)) {
+      input.focus({ preventScroll: true });
+    }
+    table.hidden = !showTable;
     cards.hidden = !hasRows;
     if (!page) {
       rows.replaceChildren();
@@ -108,8 +129,33 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   } });
 
   function refresh(): void {
-    list.update({ ...period, q }, visible);
+    list.update({ ...period, q, sort }, visible);
   }
+
+  function renderSort(): void {
+    for (const { header, column, descending, ascending } of sortControls) {
+      const active = sort === descending || sort === ascending;
+      column.toggleAttribute('data-posts-active', active);
+      if (active) {
+        header.setAttribute('aria-sort', sort === descending ? 'descending' : 'ascending');
+      } else {
+        header.removeAttribute('aria-sort');
+      }
+    }
+  }
+
+  function applySort(next: StatisticsPostsSort): void {
+    if (next !== sort) {
+      sort = next;
+      renderSort();
+      refresh();
+    }
+  }
+
+  for (const { button, descending, ascending } of sortControls) {
+    button.addEventListener('click', () => applySort(sort === descending ? ascending : descending), { signal });
+  }
+  renderSort();
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
