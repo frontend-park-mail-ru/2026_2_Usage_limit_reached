@@ -1,5 +1,7 @@
-import type { StatisticsPost } from '@/modules/api/statistics.types.ts';
+import { normalizeStatisticsSearch } from '@/modules/api/statistics.ts';
+import type { StatisticsPeriodQuery, StatisticsPost } from '@/modules/api/statistics.types.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
+import { setFieldError } from '@/modules/validation/bindForm.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
@@ -53,6 +55,9 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   const loading = requireElement<HTMLElement>(root, '[data-posts-loading]');
   const error = requireElement<HTMLElement>(root, '[data-posts-error]');
   const empty = requireElement<HTMLElement>(root, '[data-posts-empty]');
+  const searchEmpty = requireElement<HTMLElement>(root, '[data-posts-search-empty]');
+  const form = requireElement<HTMLFormElement>(root, '.statistics-posts__search');
+  const input = requireElement<HTMLInputElement>(form, '[name="q"]');
   const table = requireElement<HTMLElement>(root, '.statistics-posts__table');
   const rows = requireElement(root, 'tbody');
   const cards = requireElement<HTMLElement>(root, '.statistics-posts__cards');
@@ -60,6 +65,14 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   const errorText = requireElement(error, '[role="alert"]');
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
+  let period: StatisticsPeriodQuery = {};
+  let visible = false;
+  let q: string | undefined;
+  const layoutObserver = new ResizeObserver(() => {
+    const compact = getComputedStyle(form).getPropertyValue('--posts-compact') === '1';
+    input.placeholder = compact ? 'Найти пост' : 'Поиск по постам';
+  });
+  layoutObserver.observe(requireElement(root, '.statistics-posts__header'));
   const observer = new IntersectionObserver(([entry]) => {
     if (entry?.isIntersecting && !root.hidden) {
       list.loadMore();
@@ -74,7 +87,9 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
     loading.textContent = phase === 'more' ? 'Загружаем ещё посты…' : 'Загружаем посты…';
     error.hidden = !failure;
     errorText.textContent = failure?.portion === 'more' ? 'Не удалось загрузить ещё посты' : 'Не удалось загрузить посты';
-    empty.hidden = hasRows || page?.next_cursor !== null;
+    const isEmpty = !hasRows && page?.next_cursor === null && !failure && !phase;
+    empty.hidden = !isEmpty || Boolean(q);
+    searchEmpty.hidden = !isEmpty || !q;
     table.hidden = !hasRows;
     cards.hidden = !hasRows;
     if (!page) {
@@ -92,6 +107,32 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
     }
   } });
 
+  function refresh(): void {
+    list.update({ ...period, q }, visible);
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const query = normalizeStatisticsSearch(input.value);
+    const length = query ? [...query].length : 0;
+    if (length === 1 || length > 64) {
+      setFieldError(form, 'q', 'Введите от 2 до 64 символов');
+      input.focus();
+      return;
+    }
+    setFieldError(form, 'q', null);
+    q = query;
+    refresh();
+  }, { signal });
+  input.addEventListener('input', () => setFieldError(form, 'q', null), { signal });
+  requireElement(root, '[data-posts-clear]').addEventListener('click', () => {
+    input.value = '';
+    setFieldError(form, 'q', null);
+    input.focus({ preventScroll: true });
+    q = undefined;
+    refresh();
+  }, { signal });
+
   root.addEventListener('error', ({ target }) => {
     if (target instanceof HTMLImageElement) {
       target.hidden = true;
@@ -103,10 +144,15 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   }, { signal });
 
   return {
-    update: list.update,
+    update(value: StatisticsPeriodQuery, isVisible: boolean): void {
+      period = value;
+      visible = isVisible;
+      refresh();
+    },
     destroy(): void {
       lifecycle.abort();
       observer.disconnect();
+      layoutObserver.disconnect();
       list.destroy();
     },
   };

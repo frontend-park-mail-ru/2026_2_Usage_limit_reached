@@ -17,11 +17,43 @@
 
 .statistics-posts > [data-posts-loading],
 .statistics-posts > [data-posts-empty],
+.statistics-posts > [data-posts-search-empty],
 .statistics-posts > [data-posts-error],
 .statistics-posts__table { margin-top: 16px; }
 
 .statistics-posts [data-posts-empty] p:first-child,
+.statistics-posts [data-posts-search-empty] p:first-child,
 .statistics-posts [role='alert'] { font-weight: 500; }
+
+.statistics-posts__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  align-items: start;
+  gap: 12px;
+}
+
+.statistics-posts__search { margin-top: 2px; }
+.statistics-posts__search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 16px;
+}
+
+.statistics-posts__search-field:focus-within { outline: 2px solid var(--color-text); }
+.statistics-posts__search-field:has([aria-invalid='true']) { outline: 2px solid var(--color-error); }
+.statistics-posts__search :is(input, button) { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }
+.statistics-posts__search input { flex: 1; min-width: 0; outline: none; }
+.statistics-posts__search input::-webkit-search-cancel-button { appearance: none; }
+.statistics-posts__search input::placeholder { color: color-mix(in srgb, var(--color-text) 80%, transparent); }
+.statistics-posts__search button { display: grid; place-items: center; min-width: 24px; min-height: 32px; margin-inline: -2px; cursor: pointer; }
+.statistics-posts__search .form-field__error { margin: 8px 0 0; }
+.statistics-posts [data-posts-search-empty] .statistics-posts__hint { margin-top: 4px; font-size: 16px; line-height: 19px; }
+.statistics-posts [data-posts-clear] { width: auto; height: 44px; margin-top: 8px; }
 
 .statistics-posts__table { overflow-x: auto; }
 .statistics-posts table { width: 100%; table-layout: fixed; border-spacing: 0; }
@@ -67,6 +99,9 @@
 .statistics-posts [data-posts-next] { height: 1px; }
 
 @container (width < 832px) {
+  .statistics-posts__header { --posts-compact: 1; grid-template-columns: minmax(0, 1fr); }
+  .statistics-posts__search { margin-top: 0; font-size: 14px; }
+  .statistics-posts__search-field { padding-inline: 8px; border-radius: 12px; }
   .statistics-posts__table { display: none; }
   .statistics-posts__cards:not([hidden]) { display: block; }
   .statistics-posts__card {
