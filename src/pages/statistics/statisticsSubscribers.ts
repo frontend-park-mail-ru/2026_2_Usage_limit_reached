@@ -64,7 +64,20 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
   let request: AbortController | undefined;
   let state: StatisticsSubscribers | 'loading' | 'error' | undefined;
   let mode: SubscribersMode = 'total';
+  let highlightedTier: string | undefined;
+  let tierSeries: SVGGElement[] = [];
   let disposeViews: (() => void) | undefined;
+
+  function updateHighlight(): void {
+    root.querySelectorAll<HTMLButtonElement>('[data-subscriber-tier]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.subscriberTier === highlightedTier));
+    });
+    const selected = tierSeries.find((group) => group.dataset.tierSeries === highlightedTier);
+    tierSeries.forEach((group) => { group.classList.toggle('subscribers-chart__series_selected', group === selected); });
+    // Восстанавливаем порядок легенды и рисуем выделенную линию последней.
+    tierSeries[0]?.parentElement?.append(...tierSeries);
+    selected?.parentElement?.append(selected);
+  }
 
   async function load(value: StatisticsPeriodQuery): Promise<void> {
     if (!isCurrent()) {
@@ -85,6 +98,9 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
         return;
       }
       state = data ?? 'error';
+      if (data && highlightedTier && !data.tiers.some(({ id }) => id === highlightedTier)) {
+        highlightedTier = undefined;
+      }
     } catch (error) {
       if (!canRender()) {
         return;
@@ -103,6 +119,8 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
       root.innerHTML = typeof state === 'object' ? renderSubscribers(state, mode) : subscribersTemplate({ error: true });
       const modeTabs = root.querySelector<HTMLElement>('.statistics-subscribers__modes');
       if (modeTabs) {
+        tierSeries = [...root.querySelectorAll<SVGGElement>('[data-tier-series]')];
+        updateHighlight();
         const views = root.querySelectorAll<HTMLElement>('[data-subscriber-mode]');
         const tabs = new Tabs(modeTabs, (value) => {
           mode = value === 'tiers' ? 'tiers' : 'total';
@@ -113,13 +131,21 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
         disposeViews = () => {
           tabs.destroy();
           stopLabels.forEach((stop) => stop());
+          tierSeries = [];
         };
       }
     }
   }
 
   root.addEventListener('click', (event) => {
-    if (period && state === 'error' && event.target instanceof Element && event.target.closest('[data-subscribers-retry]')) {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+    const tierId = event.target.closest<HTMLButtonElement>('[data-subscriber-tier]')?.dataset.subscriberTier;
+    if (tierId && typeof state === 'object' && isCurrent()) {
+      highlightedTier = highlightedTier === tierId ? undefined : tierId;
+      updateHighlight();
+    } else if (period && state === 'error' && event.target.closest('[data-subscribers-retry]')) {
       root.focus();
       void load(period);
     }
