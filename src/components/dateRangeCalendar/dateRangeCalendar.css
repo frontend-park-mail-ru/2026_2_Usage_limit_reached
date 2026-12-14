@@ -1,0 +1,75 @@
+.date-range-calendar {
+  width: 280px;
+  max-width: 100%;
+  margin-inline: auto;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.date-range-calendar__header {
+  display: grid;
+  grid-template-columns: 32px 1fr 32px;
+  align-items: center;
+  height: 28px;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.date-range-calendar__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  height: 34px;
+  text-align: center;
+}
+
+.date-range-calendar__weekdays {
+  color: color-mix(in srgb, currentColor 80%, transparent);
+}
+
+.date-range-calendar__arrow,
+.date-range-calendar__day {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.date-range-calendar__arrow {
+  height: 28px;
+  color: #1e1e1e;
+}
+
+.date-range-calendar__arrow::before {
+  content: '';
+  width: 12px;
+  height: 7px;
+  background: currentColor;
+  mask: url('/assets/profile/chevron.svg') center no-repeat;
+  transform: rotate(90deg);
+}
+
+.date-range-calendar__arrow[data-month='-1'] { justify-items: start; padding-inline-start: 4px; }
+.date-range-calendar__arrow[data-month='1'] { justify-items: end; padding-inline-end: 4px; }
+.date-range-calendar__arrow[data-month='1']::before { transform: rotate(-90deg); }
+
+.date-range-calendar__arrow[aria-disabled='true'],
+.date-range-calendar__day:disabled {
+  color: var(--color-input-placeholder);
+  cursor: default;
+}
+
+.date-range-calendar__arrow:focus-visible,
+.date-range-calendar__day:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}

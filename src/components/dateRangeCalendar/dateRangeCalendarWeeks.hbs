@@ -1,0 +1,12 @@
+{{#each weeks}}
+  <div class="date-range-calendar__row" role="row">
+    {{#each this}}
+      <div role="gridcell">
+        {{#if this}}
+          <button class="date-range-calendar__day" type="button" data-date="{{date}}" aria-label="{{label}}"
+            tabindex="-1"{{#if disabled}} disabled{{/if}}>{{day}}</button>
+        {{/if}}
+      </div>
+    {{/each}}
+  </div>
+{{/each}}
