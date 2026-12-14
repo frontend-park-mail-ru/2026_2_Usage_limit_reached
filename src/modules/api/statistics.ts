@@ -65,10 +65,11 @@ export const getStatisticsPosts = (query: StatisticsPostsQuery = {}, signal?: Ab
 /**
  * Получает динамику подписчиков автора по всем уровням за период.
  * @param query Период статистики.
+ * @param signal Отмена при смене периода или уходе со страницы.
  * @throws {ApiError}
  */
-export const getStatisticsSubscribers = (query: StatisticsPeriodQuery = {}) =>
-  request<StatisticsSubscribers>(`${STATISTICS_PATH}/subscribers?${buildPeriodParams(query)}`);
+export const getStatisticsSubscribers = (query: StatisticsPeriodQuery = {}, signal?: AbortSignal) =>
+  request<StatisticsSubscribers>(`${STATISTICS_PATH}/subscribers?${buildPeriodParams(query)}`, { signal });
 
 /**
  * Получает страницу подписчиков, активных на момент запроса.

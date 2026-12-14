@@ -8,6 +8,7 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { bindStatisticsIncome } from './statisticsIncome.ts';
 import { bindStatisticsPeriod, DEFAULT_STATISTICS_PERIOD, STATISTICS_PERIOD_MENU } from './statisticsPeriod.ts';
 import { bindStatisticsPosts } from './statisticsPosts.ts';
+import { bindStatisticsSubscribers } from './statisticsSubscribers.ts';
 import statisticsTemplate from './statistics.hbs';
 
 const STATISTICS_TABS = [
@@ -31,6 +32,7 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
   let disposeIncome: (() => void) | undefined;
   let disposePeriod: (() => void) | undefined;
   let disposePosts: (() => void) | undefined;
+  let disposeSubscribers: (() => void) | undefined;
 
   async function checkAccess(): Promise<void> {
     const id = ++checkId;
@@ -42,6 +44,8 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     disposePeriod = undefined;
     disposePosts?.();
     disposePosts = undefined;
+    disposeSubscribers?.();
+    disposeSubscribers = undefined;
     root.innerHTML = renderStatistics();
     const profile = await checkSession().catch(() => undefined);
     if (lifecycle.signal.aborted || id !== checkId) {
@@ -62,9 +66,11 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
       };
       const income = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, onAccessDenied);
       const posts = bindStatisticsPosts(requireElement(root, '#statistics-panel-posts'), context, onAccessDenied);
+      const subscribers = bindStatisticsSubscribers(requireElement(root, '#statistics-panel-subscribers'), context, onAccessDenied);
       const updatePanels = () => {
         income.update(period, activeTab === 'income');
         posts.update(period, activeTab === 'posts');
+        subscribers.update(period, activeTab === 'subscribers');
       };
       tabs = new Tabs(requireElement(root, '.statistics__tabs'), (value) => {
         activeTab = value;
@@ -73,6 +79,7 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
       });
       disposeIncome = income.destroy;
       disposePosts = posts.destroy;
+      disposeSubscribers = subscribers.destroy;
       disposePeriod = bindStatisticsPeriod(requireElement(root, '.statistics__period-menu'), (value) => {
         period = value;
         updatePanels();
@@ -106,5 +113,6 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     disposeIncome?.();
     disposePeriod?.();
     disposePosts?.();
+    disposeSubscribers?.();
   };
 }
