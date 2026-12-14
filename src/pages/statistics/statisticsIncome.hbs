@@ -11,6 +11,27 @@
     <p class="statistics-income__label" role="status">За этот период данных нет</p>
     <p class="statistics-income__hint">Выберите другой период</p>
   {{else}}
-    <h2 class="statistics-income__label">Доход за период</h2>
+    <div class="statistics-income__summary">
+      <div>
+        <h2 class="statistics-income__label">Доход за период</h2>
+        <p class="statistics-income__total">{{total}}</p>
+      </div>
+      <dl class="statistics-income__breakdown">
+        {{#each breakdown}}
+          <div class="statistics-income__entry statistics-income__entry_{{kind}}">
+            <dt>{{label}}</dt>
+            <dd>{{amount}}</dd>
+          </div>
+        {{/each}}
+      </dl>
+    </div>
+    <section class="statistics-income__sources" aria-labelledby="statistics-income-sources-title">
+      <h3 class="statistics-income__label" id="statistics-income-sources-title">Пожертвования по источникам</h3>
+      <dl class="statistics-income__source-list">
+        {{#each sources}}
+          <div class="statistics-income__entry"><dt>{{label}}</dt><dd>{{amount}}</dd></div>
+        {{/each}}
+      </dl>
+    </section>
   {{/if}}
 </div>

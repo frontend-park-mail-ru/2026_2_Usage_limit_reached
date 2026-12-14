@@ -82,7 +82,7 @@
   line-height: 19px;
 }
 
-.statistics-income :is(p, h2) {
+.statistics-income :is(p, h2, h3, dl, dd) {
   margin: 0;
 }
 
@@ -94,6 +94,84 @@
 .statistics-income .statistics-income__hint {
   margin-top: 4px;
   color: color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+
+.statistics-income__summary,
+.statistics-income__sources {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+}
+
+.statistics-income p.statistics-income__total {
+  margin-top: 4px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 39px;
+  overflow-wrap: anywhere;
+}
+
+.statistics-income__breakdown {
+  display: grid;
+  gap: 8px;
+  flex: 0 0 240px;
+}
+
+.statistics-income__entry {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: 8px;
+}
+
+.statistics-income__entry dt {
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.statistics-income__entry dd {
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.statistics-income__breakdown dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statistics-income__breakdown dt::before {
+  content: '';
+  flex: 0 0 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+
+.statistics-income__entry_donations dt::before {
+  background: var(--color-primary);
+}
+
+.statistics-income__sources {
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.statistics-income dl.statistics-income__source-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.statistics-income__source-list .statistics-income__entry {
+  flex: 1 1 auto;
+  min-width: 168px;
 }
 
 .statistics-income__error {
@@ -183,6 +261,23 @@
 
   .statistics-income {
     padding: 16px 12px;
+  }
+
+  .statistics-income__summary,
+  .statistics-income__sources {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .statistics-income__sources {
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+
+  .statistics-income dl.statistics-income__source-list {
+    display: grid;
+    margin-inline-start: 0;
   }
 
   .statistics-income__error {
