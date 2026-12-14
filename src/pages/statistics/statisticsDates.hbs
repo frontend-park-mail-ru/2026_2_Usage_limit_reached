@@ -1,0 +1,14 @@
+<dialog class="statistics-dates" id="statistics-dates" aria-labelledby="statistics-dates-title">
+  <form class="statistics-dates__form">
+    <h2 class="modal__title" id="statistics-dates-title" tabindex="-1">Выбрать даты</h2>
+    <div class="statistics-dates__fields">
+      {{> formField id="statistics-from" name="from" label="Начало периода" type="text" inputMode="numeric" autocomplete="off" placeholder="ДД.ММ.ГГГГ" large=true}}
+      {{> formField id="statistics-to" name="to" label="Конец периода" type="text" inputMode="numeric" autocomplete="off" placeholder="ДД.ММ.ГГГГ" large=true}}
+    </div>
+    <div data-statistics-calendar></div>
+    <div class="statistics-dates__actions">
+      <button class="button button_view_secondary button_borderless" type="button" data-modal-close>Отмена</button>
+      <button class="button button_view_primary" type="submit">Применить</button>
+    </div>
+  </form>
+</dialog>
