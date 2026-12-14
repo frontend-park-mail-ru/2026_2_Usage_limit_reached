@@ -1,0 +1,17 @@
+{{#each items}}
+  <tr>
+    <th scope="row">
+      <div class="statistics-posts__post">
+        <span class="statistics-posts__cover" aria-hidden="true">
+          {{#if cover}}<img src="{{cover}}" alt="" width="64" height="36" loading="lazy">{{/if}}
+        </span>
+        <span>{{title}}</span>
+      </div>
+    </th>
+    <td><time datetime="{{publishedAt}}">{{date}}</time></td>
+    <td>{{donations}}</td>
+    <td>{{subscribers}}</td>
+    <td>{{views}}</td>
+    <td>{{likes}}</td>
+  </tr>
+{{/each}}
