@@ -13,7 +13,9 @@ const countFormat = new Intl.NumberFormat('ru');
 const plural = new Intl.PluralRules('ru');
 const shortDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 const fullDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', year: 'numeric' });
-const formatCount = (value: number | null) => value === null ? '—' : countFormat.format(value);
+// Пробел перед валютой остаётся неразрывным, перенос возможен между разрядами.
+const allowDigitGroupWrap = (value: string) => value.replace(/[\u00A0\u202F](?=\d)/gu, ' ');
+const formatCount = (value: number | null) => value === null ? '—' : allowDigitGroupWrap(countFormat.format(value));
 
 function formatMetric(value: number | null, label: string, one: string, few: string, many: string): string {
   if (value === null) {
@@ -26,7 +28,7 @@ function formatMetric(value: number | null, label: string, one: string, few: str
 function preparePost(post: StatisticsPost, currency: string) {
   const date = new Date(post.published_at);
   const dateFormat = date.getFullYear() === new Date().getFullYear() ? shortDate : fullDate;
-  const donations = post.donations_minor === null ? '—' : formatMoney(post.donations_minor, currency);
+  const donations = post.donations_minor === null ? '—' : allowDigitGroupWrap(formatMoney(post.donations_minor, currency));
   return {
     title: post.title,
     publishedAt: post.published_at,

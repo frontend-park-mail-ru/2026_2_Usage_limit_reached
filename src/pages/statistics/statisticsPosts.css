@@ -24,8 +24,8 @@
 .statistics-posts [role='alert'] { font-weight: 500; }
 
 .statistics-posts__table { overflow-x: auto; }
-.statistics-posts table { width: 100%; min-width: 700px; table-layout: fixed; border-spacing: 0; }
-.statistics-posts :is(th, td) { box-sizing: border-box; padding: 8px; overflow-wrap: anywhere; text-align: right; }
+.statistics-posts table { width: 100%; table-layout: fixed; border-spacing: 0; }
+.statistics-posts :is(th, td) { box-sizing: border-box; padding: 8px; text-align: right; }
 .statistics-posts :is(th, td):nth-child(-n+2) { text-align: left; }
 .statistics-posts :is(th, td):first-child { padding-left: 16px; }
 .statistics-posts :is(th, td):last-child { padding-right: 16px; }
@@ -33,11 +33,11 @@
 .statistics-posts thead { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .statistics-posts thead th:first-child { border-radius: 8px 0 0 8px; }
 .statistics-posts thead th:last-child { border-radius: 0 8px 8px 0; }
-.statistics-posts thead th:nth-child(2) { width: 120px; }
-.statistics-posts thead th:nth-child(3) { width: 144px; }
-.statistics-posts thead th:nth-child(4) { width: 112px; }
-.statistics-posts thead th:nth-child(5) { width: 96px; }
-.statistics-posts thead th:nth-child(6) { width: 72px; }
+.statistics-posts thead th:nth-child(2) { width: 128px; }
+.statistics-posts thead th:nth-child(3) { width: 156px; }
+.statistics-posts thead th:nth-child(4) { width: 120px; }
+.statistics-posts thead th:nth-child(5) { width: 112px; }
+.statistics-posts thead th:nth-child(6) { width: 96px; }
 .statistics-posts thead [aria-sort] { background: color-mix(in srgb, var(--color-text) 10%, transparent); font-weight: 600; }
 .statistics-posts tbody td:nth-child(3) { background: color-mix(in srgb, var(--color-text) 4%, transparent); padding-right: 16px; }
 .statistics-posts tbody :is(th, td) { height: 68px; border-bottom: 1px solid var(--color-input-border); }
@@ -51,7 +51,7 @@
   background: url('/assets/profile/chevron.svg') center / contain no-repeat;
 }
 
-.statistics-posts__post { display: flex; align-items: center; gap: 12px; }
+.statistics-posts__post { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
 .statistics-posts__cover {
   display: block;
   flex: 0 0 64px;
@@ -66,7 +66,7 @@
 .statistics-posts__cards { display: none; margin: 12px 0 0; padding: 0; list-style: none; }
 .statistics-posts [data-posts-next] { height: 1px; }
 
-@container (width < 700px) {
+@container (width < 832px) {
   .statistics-posts__table { display: none; }
   .statistics-posts__cards:not([hidden]) { display: block; }
   .statistics-posts__card {
@@ -75,10 +75,9 @@
     gap: 12px;
     padding: 12px 0 20px;
     border-bottom: 1px solid var(--color-input-border);
-    overflow-wrap: anywhere;
   }
   .statistics-posts__card > div { display: grid; min-width: 0; gap: 6px; }
-  .statistics-posts__card h3 { margin: 0; font-size: 16px; font-weight: 500; }
+  .statistics-posts__card h3 { margin: 0; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
   .statistics-posts__card :is(time, .statistics-posts__metrics) {
     color: color-mix(in srgb, var(--color-text) 80%, transparent);
     font-size: 14px;
