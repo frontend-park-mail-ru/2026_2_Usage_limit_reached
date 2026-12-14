@@ -346,7 +346,6 @@ html:has(.statistics__sheet[open]) {
 
 .statistics-subscribers__change_up { color: #265942; }
 .statistics-subscribers__change_down { color: var(--color-error); }
-.statistics-subscribers > button { justify-self: start; }
 
 @media (max-width: 720px) {
   .statistics-subscribers { padding: 16px 12px; }
