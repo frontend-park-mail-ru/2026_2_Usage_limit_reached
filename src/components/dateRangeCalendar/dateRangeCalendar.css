@@ -68,6 +68,32 @@
   cursor: default;
 }
 
+.date-range-calendar__day[data-range] {
+  position: relative;
+  isolation: isolate;
+}
+
+.date-range-calendar__day[data-range]::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  z-index: -1;
+  background: var(--color-secondary-button-pressed);
+}
+
+.date-range-calendar__day[data-range='start']::before { inset-inline-start: 50%; }
+.date-range-calendar__day[data-range='end']::before { inset-inline-end: 50%; }
+
+.date-range-calendar__edge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #b35947;
+  color: var(--color-white);
+}
+
 .date-range-calendar__arrow:focus-visible,
 .date-range-calendar__day:focus-visible {
   outline: 2px solid var(--color-text);

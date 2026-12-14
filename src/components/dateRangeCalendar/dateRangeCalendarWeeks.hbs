@@ -1,10 +1,13 @@
 {{#each weeks}}
   <div class="date-range-calendar__row" role="row">
     {{#each this}}
-      <div role="gridcell">
+      <div role="gridcell"{{#if this}} aria-selected="{{selected}}"{{/if}}>
         {{#if this}}
           <button class="date-range-calendar__day" type="button" data-date="{{date}}" aria-label="{{label}}"
-            tabindex="-1"{{#if disabled}} disabled{{/if}}>{{day}}</button>
+            tabindex="{{tabIndex}}"{{#if disabled}} disabled{{/if}}{{#if today}} aria-current="date"{{/if}}
+            {{#if inRange}}data-range="{{#if rangeStart}}start{{else if rangeEnd}}end{{else}}middle{{/if}}"{{/if}}>
+            <span{{#if edge}} class="date-range-calendar__edge"{{/if}}>{{day}}</span>
+          </button>
         {{/if}}
       </div>
     {{/each}}

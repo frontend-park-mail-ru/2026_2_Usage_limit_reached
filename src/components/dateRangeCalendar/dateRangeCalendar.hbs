@@ -4,7 +4,7 @@
     <span class="date-range-calendar__title" aria-live="polite"></span>
     <button class="date-range-calendar__arrow" type="button" data-month="1" aria-label="Следующий месяц"></button>
   </div>
-  <div role="grid">
+  <div role="grid" aria-multiselectable="true">
     <div class="date-range-calendar__row date-range-calendar__weekdays" role="row">
       {{#each weekdays}}
         <span role="columnheader">{{this}}</span>
