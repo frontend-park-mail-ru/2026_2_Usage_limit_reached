@@ -47,12 +47,13 @@ export const getStatisticsIncome = (query: StatisticsPeriodQuery = {}, signal?: 
 /**
  * Получает страницу статистики опубликованных постов автора.
  * @param query Период, сортировка, поиск и курсор.
+ * @param signal Отмена при смене выдачи или уходе со страницы.
  * @throws {ApiError}
  */
-export const getStatisticsPosts = (query: StatisticsPostsQuery = {}) => {
+export const getStatisticsPosts = (query: StatisticsPostsQuery = {}, signal?: AbortSignal) => {
   const params = buildPeriodParams(query);
   setListParams(params, query);
-  return request<StatisticsPostsPage>(`${STATISTICS_PATH}/posts?${params}`);
+  return request<StatisticsPostsPage>(`${STATISTICS_PATH}/posts?${params}`, { signal });
 };
 
 /**
@@ -66,11 +67,12 @@ export const getStatisticsSubscribers = (query: StatisticsPeriodQuery = {}) =>
 /**
  * Получает страницу подписчиков, активных на момент запроса.
  * @param query Сортировка, поиск и курсор.
+ * @param signal Отмена при смене выдачи или уходе со страницы.
  * @throws {ApiError}
  */
-export const getStatisticsActiveSubscribers = (query: StatisticsActiveSubscribersQuery = {}) => {
+export const getStatisticsActiveSubscribers = (query: StatisticsActiveSubscribersQuery = {}, signal?: AbortSignal) => {
   const params = new URLSearchParams();
   setListParams(params, query);
   const search = params.toString();
-  return request<StatisticsActiveSubscribersPage>(`${STATISTICS_PATH}/subscribers/active${search ? `?${search}` : ''}`);
+  return request<StatisticsActiveSubscribersPage>(`${STATISTICS_PATH}/subscribers/active${search ? `?${search}` : ''}`, { signal });
 };
