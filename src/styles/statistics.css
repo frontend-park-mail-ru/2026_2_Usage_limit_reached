@@ -48,7 +48,7 @@
   background: url('/assets/profile/chevron.svg') center no-repeat;
 }
 
-.statistics__period[aria-expanded='true']::after {
+.statistics__period[aria-haspopup='menu'][aria-expanded='true']::after {
   transform: rotate(180deg);
 }
 
@@ -75,12 +75,54 @@
   font-size: 14px;
 }
 
-.statistics__period-option[aria-checked='true'] {
+.statistics__period-option:is([aria-checked='true'], [aria-pressed='true']) {
   background: var(--color-secondary-button-pressed);
 }
 
-.statistics__period-option[aria-checked='true'] .statistics__period-check {
+.statistics__period-option:is([aria-checked='true'], [aria-pressed='true']) .statistics__period-check {
   visibility: visible;
+}
+
+.statistics__period-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+.statistics__period-sheet[open] {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 8px;
+}
+
+html:has(.statistics__period-sheet[open]) {
+  overflow: hidden;
+}
+
+.statistics__period-sheet::backdrop {
+  background: color-mix(in srgb, var(--color-text) 50%, transparent);
+}
+
+.statistics__period-sheet h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 29px;
+}
+
+.statistics__period-sheet :is(.statistics__period-option, .statistics__period-close) {
+  height: 44px;
 }
 
 .statistics__tabs {

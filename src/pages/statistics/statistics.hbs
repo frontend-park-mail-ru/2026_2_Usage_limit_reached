@@ -17,6 +17,16 @@
               </button>
             {{/each}}
           </div>
+          <dialog class="statistics__period-sheet" id="statistics-period-sheet" aria-labelledby="statistics-period-title">
+            <h2 id="statistics-period-title">Период</h2>
+            {{#each period.options}}
+              <button class="action-menu__item statistics__period-option" type="button"
+                aria-pressed="{{#if selected}}true{{else}}false{{/if}}" data-action="{{value}}">
+                {{label}}<span class="statistics__period-check" aria-hidden="true">✓</span>
+              </button>
+            {{/each}}
+            <button class="button button_view_secondary statistics__period-close" type="button" data-modal-close>Закрыть</button>
+          </dialog>
         </div>
       {{/if}}
     </header>
