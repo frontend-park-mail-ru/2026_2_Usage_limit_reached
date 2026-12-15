@@ -111,7 +111,7 @@
   white-space: nowrap;
 }
 
-.subscribers-chart_tiers:focus-visible {
+.subscribers-chart:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 4px;
 }

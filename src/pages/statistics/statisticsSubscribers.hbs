@@ -84,8 +84,7 @@
         {{/if}}
         {{#with chart}}
           <div class="subscribers-chart{{#if ../byTier}} subscribers-chart_tiers{{/if}}{{#if ../../manyTiers}} subscribers-chart_dense{{/if}}"
-            {{#if ../byTier}}tabindex="0" role="group" aria-label="График подписчиков по уровням. Стрелки меняют дату"
-            {{else}}aria-hidden="true"{{/if}}>
+            tabindex="0" role="group" aria-label="{{#if ../byTier}}График подписчиков по уровням{{else}}График активных подписчиков{{/if}}. Стрелки меняют дату">
             <div class="subscribers-chart__scale" aria-hidden="true">
               {{#each ticks}}<span>{{label}}</span>{{/each}}
             </div>
@@ -106,12 +105,10 @@
                   {{/each}}
                 </g>
               {{/each}}</g>
-              {{#if ../byTier}}<g class="subscribers-chart__cursor" hidden></g>{{/if}}
+              <g class="subscribers-chart__cursor" hidden></g>
             </svg>
-            {{#if ../byTier}}
-              <div class="statistics-chart-tooltip" aria-hidden="true" tabindex="-1" hidden></div>
-              <div class="subscribers-chart__data" role="status" aria-atomic="true"></div>
-            {{/if}}
+            <div class="statistics-chart-tooltip{{#unless ../byTier}} statistics-chart-tooltip_compact{{/unless}}" aria-hidden="true" tabindex="-1" hidden></div>
+            <div class="subscribers-chart__data" role="status" aria-atomic="true"></div>
             <div class="subscribers-chart__dates" aria-hidden="true">
               {{#each samples}}<span>{{label}}</span>{{/each}}
             </div>

@@ -53,7 +53,6 @@ function buildSubscribersView(data: StatisticsSubscribers, mode: SubscribersMode
     totals: { ...formatTotals(data), added: formatCount(new_subscriptions_count) },
     tiers,
     manyTiers: tiers.length > 3,
-    tierChart,
   };
 }
 
@@ -124,18 +123,24 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
       const view = typeof state === 'object' ? buildSubscribersView(state, mode) : undefined;
       root.innerHTML = subscribersTemplate(view ?? { error: true });
       const modeTabs = root.querySelector<HTMLElement>('.statistics-subscribers__modes');
-      if (modeTabs) {
-        const tierChart = root.querySelector<HTMLElement>('.subscribers-chart_tiers');
-        if (tierChart && view?.tierChart) {
-          tooltip = bindSubscribersTooltip(tierChart, view.tierChart.samples);
+      if (modeTabs && view) {
+        function bindTooltip(): void {
+          const current = view?.modes.find(({ value }) => value === mode);
+          const chart = current && root.querySelector<HTMLElement>(`#${current.panelId} .subscribers-chart`);
+          if (chart && current.chart) {
+            tooltip = bindSubscribersTooltip(chart, current.chart.samples);
+          }
         }
+        bindTooltip();
         tierSeries = [...root.querySelectorAll<SVGGElement>('[data-tier-series]')];
         updateHighlight();
         const views = root.querySelectorAll<HTMLElement>('[data-subscriber-mode]');
         const tabs = new Tabs(modeTabs, (value) => {
-          tooltip?.close();
+          tooltip?.destroy();
+          tooltip = undefined;
           mode = value === 'tiers' ? 'tiers' : 'total';
           views.forEach((view) => { view.hidden = view.dataset.subscriberMode !== mode; });
+          bindTooltip();
         });
         const stopLabels = [...root.querySelectorAll<HTMLElement>('.subscribers-chart__dates')]
           .map((dates) => bindStatisticsChartLabels(dates, 5, true));

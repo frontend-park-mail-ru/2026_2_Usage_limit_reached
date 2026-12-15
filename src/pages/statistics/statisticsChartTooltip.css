@@ -49,3 +49,5 @@
   .statistics-chart-tooltip__list_dense { columns: 2; column-gap: 8px; }
   .statistics-chart-tooltip__list li { gap: 4px; }
 }
+
+.statistics-chart-tooltip_compact { width: max-content; max-width: 100%; }

@@ -48,7 +48,7 @@ function formatSelectedDate(from: Date, to: Date, monthly: boolean, acrossYears:
 export function buildSubscribersChart({ points, group_by, period }: StatisticsSubscribers, tiers?: ChartTier[]) {
   const series: Series[] = tiers
     ? tiers.map(({ id, name, color }) => ({ id, name, color, values: points.map((point) => point.by_tier?.[id] ?? null) }))
-    : [{ name: 'Активные подписчики', values: points.map((point) => point.active_count) }];
+    : [{ name: 'Активные подписчики', color: 'var(--color-primary)', values: points.map((point) => point.active_count) }];
   let minimum = Infinity;
   let maximum = 0;
   for (const { values } of series) {
@@ -81,7 +81,7 @@ export function buildSubscribersChart({ points, group_by, period }: StatisticsSu
     timeZone: 'UTC',
   });
 
-  const samples = points.map(({ from, to }, index) => {
+  const samples = points.map(({ from, to, by_tier, active_count }, index) => {
     const date = calendarDate(from);
     const end = calendarDate(to);
     const start = fullDate.format(date);
@@ -90,11 +90,11 @@ export function buildSubscribersChart({ points, group_by, period }: StatisticsSu
       label: labels.format(date),
       dates: from === to ? start : `${start} — ${fullDate.format(end)}`,
       counts,
-      details: tiers && {
+      details: {
         x: xAt(index),
         date: formatSelectedDate(date, end, group_by === 'month', acrossYears),
-        dense: tiers.length > 4,
-        rows: points[index].by_tier === null ? [] : series.map(({ name, color, values }, tierIndex) => ({
+        dense: series.length > 4,
+        rows: (tiers ? by_tier === null : active_count === null) ? [] : series.map(({ name, color, values }, tierIndex) => ({
           name, color, count: counts[tierIndex], y: values[index] === null ? null : yAt(values[index]),
         })),
       },
