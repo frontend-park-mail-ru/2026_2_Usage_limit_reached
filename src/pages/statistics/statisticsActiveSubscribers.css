@@ -9,9 +9,14 @@
 
 .active-subscribers :is(h2, p) { margin: 0; }
 .active-subscribers header h2 { font-size: 16px; font-weight: 500; line-height: 19px; }
-.active-subscribers header { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 12px; }
-.active-subscribers header > div > p { margin-top: 4px; }
-.active-subscribers :is(header > div > p, thead, .active-subscribers__nick, .active-subscribers__archived) {
+.active-subscribers header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  align-items: center;
+  gap: 12px;
+}
+.active-subscribers .statistics-posts__search { margin-top: 0; }
+.active-subscribers :is(thead, .active-subscribers__nick, .active-subscribers__archived) {
   font-size: 14px;
   line-height: 17px;
   color: color-mix(in srgb, var(--color-text) 80%, transparent);
@@ -65,6 +70,7 @@
 
 @container (width < 490px) {
   .active-subscribers header { grid-template-columns: minmax(0, 1fr); }
+  .active-subscribers > [data-active-search-empty] { margin-top: 16px; }
   .active-subscribers .active-subscribers__sort-trigger:not([hidden]) {
     display: block;
     min-height: 40px;
