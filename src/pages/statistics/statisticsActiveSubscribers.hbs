@@ -1,25 +1,45 @@
 <section class="active-subscribers" aria-labelledby="active-subscribers-title">
   <header>
-    <h2 id="active-subscribers-title">Список подписчиков</h2>
-    <p>Активные сегодня</p>
+    <div><h2 id="active-subscribers-title">Список подписчиков</h2><p>Активные сегодня</p></div>
+    <form class="statistics-posts__search" role="search" aria-label="Поиск по подписчикам">
+      <div class="statistics-posts__search-field">
+        <button type="submit" aria-label="Найти подписчиков"><img src="/assets/feed/search.svg" width="20" height="20" alt=""></button>
+        <input type="search" name="q" placeholder="Поиск по подписчикам" aria-label="Поиск по подписчикам" aria-describedby="active-search-error">
+      </div>
+      <p id="active-search-error" class="form-field__error" data-error-for="q" aria-live="polite"></p>
+    </form>
   </header>
+  <button class="active-subscribers__sort-trigger" type="button" data-active-sort-trigger hidden
+    aria-haspopup="dialog" aria-controls="active-subscribers-sort" aria-expanded="false"></button>
   <table aria-labelledby="active-subscribers-title" role="table" hidden>
-    <colgroup><col><col><col data-active-column></colgroup>
     <thead role="rowgroup">
       <tr role="row">
         <th scope="col">Подписчик</th>
-        <th scope="col">Уровень</th>
-        <th scope="col" aria-sort="descending">Подписка с</th>
+        <th scope="col"><button type="button" data-active-tier-sort>Уровень</button></th>
+        <th scope="col"><button type="button" data-active-date-sort>Подписка с</button></th>
       </tr>
     </thead>
     <tbody role="rowgroup"></tbody>
   </table>
   <div data-active-next aria-hidden="true" hidden></div>
   <p data-active-empty role="status" hidden>Активных подписчиков пока нет</p>
+  <div data-active-search-empty hidden>
+    <p role="status">Подписчики не найдены</p>
+    <p>Проверьте запрос или очистите поиск</p>
+    <button class="button statistics-income__retry" type="button" data-active-clear>Очистить поиск</button>
+  </div>
   <p data-active-loading role="status" hidden></p>
   <div data-active-error class="statistics-income__error" hidden>
     <span class="statistics-income__error-icon" aria-hidden="true">!</span>
     <p role="alert"></p>
     <button class="button statistics-income__retry" type="button" data-active-retry>Повторить</button>
   </div>
+  <dialog class="statistics__sheet statistics__period-sheet" id="active-subscribers-sort" aria-labelledby="active-subscribers-sort-title">
+    <h2 id="active-subscribers-sort-title">Порядок списка</h2>
+    {{#each sortLabels}}
+      <button class="action-menu__item statistics__period-option" type="button" data-active-sort-option="{{@key}}">{{this}}
+        <span class="statistics__period-check" aria-hidden="true">✓</span></button>
+    {{/each}}
+    <button class="button button_view_secondary statistics__period-close" type="button" data-modal-close>Закрыть</button>
+  </dialog>
 </section>
