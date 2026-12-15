@@ -27,7 +27,7 @@ export type NotificationItem = NotificationBase & (
   | { type: 'post_liked'; data: PostContext & { likes_count: number } }
   | { type: 'comment_liked'; data: CommentContext & { likes_count: number } }
   | { type: 'subscriber_joined'; data: { tier_name: string | null } }
-  | { type: 'donation_received'; data: { amount_minor: number; currency: string } }
+  | { type: 'donation_received'; data: { amount_minor: number; currency: string; is_anonymous: boolean } }
 );
 
 export interface NotificationsPage {

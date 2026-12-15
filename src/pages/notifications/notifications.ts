@@ -52,12 +52,14 @@ function buildRow(item: NotificationItem) {
   const postTitle = 'post_title' in item.data ? item.data.post_title : null;
   const tierName = item.type === 'subscriber_joined' ? item.data.tier_name : null;
   const locked = item.type === 'post_published' && item.data.locked;
+  const isAnonymous = item.type === 'donation_received' && item.data.is_anonymous;
+  const actor = isAnonymous ? null : item.actor;
+  const actorName = isAnonymous ? 'Аноним' : actor?.nickname || actor?.username || 'Пользователь недоступен';
   return {
     id: item.id,
     title,
-    actorLabel: (item.actor?.nickname || item.actor?.username
-      || (item.type === 'donation_received' ? 'Аноним' : 'Пользователь недоступен')) + additionalActors,
-    avatarUrl: item.actor?.avatar_url || AVATAR_PLACEHOLDER,
+    actorLabel: actorName + additionalActors,
+    avatarUrl: actor?.avatar_url || AVATAR_PLACEHOLDER,
     context: postTitle ? `«${postTitle}»` : tierName ? `уровень «${tierName}»` : '',
     iconUrl: NOTIFICATION_ICONS[item.type],
     accessLabel: locked ? item.data.required_tier_name ? `С уровня «${item.data.required_tier_name}»` : 'Доступ ограничен' : '',
