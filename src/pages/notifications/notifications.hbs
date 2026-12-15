@@ -1,24 +1,34 @@
 <section class="page notifications" aria-labelledby="notifications-title">
   <h1 class="page__title" id="notifications-title">Уведомления</h1>
-  <ul class="notifications__list">
-    {{#each rows}}
-      <li class="notifications__row{{#if unread}} notifications__row_unread{{/if}}" data-notification-id="{{id}}">
-        <div class="notifications__marker">
-          {{#if unread}}<span class="notifications__unread-dot" role="img" aria-label="Не прочитано"></span>{{/if}}
-        </div>
-        <div class="notifications__identity">
-          <img class="notifications__avatar" src="{{avatarUrl}}" alt="">
-          <span class="notifications__event-icon"><img src="{{iconUrl}}" alt=""></span>
-        </div>
-        <div class="notifications__content">
-          <strong class="notifications__event">{{title}}</strong>
-          <p class="notifications__details">{{actorLabel}}{{#if context}} · {{context}}{{/if}}</p>
-          {{#if accessLabel}}
-            <p class="notifications__access">{{accessLabel}}</p>
-          {{/if}}
-        </div>
-        <time class="notifications__time" datetime="{{createdAt}}">{{dateLabel}}</time>
-      </li>
-    {{/each}}
-  </ul>
+  <div class="notifications__list">
+    <div role="status" aria-label="Загрузка уведомлений" data-notifications-loading {{#if rows}}hidden{{/if}}>
+      <ul class="notifications__rows notifications__skeleton" aria-hidden="true">
+        {{#each skeletonRows}}
+          <li class="notifications__row notifications__skeleton-row">
+            <span class="notifications__identity notifications__avatar"></span>
+            <div class="notifications__content"><span></span><span></span></div>
+            <span class="notifications__time"></span>
+          </li>
+        {{/each}}
+      </ul>
+    </div>
+    <ul class="notifications__rows" data-notifications-rows {{#unless rows}}hidden{{/unless}}>
+      {{> notificationRows rows=rows}}
+    </ul>
+    <div class="notifications__empty" data-notifications-empty hidden>
+      <span class="notifications__empty-icon" aria-hidden="true"></span>
+      <h2>Уведомлений пока нет</h2>
+      <p>Здесь появятся ответы на комментарии, новые посты и другие события</p>
+    </div>
+    <div class="notifications__error" data-notifications-error hidden>
+      <span class="notifications__error-icon" aria-hidden="true">!</span>
+      <p role="alert">Не удалось загрузить уведомления</p>
+      <button class="button button_view_secondary notifications__retry" type="button" data-notifications-retry>Повторить</button>
+    </div>
+    <div class="notifications__more" data-notifications-more hidden>
+      <p role="status" data-notifications-more-status></p>
+      <button class="button button_view_secondary notifications__retry" type="button" data-notifications-more-retry hidden>Повторить</button>
+    </div>
+    <div class="notifications__end" data-notifications-end aria-hidden="true" hidden></div>
+  </div>
 </section>

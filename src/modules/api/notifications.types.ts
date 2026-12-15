@@ -1,0 +1,37 @@
+interface NotificationActor {
+  id: string;
+  nickname: string;
+  username: string;
+  avatar_url: string | null;
+}
+
+interface NotificationBase {
+  id: string;
+  created_at: string;
+  read_at: string | null;
+  actor: NotificationActor | null;
+}
+
+interface PostContext {
+  post_id: string;
+  post_title: string | null;
+}
+
+interface CommentContext extends PostContext {
+  comment_id: string;
+}
+
+export type NotificationItem = NotificationBase & (
+  | { type: 'post_published'; data: PostContext & { locked: boolean; required_tier_name: string | null } }
+  | { type: 'comment_created' | 'comment_replied'; data: CommentContext }
+  | { type: 'post_liked'; data: PostContext & { likes_count: number } }
+  | { type: 'comment_liked'; data: CommentContext & { likes_count: number } }
+  | { type: 'subscriber_joined'; data: { tier_name: string | null } }
+  | { type: 'donation_received'; data: { amount_minor: number; currency: string; is_anonymous: boolean } }
+);
+
+export interface NotificationsPage {
+  items: NotificationItem[];
+  next_cursor: string | null;
+  unread_count: number;
+}
