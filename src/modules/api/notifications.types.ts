@@ -44,3 +44,8 @@ export interface NotificationsPage {
   next_cursor: string | null;
   unread_count: number;
 }
+
+export interface NotificationReadResult {
+  read_at: string;
+  unread_count: number;
+}
