@@ -1,5 +1,8 @@
 import { checkSession, getSessionContext, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
+import type { SessionContext } from '@/modules/auth/auth.types.ts';
+import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
+import { Tabs } from '@/components/tabs/tabs.ts';
 import { getNotifications } from '@/modules/api/notifications.ts';
 import notificationRowsTemplate from '@/components/notificationRows/notificationRows.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
@@ -10,8 +13,11 @@ import {
   NOTIFICATION_DATE, NOTIFICATION_DATE_WITH_YEAR, NOTIFICATION_ICONS,
   NOTIFICATION_PEOPLE_PLURAL, NOTIFICATION_TITLES,
   NOTIFICATIONS_LOAD_MARGIN, NOTIFICATIONS_LOADING_MORE, NOTIFICATIONS_LOAD_MORE_ERROR,
+  NOTIFICATION_CATEGORY_OPTIONS, NOTIFICATION_EMPTY_STATES,
 } from './notifications.constants.ts';
-import type { NotificationItem } from '@/modules/api/notifications.types.ts';
+import type { NotificationFilters, NotificationItem } from '@/modules/api/notifications.types.ts';
+
+const savedFilters = new WeakMap<SessionContext, NotificationFilters>();
 
 function formatNotificationDate(value: string): string {
   const date = new Date(value);
@@ -73,6 +79,8 @@ export const renderNotifications = (items: readonly NotificationItem[] = []): st
   notificationsTemplate({
     rows: items.map(buildRow),
     skeletonRows: [1, 2, 3, 4, 5, 6],
+    categoryOptions: NOTIFICATION_CATEGORY_OPTIONS,
+    emptyState: NOTIFICATION_EMPTY_STATES.all,
   });
 
 export function initNotifications(root: HTMLElement): () => void {
@@ -85,9 +93,21 @@ export function initNotifications(root: HTMLElement): () => void {
   const moreStatus = requireElement<HTMLElement>(root, '[data-notifications-more-status]');
   const moreRetry = requireElement<HTMLButtonElement>(root, '[data-notifications-more-retry]');
   const end = requireElement<HTMLElement>(root, '[data-notifications-end]');
+  const toolbar = requireElement<HTMLElement>(root, '[data-notifications-toolbar]');
+  const tablist = requireElement<HTMLElement>(toolbar, '.tabs');
+  const results = requireElement(root, '#notifications-results');
+  const categoryMenu = requireElement<HTMLElement>(toolbar, '[data-notifications-category]');
+  const sheet = requireElement<HTMLDialogElement>(toolbar, '#notifications-type-sheet');
+  const sheetTrigger = requireElement<HTMLButtonElement>(toolbar, '[data-notifications-sheet-trigger]');
+  const unreadCount = requireElement<HTMLElement>(toolbar, '[data-notifications-unread-count]');
+  const emptyTitle = requireElement(empty, '[data-notifications-empty-title]');
+  const emptyDescription = requireElement(empty, '[data-notifications-empty-description]');
+  const reset = requireElement<HTMLButtonElement>(empty, '[data-notifications-reset]');
   const lifetime = new AbortController();
+  const listenerOptions = { signal: lifetime.signal };
   const ids = new Set<string>();
   let session = getSessionContext();
+  let filters: NotificationFilters = (session && savedFilters.get(session)) ?? { status: 'all' };
   let request: AbortController | undefined;
   let first = true;
   let cursor: string | null = null;
@@ -124,7 +144,7 @@ export function initNotifications(root: HTMLElement): () => void {
       if (!context) {
         throw new Error('Notification session is unavailable');
       }
-      const page = await runSessionRequest(context, () => getNotifications(cursor, controller.signal));
+      const page = await runSessionRequest(context, () => getNotifications(cursor, controller.signal, filters));
       if (controller.signal.aborted) {
         return;
       }
@@ -143,6 +163,8 @@ export function initNotifications(root: HTMLElement): () => void {
       }
       first = false;
       cursor = page.next_cursor;
+      unreadCount.textContent = String(page.unread_count);
+      unreadCount.hidden = page.unread_count === 0;
       loading.hidden = true;
       more.hidden = true;
       list.hidden = ids.size === 0;
@@ -169,12 +191,31 @@ export function initNotifications(root: HTMLElement): () => void {
   const retryPage = () => { void loadPage(); };
   retry.addEventListener('click', retryPage, { signal: lifetime.signal });
   moreRetry.addEventListener('click', retryPage, { signal: lifetime.signal });
-  const unsubscribe = authStore.subscribe(() => {
-    const nextSession = getSessionContext();
-    if (nextSession === session) {
-      return;
+  function syncControls(): void {
+    const { status, category } = filters;
+    const option = NOTIFICATION_CATEGORY_OPTIONS.find(({ value }) => value === category) ?? NOTIFICATION_CATEGORY_OPTIONS[0];
+    toolbar.inert = !session;
+    results.setAttribute('aria-labelledby', `notifications-tab-${status}`);
+    for (const tab of tablist.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
+      const selected = tab.dataset.tab === status;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
     }
-    session = nextSession;
+    for (const label of toolbar.querySelectorAll('[data-notifications-category-label]')) {
+      label.textContent = option.label;
+    }
+    for (const button of toolbar.querySelectorAll<HTMLButtonElement>('[data-action]')) {
+      const attribute = button.hasAttribute('aria-pressed') ? 'aria-pressed' : 'aria-checked';
+      button.setAttribute(attribute, String(button.dataset.action === option.value));
+    }
+    const state = category ? NOTIFICATION_EMPTY_STATES.category : NOTIFICATION_EMPTY_STATES[status];
+    const title = status === 'unread' ? NOTIFICATION_EMPTY_STATES.unread.title : state.title;
+    emptyTitle.textContent = option.subject ? `${title} ${option.subject}` : title;
+    emptyDescription.textContent = state.description;
+    reset.hidden = !category;
+  }
+
+  function restart(): void {
     request?.abort();
     request = undefined;
     first = true;
@@ -183,16 +224,73 @@ export function initNotifications(root: HTMLElement): () => void {
     list.replaceChildren();
     list.hidden = true;
     empty.hidden = true;
+    syncControls();
     if (authStore.getState().status !== 'guest') {
       void loadPage();
     }
+  }
+
+  function applyFilters(next: NotificationFilters): void {
+    if (filters.status === next.status && filters.category === next.category) {
+      return;
+    }
+    if (filters.category !== next.category) {
+      unreadCount.hidden = true;
+    }
+    filters = next;
+    if (session) {
+      savedFilters.set(session, filters);
+    }
+    restart();
+  }
+
+  function selectCategory(value: string): void {
+    const option = NOTIFICATION_CATEGORY_OPTIONS.find((item) => item.value === value);
+    if (option) {
+      applyFilters({ ...filters, category: option.value === 'all' ? undefined : option.value });
+    }
+  }
+
+  const tabs = new Tabs(tablist, (status) => {
+    if (status === 'all' || status === 'unread') {
+      applyFilters({ ...filters, status });
+    }
+  });
+  const menu = new ActionMenu(categoryMenu, selectCategory);
+  sheetTrigger.addEventListener('click', () => sheet.showModal(), listenerOptions);
+  sheet.addEventListener('click', (event) => {
+    if (event.target instanceof HTMLButtonElement && event.target.dataset.action) {
+      selectCategory(event.target.dataset.action);
+      sheet.close();
+    }
+  }, listenerOptions);
+  sheet.addEventListener('close', () => sheetTrigger.focus(), listenerOptions);
+  reset.addEventListener('click', () => {
+    selectCategory('all');
+    const trigger = sheetTrigger.offsetWidth ? sheetTrigger : requireElement<HTMLButtonElement>(categoryMenu, 'button');
+    trigger.focus();
+  }, listenerOptions);
+  const unsubscribe = authStore.subscribe(() => {
+    const nextSession = getSessionContext();
+    if (nextSession === session) {
+      return;
+    }
+    session = nextSession;
+    filters = (session && savedFilters.get(session)) ?? { status: 'all' };
+    unreadCount.hidden = true;
+    sheet.close();
+    restart();
   });
 
+  syncControls();
   void loadPage();
   return () => {
     lifetime.abort();
     request?.abort();
     observer.disconnect();
     unsubscribe();
+    tabs.destroy();
+    menu.destroy();
+    sheet.close();
   };
 }
