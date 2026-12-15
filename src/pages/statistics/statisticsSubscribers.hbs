@@ -75,7 +75,7 @@
               {{#each ticks}}
                 <line class="subscribers-chart__grid" x2="100%" y1="{{position}}%" y2="{{position}}%" />
               {{/each}}
-              {{#each series}}
+              <g>{{#each series}}
                 <g{{#if id}} data-tier-series="{{id}}" color="{{color}}"{{/if}}>
                   <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
                     {{#each paths}}
@@ -87,8 +87,10 @@
                     <circle class="subscribers-chart__dot{{#if isolated}} subscribers-chart__dot_isolated{{/if}}" cx="{{x}}%" cy="{{y}}%" r="3.1" />
                   {{/each}}
                 </g>
-              {{/each}}
+              {{/each}}</g>
+              {{#if ../byTier}}<g class="subscribers-chart__cursor" hidden></g>{{/if}}
             </svg>
+            {{#if ../byTier}}<div class="subscribers-chart__tooltip" hidden></div>{{/if}}
             <div class="subscribers-chart__dates">
               {{#each samples}}<span>{{label}}</span>{{/each}}
             </div>
