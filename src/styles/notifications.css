@@ -1,0 +1,126 @@
+.notifications {
+  padding: 64px 48px 48px;
+}
+
+.notifications > .page__title {
+  max-width: 816px;
+  margin: 0 0 24px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 44px;
+}
+
+.notifications__list {
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  max-width: 816px;
+  margin: 0;
+  padding: 16px 24px 12px 12px;
+  list-style: none;
+  border-radius: 16px;
+  background: var(--color-white);
+}
+
+.notifications__row {
+  display: grid;
+  grid-template-columns: 8px 44px minmax(0, 1fr) 104px;
+  column-gap: 16px;
+  padding: 16px 16px 16px 8px;
+  border-radius: 8px;
+}
+
+.notifications__row_unread {
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.notifications__marker {
+  display: grid;
+  place-items: center;
+  height: 44px;
+}
+
+.notifications__unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary-pressed);
+}
+
+.notifications__identity {
+  position: relative;
+  height: 44px;
+}
+
+.notifications__avatar {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.notifications__event-icon {
+  position: absolute;
+  right: -6px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 6%, var(--color-white));
+}
+
+.notifications__event-icon img {
+  width: 14px;
+  height: 14px;
+}
+
+.notifications__content {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.notifications__event {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 19px;
+}
+
+.notifications__details, .notifications__time, .notifications__access {
+  margin: 0;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.notifications__access {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notifications__access::before {
+  content: '';
+  flex: 0 0 14px;
+  height: 14px;
+  background: var(--color-text);
+  mask: url('/assets/post/lock.svg') center / contain no-repeat;
+}
+
+.notifications__time {
+  padding-top: 2px;
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .notifications { padding: 16px 16px 24px; }
+  .notifications > .page__title { margin-bottom: 16px; font-size: 24px; }
+  .notifications__list { padding: 12px 12px 8px; }
+  .notifications__row { grid-template-columns: 8px 44px minmax(0, 1fr); gap: 4px 10px; padding: 12px 8px; }
+  .notifications__marker, .notifications__identity { grid-row: span 2; }
+  .notifications__time { grid-column: 3; padding-top: 0; text-align: left; }
+}

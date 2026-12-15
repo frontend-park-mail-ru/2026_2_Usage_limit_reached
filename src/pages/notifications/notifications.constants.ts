@@ -6,3 +6,16 @@ export const NOTIFICATION_TITLES = {
 } as const;
 
 export const NOTIFICATION_PEOPLE_PLURAL = new Intl.PluralRules('ru');
+
+export const NOTIFICATION_ICONS = {
+  post_published: '/assets/sidebar/feed.svg',
+  comment_created: '/assets/notifications/comment.svg',
+  comment_replied: '/assets/post/reply.svg',
+  post_liked: '/assets/post/like.svg',
+  comment_liked: '/assets/post/like.svg',
+  subscriber_joined: '/assets/notifications/subscriber.svg',
+  donation_received: '/assets/notifications/donation.svg',
+} as const;
+
+export const NOTIFICATION_DATE = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
+export const NOTIFICATION_DATE_WITH_YEAR = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium' });
