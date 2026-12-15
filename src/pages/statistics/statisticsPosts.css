@@ -133,6 +133,9 @@
 [data-posts-skeleton-cards] .statistics-skeleton { width: min(50%, 100px); }
 [data-posts-skeleton-cards] .statistics-skeleton:nth-child(n+4) { width: min(35%, 84px); }
 [data-posts-skeleton-cards] .statistics-skeleton.statistics-skeleton_post-title { width: 100%; }
+[data-posts-skeleton-rows][data-loading-more] > :nth-child(n+4),
+[data-posts-skeleton-cards][data-loading-more] > :nth-child(n+2) { display: none; }
+[data-posts-skeleton-cards][data-loading-more] { margin-top: 0; }
 
 .statistics-posts__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .statistics-posts .statistics-posts__sort-trigger {
