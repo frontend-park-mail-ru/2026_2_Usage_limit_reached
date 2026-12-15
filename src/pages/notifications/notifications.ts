@@ -64,7 +64,10 @@ function buildRow(item: NotificationItem) {
 }
 
 export const renderNotifications = (items: readonly NotificationItem[] = []): string =>
-  notificationsTemplate({ rows: items.map(buildRow) });
+  notificationsTemplate({
+    rows: items.map(buildRow),
+    skeletonRows: [1, 2, 3, 4, 5, 6],
+  });
 
 export function initNotifications(): void {
   if (authStore.getState().status === 'unknown') {
