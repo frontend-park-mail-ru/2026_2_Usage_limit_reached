@@ -4,8 +4,10 @@ import type { StatisticsIncome, StatisticsIncomeAmounts, StatisticsPeriodQuery }
 import { getSessionVersion, isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
+import { requireElement } from '@/utils/helpers/dom.ts';
 import { bindStatisticsChartLabels } from './statisticsChartLabels.ts';
-import { buildIncomeChart } from './statisticsIncomeChart.ts';
+import { bindChartTooltip } from './statisticsChartTooltip.ts';
+import { buildIncomeChart, selectIncomeChartIndex } from './statisticsIncomeChart.ts';
 import incomeTemplate from './statisticsIncome.hbs';
 
 const BREAKDOWN = [{ kind: 'subscriptions', label: 'Подписки' }, { kind: 'donations', label: 'Пожертвования' }];
@@ -15,11 +17,11 @@ const hasKnownAmount = ({ subscriptions_minor, donations_minor }: StatisticsInco
   subscriptions_minor !== null || donations_minor !== null;
 
 /** Подставляет итоги из ответа и отдельно проверяет, есть ли данные за период. */
-function renderIncome(income: StatisticsIncome): string {
+function buildIncomeView(income: StatisticsIncome) {
   const { totals, points, donation_sources, currency } = income;
   const hasChart = points.some(hasKnownAmount);
   if (!hasKnownAmount(totals) && !hasChart) {
-    return incomeTemplate({ empty: true });
+    return { empty: true };
   }
   const { subscriptions_minor, donations_minor } = totals;
   // Разряды можно переносить, а пробел перед знаком валюты остаётся неразрывным.
@@ -32,7 +34,7 @@ function renderIncome(income: StatisticsIncome): string {
   if (donation_sources && donation_sources.unknown_minor > 0) {
     sources.push({ label: 'Источник неизвестен', amount: money(donation_sources.unknown_minor) });
   }
-  return incomeTemplate({
+  return {
     total: money(total),
     breakdown: [
       { ...BREAKDOWN[0], amount: money(subscriptions_minor) },
@@ -40,6 +42,21 @@ function renderIncome(income: StatisticsIncome): string {
     ],
     sources,
     chart: hasChart ? buildIncomeChart(income) : undefined,
+  };
+}
+
+function bindIncomeTooltip(chart: HTMLElement, data: ReturnType<typeof buildIncomeChart>) {
+  const plot = requireElement<SVGSVGElement>(chart, '.income-chart__plot');
+  const selection = requireElement<SVGRectElement>(plot, '.income-chart__selection');
+  const points = data.bars.map(({ tooltip }) => tooltip);
+  return bindChartTooltip(chart, {
+    plot, points, selectIndex: (fraction) => selectIncomeChartIndex(fraction, points.length),
+    highlight(index) {
+      selection.toggleAttribute('hidden', index === null);
+      if (index !== null) {
+        selection.setAttribute('x', `${data.bars[index].left}%`);
+      }
+    },
   });
 }
 
@@ -51,6 +68,7 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
   let period: StatisticsPeriodQuery | undefined;
   let request: AbortController | undefined;
   let stopChartLabels: (() => void) | undefined;
+  let tooltip: ReturnType<typeof bindIncomeTooltip> | undefined;
 
   async function load(value: StatisticsPeriodQuery): Promise<void> {
     if (!isCurrent()) {
@@ -70,7 +88,11 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
       if (!canRender()) {
         return;
       }
-      root.innerHTML = income ? renderIncome(income) : incomeTemplate({ error: true });
+      const view = income && buildIncomeView(income);
+      root.innerHTML = incomeTemplate(view ?? { error: true });
+      if (view?.chart) {
+        tooltip = bindIncomeTooltip(requireElement(root, '.income-chart__body'), view.chart);
+      }
       const dates = root.querySelector<HTMLElement>('.income-chart__dates');
       if (dates) {
         stopChartLabels = bindStatisticsChartLabels(dates, 7);
@@ -100,12 +122,17 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
 
   return {
     update(value: StatisticsPeriodQuery, visible: boolean): void {
+      if (!visible) {
+        tooltip?.close();
+      }
       if (!period || value.period !== period.period || value.from !== period.from || value.to !== period.to) {
         request?.abort();
         request = undefined;
         period = value;
         stopChartLabels?.();
         stopChartLabels = undefined;
+        tooltip?.destroy();
+        tooltip = undefined;
         root.removeAttribute('aria-busy');
         root.replaceChildren();
       }
@@ -117,6 +144,7 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
       lifecycle.abort();
       request?.abort();
       stopChartLabels?.();
+      tooltip?.destroy();
     },
   };
 }
