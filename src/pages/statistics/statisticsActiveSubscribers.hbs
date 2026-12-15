@@ -1,0 +1,25 @@
+<section class="active-subscribers" aria-labelledby="active-subscribers-title">
+  <header>
+    <h2 id="active-subscribers-title">Список подписчиков</h2>
+    <p>Активные сегодня</p>
+  </header>
+  <table aria-labelledby="active-subscribers-title" role="table" hidden>
+    <colgroup><col><col><col data-active-column></colgroup>
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col">Подписчик</th>
+        <th scope="col">Уровень</th>
+        <th scope="col" aria-sort="descending">Подписка с</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup"></tbody>
+  </table>
+  <div data-active-next aria-hidden="true" hidden></div>
+  <p data-active-empty role="status" hidden>Активных подписчиков пока нет</p>
+  <p data-active-loading role="status" hidden></p>
+  <div data-active-error class="statistics-income__error" hidden>
+    <span class="statistics-income__error-icon" aria-hidden="true">!</span>
+    <p role="alert"></p>
+    <button class="button statistics-income__retry" type="button" data-active-retry>Повторить</button>
+  </div>
+</section>
