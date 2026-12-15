@@ -25,12 +25,12 @@ export const NOTIFICATIONS_LOADING_MORE = 'Загрузка…';
 export const NOTIFICATIONS_LOAD_MORE_ERROR = 'Не удалось загрузить ещё уведомления';
 
 export const NOTIFICATION_CATEGORY_OPTIONS = [
-  { value: 'all', label: 'Все типы' },
-  { value: 'posts', label: 'Посты' },
-  { value: 'comments', label: 'Комментарии' },
-  { value: 'likes', label: 'Лайки' },
-  { value: 'subscriptions', label: 'Подписки' },
-  { value: 'donations', label: 'Пожертвования' },
+  { value: 'all', label: 'Все типы', subject: '' },
+  { value: 'comments', label: 'Комментарии', subject: 'о комментариях' },
+  { value: 'posts', label: 'Посты', subject: 'о постах' },
+  { value: 'likes', label: 'Лайки', subject: 'о лайках' },
+  { value: 'subscriptions', label: 'Подписки', subject: 'о подписках' },
+  { value: 'donations', label: 'Пожертвования', subject: 'о пожертвованиях' },
 ] as const;
 
 export const NOTIFICATION_EMPTY_STATES = {
@@ -38,6 +38,6 @@ export const NOTIFICATION_EMPTY_STATES = {
     title: 'Уведомлений пока нет',
     description: 'Здесь появятся ответы на комментарии, новые посты и другие события',
   },
-  unread: { title: 'Нет непрочитанных уведомлений', description: '' },
-  category: { title: 'По этому фильтру ничего не найдено', description: '' },
+  unread: { title: 'Нет непрочитанных уведомлений', description: 'Откройте «Все», чтобы посмотреть прочитанные' },
+  category: { title: 'Нет уведомлений', description: 'Сбросьте фильтр, чтобы проверить другие типы' },
 } as const;

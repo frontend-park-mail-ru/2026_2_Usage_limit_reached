@@ -7,7 +7,7 @@
         Непрочитанные <span class="notifications__unread-count" data-notifications-unread-count hidden></span>
       </button>
     </div>
-    <div class="action-menu" data-notifications-category>
+    <div class="action-menu notifications__category" data-notifications-category>
       <button class="action-menu__button notifications__category-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="notifications-category-menu">
         <span data-notifications-category-label>Все типы</span>
         <img src="/assets/profile/chevron.svg" alt="" width="12" height="7">
@@ -18,6 +18,21 @@
         {{/each}}
       </div>
     </div>
+    <button class="action-menu__button notifications__category-button notifications__sheet-trigger" type="button" aria-haspopup="dialog" aria-controls="notifications-type-sheet" data-notifications-sheet-trigger>
+      <span data-notifications-category-label>Все типы</span>
+      <img src="/assets/profile/chevron.svg" alt="" width="12" height="7">
+    </button>
+    <dialog class="modal notifications__type-sheet" id="notifications-type-sheet" aria-labelledby="notifications-type-title">
+      <div class="modal__window">
+        <h2 class="modal__title" id="notifications-type-title">Типы уведомлений</h2>
+        {{#each categoryOptions}}
+          <button class="action-menu__item notifications__category-option" type="button" aria-pressed="{{#if @first}}true{{else}}false{{/if}}" data-action="{{value}}">{{label}}</button>
+        {{/each}}
+        <form method="dialog">
+          <button class="button button_view_secondary notifications__sheet-close" type="submit">Закрыть</button>
+        </form>
+      </div>
+    </dialog>
   </div>
   <div class="notifications__list" id="notifications-results" role="tabpanel" aria-labelledby="notifications-tab-all" tabindex="0">
     <div role="status" aria-label="Загрузка уведомлений" data-notifications-loading {{#if rows}}hidden{{/if}}>
