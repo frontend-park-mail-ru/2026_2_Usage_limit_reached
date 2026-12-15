@@ -7,7 +7,7 @@ import {
   NOTIFICATION_DATE, NOTIFICATION_DATE_WITH_YEAR, NOTIFICATION_ICONS,
   NOTIFICATION_PEOPLE_PLURAL, NOTIFICATION_TITLES,
 } from './notifications.constants.ts';
-import type { NotificationItem } from './notifications.types.ts';
+import type { NotificationItem } from '@/modules/api/notifications.types.ts';
 
 function formatNotificationDate(value: string): string {
   const date = new Date(value);
