@@ -30,6 +30,15 @@ export type NotificationItem = NotificationBase & (
   | { type: 'donation_received'; data: { amount_minor: number; currency: string; is_anonymous: boolean } }
 );
 
+export type NotificationStatus = 'all' | 'unread';
+
+export type NotificationCategory = 'posts' | 'comments' | 'likes' | 'subscriptions' | 'donations';
+
+export interface NotificationFilters {
+  status: NotificationStatus;
+  category?: NotificationCategory;
+}
+
 export interface NotificationsPage {
   items: NotificationItem[];
   next_cursor: string | null;
