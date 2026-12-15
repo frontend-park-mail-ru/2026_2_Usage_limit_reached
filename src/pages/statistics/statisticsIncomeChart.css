@@ -38,6 +38,10 @@
 .income-chart__selection { fill: color-mix(in srgb, var(--color-text) 8%, transparent); pointer-events: none; }
 .income-chart__selection[hidden] { display: none; }
 
+.income-chart .statistics-chart-tooltip__list li {
+  grid-template-columns: 8px minmax(0, 1fr) fit-content(115px);
+}
+
 .statistics-income__total-placeholder { width: min(134px, 100%); height: 32px; margin-top: 4px; }
 .statistics-income__amount-placeholder { width: 58px; max-width: 100%; }
 .income-chart__placeholder { height: calc(var(--income-plot-height) + 32px); margin-top: 12px; }
