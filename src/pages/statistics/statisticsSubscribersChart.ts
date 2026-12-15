@@ -8,7 +8,7 @@ const calendarDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const shortDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const monthDate = new Intl.DateTimeFormat('ru', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-type ChartTier = Pick<StatisticsTierActivity, 'id' | 'name'> & { color: string; archived: boolean };
+type ChartTier = Pick<StatisticsTierActivity, 'id' | 'name'> & { color: string };
 type Series = { name: string; values: (number | null)[] } & Partial<ChartTier>;
 
 function buildSeries(values: (number | null)[], xAt: (index: number) => number, yAt: (value: number) => number) {
@@ -47,7 +47,7 @@ function formatSelectedDate(from: Date, to: Date, monthly: boolean, acrossYears:
 /** Готовит шкалу и отдельные участки линии между неизвестными точками. */
 export function buildSubscribersChart({ points, group_by, period }: StatisticsSubscribers, tiers?: ChartTier[]) {
   const series: Series[] = tiers
-    ? tiers.map((tier) => ({ ...tier, values: points.map((point) => point.by_tier?.[tier.id] ?? null) }))
+    ? tiers.map(({ id, name, color }) => ({ id, name, color, values: points.map((point) => point.by_tier?.[id] ?? null) }))
     : [{ name: 'Активные подписчики', values: points.map((point) => point.active_count) }];
   let minimum = Infinity;
   let maximum = 0;
@@ -94,8 +94,8 @@ export function buildSubscribersChart({ points, group_by, period }: StatisticsSu
         x: xAt(index),
         date: formatSelectedDate(date, end, group_by === 'month', acrossYears),
         dense: tiers.length > 4,
-        rows: points[index].by_tier === null ? [] : series.map(({ name, color, archived, values }, tierIndex) => ({
-          name, color, archived, count: counts[tierIndex], y: values[index] === null ? null : yAt(values[index]),
+        rows: points[index].by_tier === null ? [] : series.map(({ name, color, values }, tierIndex) => ({
+          name, color, count: counts[tierIndex], y: values[index] === null ? null : yAt(values[index]),
         })),
       },
     };

@@ -52,7 +52,7 @@ export function bindSubscribersTooltip(chart: HTMLElement, samples: SubscribersC
     }
     tooltip.innerHTML = tooltipTemplate(details);
     if (announce) {
-      const values = details.rows.map(({ name, archived, count }) => `${name}${archived ? ', в архиве' : ''}: ${count}`);
+      const values = details.rows.map(({ name, count }) => `${name}: ${count}`);
       status.textContent = `${details.date}. ${values.join('. ') || 'Нет данных за этот период'}`;
     }
     cursor.removeAttribute('hidden');
@@ -148,10 +148,7 @@ export function bindSubscribersTooltip(chart: HTMLElement, samples: SubscribersC
     const last = samples.length - 1;
     const current = selected < 0 ? last : selected;
     const index = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: last }[event.key];
-    if (event.key === 'Escape' && selected !== -1) {
-      event.stopPropagation();
-      close();
-    } else if (index !== undefined) {
+    if (index !== undefined) {
       event.preventDefault();
       if (!keyboard) {
         close();
@@ -162,6 +159,12 @@ export function bindSubscribersTooltip(chart: HTMLElement, samples: SubscribersC
       && tooltip.scrollHeight > tooltip.clientHeight) {
       event.preventDefault();
       tooltip.scrollTop += tooltip.clientHeight * (event.key === 'PageDown' ? 1 : -1);
+    }
+  }, { signal });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented && selected !== -1) {
+      keyboard = false;
+      close();
     }
   }, { signal });
   window.addEventListener('resize', close, { signal });
