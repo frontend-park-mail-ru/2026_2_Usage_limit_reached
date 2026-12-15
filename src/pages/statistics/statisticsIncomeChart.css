@@ -1,4 +1,6 @@
 .income-chart {
+  --income-subscriptions-color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  --income-donations-color: var(--color-primary);
   --income-plot-height: 241px;
   --income-axis-width: 64px;
   margin-top: 24px;
@@ -59,10 +61,10 @@
 .income-chart__segment {
   x: max(20%, calc(50% - 16px));
   width: min(60%, 32px);
-  fill: var(--color-primary);
+  fill: var(--income-donations-color);
 }
 
-.income-chart__segment_subscriptions { fill: color-mix(in srgb, var(--color-text) 80%, transparent); }
+.income-chart__segment_subscriptions { fill: var(--income-subscriptions-color); }
 .income-chart__segment_top { clip-path: inset(0 round 3px 3px 0 0) fill-box; }
 
 .income-chart__dates {

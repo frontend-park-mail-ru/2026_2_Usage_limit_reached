@@ -11,6 +11,7 @@ export interface ChartTooltipPoint {
   date: string;
   dense?: boolean;
   rows: readonly { name: string; color?: string; count: string }[];
+  total?: string;
 }
 
 interface ChartTooltipOptions {
@@ -52,6 +53,9 @@ export function bindChartTooltip(chart: HTMLElement, { plot, points, selectIndex
     tooltip.innerHTML = tooltipTemplate(details);
     if (announce) {
       const values = details.rows.map(({ name, count }) => `${name}: ${count}`);
+      if (details.total !== undefined) {
+        values.push(`Итого: ${details.total}`);
+      }
       status.textContent = `${details.date}. ${values.join('. ') || 'Нет данных за этот период'}`;
     }
     tooltip.hidden = false;

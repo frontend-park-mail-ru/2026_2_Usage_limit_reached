@@ -39,6 +39,17 @@
 
 .statistics-chart-tooltip__list li > :last-child { text-align: end; }
 
+.statistics-chart-tooltip__total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(70%);
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  font-weight: 500;
+}
+.statistics-chart-tooltip__total > :last-child { text-align: end; }
+
 @media (hover: none) {
   .statistics-chart-tooltip[data-scrollable] { pointer-events: auto; }
 }
