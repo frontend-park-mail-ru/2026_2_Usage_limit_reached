@@ -10,6 +10,7 @@ import {
   NOTIFICATION_DATE, NOTIFICATION_DATE_WITH_YEAR, NOTIFICATION_ICONS,
   NOTIFICATION_PEOPLE_PLURAL, NOTIFICATION_TITLES,
   NOTIFICATIONS_LOAD_MARGIN, NOTIFICATIONS_LOADING_MORE, NOTIFICATIONS_LOAD_MORE_ERROR,
+  NOTIFICATION_CATEGORY_OPTIONS, NOTIFICATION_EMPTY_STATES,
 } from './notifications.constants.ts';
 import type { NotificationItem } from '@/modules/api/notifications.types.ts';
 
@@ -73,6 +74,8 @@ export const renderNotifications = (items: readonly NotificationItem[] = []): st
   notificationsTemplate({
     rows: items.map(buildRow),
     skeletonRows: [1, 2, 3, 4, 5, 6],
+    categoryOptions: NOTIFICATION_CATEGORY_OPTIONS,
+    emptyState: NOTIFICATION_EMPTY_STATES.all,
   });
 
 export function initNotifications(root: HTMLElement): () => void {

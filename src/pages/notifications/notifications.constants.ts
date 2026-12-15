@@ -23,3 +23,21 @@ export const NOTIFICATION_DATE_WITH_YEAR = new Intl.DateTimeFormat('ru-RU', { da
 export const NOTIFICATIONS_LOAD_MARGIN = '200px';
 export const NOTIFICATIONS_LOADING_MORE = 'Загрузка…';
 export const NOTIFICATIONS_LOAD_MORE_ERROR = 'Не удалось загрузить ещё уведомления';
+
+export const NOTIFICATION_CATEGORY_OPTIONS = [
+  { value: 'all', label: 'Все типы' },
+  { value: 'posts', label: 'Посты' },
+  { value: 'comments', label: 'Комментарии' },
+  { value: 'likes', label: 'Лайки' },
+  { value: 'subscriptions', label: 'Подписки' },
+  { value: 'donations', label: 'Пожертвования' },
+] as const;
+
+export const NOTIFICATION_EMPTY_STATES = {
+  all: {
+    title: 'Уведомлений пока нет',
+    description: 'Здесь появятся ответы на комментарии, новые посты и другие события',
+  },
+  unread: { title: 'Нет непрочитанных уведомлений', description: '' },
+  category: { title: 'По этому фильтру ничего не найдено', description: '' },
+} as const;

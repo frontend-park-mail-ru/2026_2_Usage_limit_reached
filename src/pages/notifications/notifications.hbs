@@ -1,6 +1,25 @@
 <section class="page notifications" aria-labelledby="notifications-title">
   <h1 class="page__title" id="notifications-title">Уведомления</h1>
-  <div class="notifications__list">
+  <div class="notifications__toolbar" data-notifications-toolbar inert>
+    <div class="tabs notifications__tabs" role="tablist" aria-label="Статус уведомлений">
+      <button class="tabs__tab" id="notifications-tab-all" type="button" role="tab" data-tab="all" aria-controls="notifications-results" aria-selected="true" tabindex="0">Все</button>
+      <button class="tabs__tab" id="notifications-tab-unread" type="button" role="tab" data-tab="unread" aria-controls="notifications-results" aria-selected="false" tabindex="-1">
+        Непрочитанные <span class="notifications__unread-count" data-notifications-unread-count hidden></span>
+      </button>
+    </div>
+    <div class="action-menu" data-notifications-category>
+      <button class="action-menu__button notifications__category-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="notifications-category-menu">
+        <span data-notifications-category-label>Все типы</span>
+        <img src="/assets/profile/chevron.svg" alt="" width="12" height="7">
+      </button>
+      <div class="action-menu__list" id="notifications-category-menu" role="menu" aria-label="Тип уведомлений" hidden>
+        {{#each categoryOptions}}
+          <button class="action-menu__item notifications__category-option" type="button" role="menuitemradio" aria-checked="{{#if @first}}true{{else}}false{{/if}}" tabindex="-1" data-action="{{value}}">{{label}}</button>
+        {{/each}}
+      </div>
+    </div>
+  </div>
+  <div class="notifications__list" id="notifications-results" role="tabpanel" aria-labelledby="notifications-tab-all" tabindex="0">
     <div role="status" aria-label="Загрузка уведомлений" data-notifications-loading {{#if rows}}hidden{{/if}}>
       <ul class="notifications__rows notifications__skeleton" aria-hidden="true">
         {{#each skeletonRows}}
@@ -17,8 +36,9 @@
     </ul>
     <div class="notifications__empty" data-notifications-empty hidden>
       <span class="notifications__empty-icon" aria-hidden="true"></span>
-      <h2>Уведомлений пока нет</h2>
-      <p>Здесь появятся ответы на комментарии, новые посты и другие события</p>
+      <h2 data-notifications-empty-title>{{emptyState.title}}</h2>
+      <p data-notifications-empty-description>{{emptyState.description}}</p>
+      <button class="button button_view_secondary notifications__retry notifications__reset" type="button" data-notifications-reset hidden>Сбросить фильтр</button>
     </div>
     <div class="notifications__error" data-notifications-error hidden>
       <span class="notifications__error-icon" aria-hidden="true">!</span>
