@@ -37,9 +37,31 @@
         {{/each}}
       </tr></thead>
       <tbody></tbody>
+      <tbody data-posts-skeleton-rows aria-hidden="true" hidden>
+        {{#each skeletonRows}}
+          <tr>
+            <td><div class="statistics-posts__post">
+              <span class="statistics-skeleton statistics-skeleton_post-cover"></span>
+              <span class="statistics-skeleton statistics-skeleton_post-title"></span>
+            </div></td>
+            {{#each ../columns}}<td><span class="statistics-skeleton"></span></td>{{/each}}
+          </tr>
+        {{/each}}
+      </tbody>
     </table>
   </div>
   <ul class="statistics-posts__cards" role="list" hidden></ul>
+  <ul class="statistics-posts__cards" data-posts-skeleton-cards aria-hidden="true" hidden>
+    {{#each skeletonCards}}
+      <li class="statistics-posts__card">
+        <span class="statistics-skeleton statistics-skeleton_post-cover"></span>
+        <div>
+          <span class="statistics-skeleton statistics-skeleton_post-title"></span>
+          {{#each ../columns}}<span class="statistics-skeleton"></span>{{/each}}
+        </div>
+      </li>
+    {{/each}}
+  </ul>
   <div data-posts-next aria-hidden="true" hidden></div>
   <p data-posts-loading role="status" hidden></p>
   <div data-posts-error hidden>

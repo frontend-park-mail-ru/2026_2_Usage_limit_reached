@@ -127,6 +127,14 @@
 .statistics-posts__cards { display: none; margin: 12px 0 0; padding: 0; list-style: none; }
 .statistics-posts [data-posts-next] { height: 1px; }
 
+[data-posts-skeleton-rows] td .statistics-skeleton { width: min(80%, 106px); }
+[data-posts-skeleton-rows] td .statistics-skeleton_post-title { flex: 1; width: auto; }
+.statistics-skeleton.statistics-skeleton_post-cover { flex: 0 0 72px; height: 40px; }
+.statistics-posts [data-posts-skeleton-cards] .statistics-posts__card > div { flex: 1; gap: 5px; }
+[data-posts-skeleton-cards] .statistics-skeleton { width: min(50%, 100px); }
+[data-posts-skeleton-cards] .statistics-skeleton:nth-child(n+4) { width: min(35%, 84px); }
+[data-posts-skeleton-cards] .statistics-skeleton.statistics-skeleton_post-title { width: 100%; }
+
 .statistics-posts__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .statistics-posts .statistics-posts__sort-trigger {
   display: none;
