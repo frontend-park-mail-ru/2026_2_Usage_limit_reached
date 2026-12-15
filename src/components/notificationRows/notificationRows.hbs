@@ -8,11 +8,16 @@
       <span class="notifications__event-icon"><img src="{{iconUrl}}" alt=""></span>
     </div>
     <div class="notifications__content">
-      <strong class="notifications__event">{{title}}</strong>
-      <p class="notifications__details">{{actorLabel}}{{#if context}} · {{context}}{{/if}}</p>
+      <strong class="notifications__event">
+        {{#if href}}<a class="notifications__link" href="{{href}}" aria-describedby="notification-details-{{id}}" data-link data-notification-action>{{title}}</a>{{else}}{{title}}{{/if}}
+      </strong>
+      <p class="notifications__details" id="notification-details-{{id}}">{{actorLabel}}{{#if context}} · {{context}}{{/if}}</p>
       {{#if accessLabel}}
         <p class="notifications__access">{{accessLabel}}</p>
       {{/if}}
+      {{#unless href}}
+        {{#if unread}}<button class="button button_view_secondary notifications__retry" type="button" data-notification-action disabled>Отметить прочитанным</button>{{/if}}
+      {{/unless}}
     </div>
     <time class="notifications__time" datetime="{{createdAt}}">{{dateLabel}}</time>
   </li>

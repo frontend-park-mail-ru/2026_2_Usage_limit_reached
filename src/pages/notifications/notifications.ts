@@ -1,3 +1,5 @@
+import { postRoute, publicProfileRoute, ROUTES } from '@/app/paths.ts';
+import type { NavigationPath } from '@/app/paths.ts';
 import { checkSession, getSessionContext, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
@@ -38,6 +40,22 @@ function formatNotificationDate(value: string): string {
   return formatter.format(date);
 }
 
+function getNotificationHref(item: NotificationItem): NavigationPath | undefined {
+  if ('post_id' in item.data) {
+    const path = postRoute(item.data.post_id);
+    if ('comment_id' in item.data) {
+      const query = new URLSearchParams({ comment_id: item.data.comment_id });
+      return `${path}?${query.toString()}`;
+    }
+    return path;
+  }
+  if (item.type === 'subscriber_joined') {
+    const username = item.actor?.username;
+    return username && username !== '.' && username !== '..' ? publicProfileRoute(username) : undefined;
+  }
+  return ROUTES.donations;
+}
+
 function buildRow(item: NotificationItem) {
   let title: string;
   let additionalActors = '';
@@ -63,6 +81,7 @@ function buildRow(item: NotificationItem) {
   const actorName = isAnonymous ? 'Аноним' : actor?.nickname || actor?.username || 'Пользователь недоступен';
   return {
     id: item.id,
+    href: getNotificationHref(item),
     title,
     actorLabel: actorName + additionalActors,
     avatarUrl: actor?.avatar_url || AVATAR_PLACEHOLDER,
