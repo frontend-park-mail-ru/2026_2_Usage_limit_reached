@@ -107,6 +107,11 @@
   white-space: nowrap;
 }
 
+.subscribers-chart_tiers:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 4px;
+}
+
 .subscribers-chart__plot {
   display: block;
   width: 100%;
@@ -163,6 +168,10 @@
 }
 
 .subscribers-chart__tooltip-list li > :last-child { text-align: end; }
+
+@media (hover: none) {
+  .subscribers-chart__tooltip[data-scrollable] { pointer-events: auto; }
+}
 
 .subscribers-chart__grid {
   stroke: color-mix(in srgb, var(--color-text) 12%, transparent);
