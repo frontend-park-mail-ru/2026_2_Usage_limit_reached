@@ -98,7 +98,6 @@ function buildAccessNote(restriction: Post['access_restriction']) {
 }
 
 /**
- * Возвращает назад по истории, если на страницу пришли из профиля или ленты.
  * @param root
  */
 function bindBackLink(root: HTMLElement): void {
@@ -108,7 +107,7 @@ function bindBackLink(root: HTMLElement): void {
   const pattern = matchRoute(returnTo.split('?')[0])?.pattern;
   const fromProfile = pattern === ROUTES.profile || pattern === ROUTES.publicProfile;
   link.href = returnTo;
-  link.textContent = fromProfile ? '← Профиль' : '← Лента';
+  link.textContent = pattern === ROUTES.notifications ? '← Уведомления' : fromProfile ? '← Профиль' : '← Лента';
   if (source) {
     const desktopLabel = document.createElement('span');
     desktopLabel.className = 'post-page__back-desktop';

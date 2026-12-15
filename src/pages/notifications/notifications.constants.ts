@@ -23,6 +23,7 @@ export const NOTIFICATION_DATE_WITH_YEAR = new Intl.DateTimeFormat('ru-RU', { da
 export const NOTIFICATIONS_LOAD_MARGIN = '200px';
 export const NOTIFICATIONS_LOADING_MORE = 'Загрузка…';
 export const NOTIFICATIONS_LOAD_MORE_ERROR = 'Не удалось загрузить ещё уведомления';
+export const NOTIFICATIONS_MARK_READ_ERROR = 'Не удалось отметить уведомление прочитанным';
 
 export const NOTIFICATION_CATEGORY_OPTIONS = [
   { value: 'all', label: 'Все типы', subject: '' },

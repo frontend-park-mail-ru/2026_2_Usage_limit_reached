@@ -1,5 +1,5 @@
 import { request } from './request.ts';
-import type { NotificationFilters, NotificationsPage } from './notifications.types.ts';
+import type { NotificationCategory, NotificationFilters, NotificationReadResult, NotificationsPage } from './notifications.types.ts';
 
 /** @throws {ApiError} */
 export function getNotifications(
@@ -19,4 +19,10 @@ export function getNotifications(
   }
   const query = params.size > 0 ? `?${params.toString()}` : '';
   return request<NotificationsPage>(`/notifications${query}`, { signal });
+}
+
+/** @throws {ApiError} */
+export function markNotificationRead(id: string, category?: NotificationCategory): Promise<NotificationReadResult> {
+  const query = category === undefined ? '' : `?${new URLSearchParams({ category }).toString()}`;
+  return request<NotificationReadResult>(`/notifications/${encodeURIComponent(id)}/read${query}`, { method: 'POST' });
 }
