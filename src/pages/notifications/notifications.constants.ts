@@ -19,3 +19,7 @@ export const NOTIFICATION_ICONS = {
 
 export const NOTIFICATION_DATE = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
 export const NOTIFICATION_DATE_WITH_YEAR = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium' });
+
+export const NOTIFICATIONS_LOAD_MARGIN = '200px';
+export const NOTIFICATIONS_LOADING_MORE = 'Загрузка…';
+export const NOTIFICATIONS_LOAD_MORE_ERROR = 'Не удалось загрузить ещё уведомления';
