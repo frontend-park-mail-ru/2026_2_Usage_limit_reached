@@ -7,7 +7,7 @@ import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { bindStatisticsChartLabels } from './statisticsChartLabels.ts';
 import subscribersTemplate from './statisticsSubscribers.hbs';
 import { buildSubscribersChart } from './statisticsSubscribersChart.ts';
-import { bindSubscribersTooltip } from './statisticsSubscribersTooltip.ts';
+import { bindSubscribersTooltip } from './statisticsSubscribersChartTooltip.ts';
 
 const countFormat = new Intl.NumberFormat('ru');
 const changeFormat = new Intl.NumberFormat('ru', { signDisplay: 'exceptZero' });

@@ -127,55 +127,10 @@
 .subscribers-chart__plot,
 .subscribers-chart__plot svg { overflow: visible; }
 
-.subscribers-chart__cursor,
-.subscribers-chart__tooltip { pointer-events: none; }
-
+.subscribers-chart__cursor { pointer-events: none; }
 .subscribers-chart__cursor[hidden] { display: none; }
 .subscribers-chart__cursor line { stroke: color-mix(in srgb, var(--color-text) 19%, transparent); }
 .subscribers-chart__cursor circle { stroke: var(--color-white); }
-
-.subscribers-chart__tooltip {
-  position: absolute;
-  z-index: 1;
-  box-sizing: border-box;
-  width: min(220px, 100%);
-  max-height: calc(100dvh - 16px);
-  overflow: auto;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
-  border-radius: 8px;
-  background: var(--color-white);
-  overflow-wrap: anywhere;
-}
-
-.subscribers-chart__tooltip .subscribers-chart__tooltip-date {
-  margin-bottom: 4px;
-  color: var(--color-text);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 19px;
-}
-
-.subscribers-chart__tooltip-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  line-height: 20px;
-}
-
-.subscribers-chart__tooltip-list li {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) fit-content(45%);
-  align-items: baseline;
-  gap: 8px;
-  break-inside: avoid;
-}
-
-.subscribers-chart__tooltip-list li > :last-child { text-align: end; }
-
-@media (hover: none) {
-  .subscribers-chart__tooltip[data-scrollable] { pointer-events: auto; }
-}
 
 .subscribers-chart__grid {
   stroke: color-mix(in srgb, var(--color-text) 12%, transparent);
@@ -243,8 +198,4 @@
   .subscribers-chart_tiers { --subscribers-plot-height: 202px; }
   .subscribers-chart__placeholder { height: 247px; }
 
-  .subscribers-chart__tooltip { width: min(264px, 100%); padding-inline: 8px; }
-  .subscribers-chart__tooltip-list { line-height: 18px; }
-  .subscribers-chart__tooltip-list_dense { columns: 2; column-gap: 8px; }
-  .subscribers-chart__tooltip-list li { gap: 4px; }
 }
