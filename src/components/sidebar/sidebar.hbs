@@ -12,13 +12,10 @@
         <span class="sidebar__icon sidebar__icon-search" aria-hidden="true"></span>
         <span class="sidebar__label" aria-hidden="true" hidden>Поиск</span>
       </a>
-      <div class="sidebar__unavailable" tabindex="0" role="group" aria-label="Уведомления" aria-describedby="sidebar-notification-hint">
-        <button class="sidebar__item sidebar__item-notification" type="button" disabled aria-label="Уведомления">
-          <span class="sidebar__icon sidebar__icon-notification" aria-hidden="true"></span>
-          <span class="sidebar__label" aria-hidden="true" hidden>Уведомления</span>
-        </button>
-        <span class="sidebar__hint" id="sidebar-notification-hint" role="tooltip" hidden>Будет доступно позже</span>
-      </div>
+      <a class="sidebar__item sidebar__item-link" href="{{notificationsHref}}" data-link aria-label="Уведомления">
+        <span class="sidebar__icon sidebar__icon-notification" aria-hidden="true"></span>
+        <span class="sidebar__label" aria-hidden="true" hidden>Уведомления</span>
+      </a>
       <div class="sidebar__unavailable" tabindex="0" role="group" aria-label="Подписки" aria-describedby="sidebar-subscribes-hint">
         <button class="sidebar__item sidebar__item-subscribes" type="button" disabled aria-label="Подписки">
           <span class="sidebar__icon sidebar__icon-subscribes" aria-hidden="true"></span>

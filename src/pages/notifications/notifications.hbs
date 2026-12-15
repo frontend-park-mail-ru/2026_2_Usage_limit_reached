@@ -1,0 +1,24 @@
+<section class="page notifications" aria-labelledby="notifications-title">
+  <h1 class="page__title" id="notifications-title">Уведомления</h1>
+  <ul class="notifications__list">
+    {{#each rows}}
+      <li class="notifications__row{{#if unread}} notifications__row_unread{{/if}}" data-notification-id="{{id}}">
+        <div class="notifications__marker">
+          {{#if unread}}<span class="notifications__unread-dot" role="img" aria-label="Не прочитано"></span>{{/if}}
+        </div>
+        <div class="notifications__identity">
+          <img class="notifications__avatar" src="{{avatarUrl}}" alt="">
+          <span class="notifications__event-icon"><img src="{{iconUrl}}" alt=""></span>
+        </div>
+        <div class="notifications__content">
+          <strong class="notifications__event">{{title}}</strong>
+          <p class="notifications__details">{{actorLabel}}{{#if context}} · {{context}}{{/if}}</p>
+          {{#if accessLabel}}
+            <p class="notifications__access">{{accessLabel}}</p>
+          {{/if}}
+        </div>
+        <time class="notifications__time" datetime="{{createdAt}}">{{dateLabel}}</time>
+      </li>
+    {{/each}}
+  </ul>
+</section>

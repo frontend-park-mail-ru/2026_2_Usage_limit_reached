@@ -18,7 +18,12 @@ function getAvatarUrl(): string | undefined {
 
 /** Возвращает HTML сайдбара. */
 export function renderSidebar(): string {
-  return sidebarTemplate({ avatarUrl: getAvatarUrl(), feedHref: ROUTES.feed, searchHref: ROUTES.search });
+  return sidebarTemplate({
+    avatarUrl: getAvatarUrl(),
+    feedHref: ROUTES.feed,
+    searchHref: ROUTES.search,
+    notificationsHref: ROUTES.notifications,
+  });
 }
 
 /** Закрывает меню профиля. */
