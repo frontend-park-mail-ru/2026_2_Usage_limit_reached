@@ -17,7 +17,7 @@
   color: color-mix(in srgb, var(--color-text) 80%, transparent);
 }
 
-.active-subscribers > :not(header, [data-active-next], [hidden]) { margin-top: 12px; }
+.active-subscribers > :not(header, [data-active-next], [data-active-loading], [hidden]) { margin-top: 12px; }
 .active-subscribers [data-active-next] { height: 1px; }
 .active-subscribers [data-active-error][hidden] { display: none; }
 .active-subscribers table { width: 100%; table-layout: fixed; border-spacing: 0; }
@@ -56,6 +56,11 @@
 .active-subscribers th[aria-sort='ascending'] button::after { transform: rotate(180deg); }
 .active-subscribers [data-active-search-empty] p + p { margin-top: 4px; color: color-mix(in srgb, var(--color-text) 80%, transparent); }
 .active-subscribers [data-active-clear] { width: 168px; max-width: 100%; margin: 12px 0 0; font-size: 14px; }
+.active-subscribers [data-active-skeleton][hidden] { display: none; }
+[data-active-skeleton] .statistics-skeleton { width: min(100%, 108px); }
+[data-active-skeleton] th .statistics-skeleton { width: min(100%, 74px); }
+[data-active-skeleton] th .statistics-skeleton + .statistics-skeleton { width: min(100%, 64px); margin-top: 4px; }
+[data-active-skeleton] td:last-child .statistics-skeleton { width: min(100%, 84px); }
 
 @container (width < 490px) {
   .active-subscribers header { grid-template-columns: minmax(0, 1fr); }
@@ -80,6 +85,7 @@
   .active-subscribers tbody :is(th, td) { padding: 0; border: 0; }
   .active-subscribers tbody th { grid-row: span 2; }
   .active-subscribers tbody td { text-align: end; }
+  [data-active-skeleton] td .statistics-skeleton { margin-inline-start: auto; }
   .active-subscribers tbody td:last-child { color: color-mix(in srgb, var(--color-text) 80%, transparent); }
   .active-subscribers__since { display: inline; }
 }

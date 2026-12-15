@@ -91,7 +91,9 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
     const canRender = () => isCurrent() && !signal.aborted;
     state = 'loading';
     root.setAttribute('aria-busy', 'true');
-    root.innerHTML = subscribersTemplate({ loading: true });
+    root.innerHTML = subscribersTemplate({
+      loading: true, byTier: mode === 'tiers', modes: MODES.map((tab) => ({ ...tab, selected: tab.value === mode })),
+    });
     try {
       const data = await runSessionRequest(context, () => getStatisticsSubscribers(value, signal).catch((error: unknown) => {
         signal.throwIfAborted();

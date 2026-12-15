@@ -1,9 +1,6 @@
 <section class="{{#if error}}statistics-income{{else if empty}}statistics-income{{else}}statistics-subscribers{{/if}}"
   aria-label="Активные подписчики за период">
-  {{#if loading}}
-    <h2 class="statistics-subscribers__title">Активные</h2>
-    <p role="status">Загружаем данные о подписчиках…</p>
-  {{else if error}}
+  {{#if error}}
     <div class="statistics-income__error">
       <span class="statistics-income__error-icon" aria-hidden="true">!</span>
       <p class="statistics-income__label" role="alert">Не удалось загрузить подписчиков</p>
@@ -15,8 +12,27 @@
   {{else}}
     <header class="statistics-subscribers__header">
       <h2 class="statistics-subscribers__title">Активные</h2>
-      {{> tabs id="subscribers-mode" label="Динамика подписчиков" items=modes className="statistics-subscribers__modes"}}
+      {{> tabs id="subscribers-mode" label="Динамика подписчиков" items=modes className="statistics-subscribers__modes" inert=loading}}
     </header>
+    {{#if loading}}
+      <p class="statistics__loading-status" role="status">Загружаем данные о подписчиках…</p>
+      {{#unless byTier}}
+        <dl class="statistics-subscribers__summary">
+          <div>
+            <dt>На конец периода</dt>
+            <dd class="statistics-subscribers__end">
+              <span class="statistics-skeleton statistics-skeleton_subscriber-total" aria-hidden="true"></span>
+              <span class="statistics-skeleton statistics-skeleton_subscriber-change" aria-hidden="true"></span>
+            </dd>
+          </div>
+          <div>
+            <dt>Новые подписки<span class="statistics-subscribers__period"> за период</span></dt>
+            <dd><span class="statistics-skeleton statistics-skeleton_subscriber-total" aria-hidden="true"></span></dd>
+          </div>
+        </dl>
+      {{/unless}}
+      <div class="statistics-skeleton statistics-skeleton_chart subscribers-chart__placeholder" aria-hidden="true"></div>
+    {{else}}
     {{#each modes}}
       <div class="statistics-subscribers__view" id="{{panelId}}" role="tabpanel" aria-labelledby="subscribers-mode-tab-{{value}}"
         data-subscriber-mode="{{value}}" tabindex="0"{{#unless selected}} hidden{{/unless}}>
@@ -116,5 +132,6 @@
         {{/with}}
       </div>
     {{/each}}
+    {{/if}}
   {{/if}}
 </section>

@@ -127,7 +127,6 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
     const hasRows = Boolean(page?.items.length);
     const showSkeleton = phase === 'initial';
     skeletonRows.hidden = skeletonCards.hidden = !showSkeleton;
-    loading.classList.toggle('statistics__loading-status', showSkeleton);
     rows.setAttribute('aria-busy', String(Boolean(phase)));
     cards.setAttribute('aria-busy', String(Boolean(phase)));
     loading.hidden = !phase;

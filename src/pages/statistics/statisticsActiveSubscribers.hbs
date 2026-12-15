@@ -20,6 +20,15 @@
       </tr>
     </thead>
     <tbody role="rowgroup"></tbody>
+    <tbody data-active-skeleton aria-hidden="true" hidden>
+      {{#each skeletonRows}}
+        <tr>
+          <th><span class="statistics-skeleton"></span><span class="statistics-skeleton"></span></th>
+          <td><span class="statistics-skeleton"></span></td>
+          <td><span class="statistics-skeleton"></span></td>
+        </tr>
+      {{/each}}
+    </tbody>
   </table>
   <div data-active-next aria-hidden="true" hidden></div>
   <p data-active-empty role="status" hidden>Активных подписчиков пока нет</p>
@@ -28,7 +37,7 @@
     <p>Проверьте запрос или очистите поиск</p>
     <button class="button statistics-income__retry" type="button" data-active-clear>Очистить поиск</button>
   </div>
-  <p data-active-loading role="status" hidden></p>
+  <p class="statistics__loading-status" data-active-loading role="status" hidden></p>
   <div data-active-error class="statistics-income__error" hidden>
     <span class="statistics-income__error-icon" aria-hidden="true">!</span>
     <p role="alert"></p>

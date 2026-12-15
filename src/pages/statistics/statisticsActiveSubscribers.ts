@@ -17,8 +17,9 @@ const SORT_LABELS = {
 
 /** Подключает список активных подписчиков независимо от периода графика. */
 export function bindActiveSubscribers(root: HTMLElement, context: SessionContext, onAccessDenied: () => void) {
-  root.innerHTML = template({ sortLabels: SORT_LABELS });
+  root.innerHTML = template({ sortLabels: SORT_LABELS, skeletonRows: Array(4).fill(null) });
   const rows = requireElement(root, 'tbody');
+  const skeletonRows = requireElement<HTMLElement>(root, '[data-active-skeleton]');
   const table = requireElement<HTMLTableElement>(root, 'table');
   const empty = requireElement<HTMLElement>(root, '[data-active-empty]');
   const searchEmpty = requireElement<HTMLElement>(root, '[data-active-search-empty]');
@@ -59,7 +60,9 @@ export function bindActiveSubscribers(root: HTMLElement, context: SessionContext
 
   const list = bindStatisticsActiveSubscribersList({ context, onAccessDenied, onChange: ({ page, loading: phase, error: failure }) => {
     const hasRows = Boolean(page?.items.length);
-    const showTable = hasRows || (phase === 'initial' && !table.hidden);
+    const showSkeleton = phase === 'initial';
+    const showTable = hasRows || showSkeleton;
+    skeletonRows.hidden = !showSkeleton;
     if (!showTable && (table.contains(document.activeElement) || document.activeElement === trigger)) {
       input.focus({ preventScroll: true });
     }
