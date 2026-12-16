@@ -26,12 +26,12 @@ export interface PublicProfile {
 
 export interface ProfileUpdate {
   nickname: string;
-  author?: { bio: string; category: string | null };
+  author?: { bio: string; category?: string | null };
 }
 
 export interface AuthorCreationInput {
   bio: string;
-  category?: string;
+  category: string;
 }
 
 export type CreatedAuthor = Pick<ProfileUser, 'id' | 'username' | 'nickname'> & Pick<ProfileAuthor, 'bio' | 'category'>;
