@@ -25,7 +25,7 @@ import { ApiError } from '@/modules/api/request.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
 import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { bindPostAttachments } from './postAttachments.ts';
-import { bindPostComments } from '@/components/postComments/postComments.ts';
+import { bindPostComments, showCommentContextError } from '@/components/postComments/postComments.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
 import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
@@ -251,6 +251,8 @@ function bindLike(root: HTMLElement, post: Post, beforeAction: () => boolean): v
  */
 export function initPost(root: HTMLElement, navigate: Navigate, params: RouteParams, setRefreshNotice: SetRefreshNotice): () => void {
   const unbindAvatarFallback = bindAvatarFallback(root);
+  const commentId = new URLSearchParams(window.location.search).get('comment_id');
+  let commentScrolled = false;
   let active = true;
   let request = 0;
   let disposeActions: (() => void) | undefined;
@@ -280,7 +282,8 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
     return status + (user?.id ?? '');
   };
 
-  const load = async (recovery?: { draft: string; result: Post | ApiError; version: number }) => {
+  const load = async (recovery?: { draft?: string; result: Post | ApiError; version: number }) => {
+    const draft = recovery?.draft;
     const id = ++request;
     const keepOffline = offlinePost && renderedSession === sessionKey()
       && getOfflineDeadline(offlinePost.offline_cache_until) !== undefined;
@@ -324,6 +327,9 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
           }
           return recovery?.result ?? getPost(params.id ?? '');
         }, () => isCurrent() && version === getSessionVersion());
+        if (commentId && result.status !== 'published') {
+          throw new ApiError(404, 'post_not_found');
+        }
         post = result;
         offline = result.savedAt !== undefined || !navigator.onLine;
         hasOfflineAttachments = !!result.hasAttachments;
@@ -338,7 +344,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         const restricted = status === 403;
         const unavailable = restricted || status === 400 || status === 404;
         root.innerHTML = unavailable
-          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink(), showCommentDraft: !!recovery })
+          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink(), showCommentDraft: draft !== undefined })
           : postTemplate({ message: LOAD_ERROR, isError: true });
         if (unavailable) {
           renderedSession = sessionKey();
@@ -390,7 +396,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         root.innerHTML = postTemplate({
           ...buildViewModel(post, false),
           locked: true,
-          showCommentDraft: !!recovery,
+          showCommentDraft: draft !== undefined,
           offline,
           lockedCoverUrl,
           accessNote: buildAccessNote(post.access_restriction),
@@ -476,8 +482,42 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
           return true;
         }),
       };
+      const handleCommentContextError = async (error: unknown) => {
+        if (!isCurrent() || version !== getSessionVersion()) {
+          return;
+        }
+        if (!(error instanceof ApiError) || ![403, 404].includes(error.status)) {
+          showCommentContextError(root, false);
+          return;
+        }
+        const latest = await getPost(post.id).catch((failure: unknown) => {
+          if (failure instanceof ApiError && [403, 404].includes(failure.status)) {
+            return failure;
+          }
+          return error.status === 403 ? error : undefined;
+        });
+        if (!isCurrent() || version !== getSessionVersion()) {
+          return;
+        }
+        if (!latest || (!(latest instanceof ApiError) && !latest.locked && latest.status === 'published')) {
+          showCommentContextError(root, latest !== undefined);
+          return;
+        }
+        const result = latest instanceof ApiError || latest.locked ? latest : new ApiError(404, 'post_not_found');
+        await load({ result, version });
+      };
       const unbindComments = showComments
-        ? bindPostComments(root, post, context?.userId, commentActions)
+        ? bindPostComments(root, post, context?.userId, commentActions, commentId && !commentScrolled ? {
+          id: commentId,
+          onReady: (row) => {
+            if (isCurrent() && version === getSessionVersion() && !commentScrolled && row.isConnected) {
+              commentScrolled = true;
+              row.setAttribute('data-comment-scroll-target', '');
+              row.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+            }
+          },
+          onError: (error) => { void handleCommentContextError(error); },
+        } : undefined)
         : undefined;
       disposeBody = () => {
         unbindAttachments();
@@ -493,10 +533,10 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
       }
     } finally {
       if (id === request) {
-        if (recovery && isCurrent() && recovery.version === getSessionVersion()) {
+        if (draft !== undefined && isCurrent() && recovery?.version === getSessionVersion()) {
           const draftField = root.querySelector<HTMLTextAreaElement>('[data-post-comment-draft]');
           if (draftField) {
-            draftField.value = recovery.draft;
+            draftField.value = draft;
           }
         }
         loadingCard?.removeAttribute('aria-busy');
