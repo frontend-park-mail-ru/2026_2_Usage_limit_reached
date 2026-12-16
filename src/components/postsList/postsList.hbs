@@ -1,4 +1,10 @@
-{{#if feedStatus}}
+{{#if skeletonCards}}
+  <div class="posts-list__grid-container posts-list__skeletons" aria-hidden="true">
+    <div class="posts-list__grid">
+      {{#each skeletonCards}}{{> postSkeleton}}{{/each}}
+    </div>
+  </div>
+{{else if feedStatus}}
   <div class="feed__state{{#if isError}} feed__state_error{{/if}}" role="status">
     <p>{{feedStatus}}</p>
     {{#if feedStatusDetail}}
@@ -33,10 +39,12 @@
     </div>
   {{/if}}
 {{else}}
-  <div class="posts-list__grid" data-posts-grid>
-    {{#each cards}}
-      {{> postCard}}
-    {{/each}}
+  <div class="posts-list__grid-container">
+    <div class="posts-list__grid" data-posts-grid>
+      {{#each cards}}
+        {{> postCard}}
+      {{/each}}
+    </div>
   </div>
   <div class="posts-list__more" data-posts-more{{#unless hasMore}} hidden{{/unless}}>
     <p class="posts-list__more-text" role="status" data-posts-more-text></p>
