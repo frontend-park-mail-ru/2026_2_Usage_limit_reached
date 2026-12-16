@@ -7,6 +7,7 @@ import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { bindStatisticsIncome } from './statisticsIncome.ts';
 import { bindStatisticsPeriod, DEFAULT_STATISTICS_PERIOD, STATISTICS_PERIOD_MENU } from './statisticsPeriod.ts';
+import { bindStatisticsPosts } from './statisticsPosts.ts';
 import statisticsTemplate from './statistics.hbs';
 
 const STATISTICS_TABS = [
@@ -29,6 +30,7 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
   let tabs: Tabs | undefined;
   let disposeIncome: (() => void) | undefined;
   let disposePeriod: (() => void) | undefined;
+  let disposePosts: (() => void) | undefined;
 
   async function checkAccess(): Promise<void> {
     const id = ++checkId;
@@ -38,6 +40,8 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     disposeIncome = undefined;
     disposePeriod?.();
     disposePeriod = undefined;
+    disposePosts?.();
+    disposePosts = undefined;
     root.innerHTML = renderStatistics();
     const profile = await checkSession().catch(() => undefined);
     if (lifecycle.signal.aborted || id !== checkId) {
@@ -53,20 +57,27 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
       let activeTab = 'income';
       let period: StatisticsPeriodQuery = { period: DEFAULT_STATISTICS_PERIOD };
       const panels = root.querySelectorAll<HTMLElement>('[data-statistics-panel]');
-      const income = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, () => {
+      const onAccessDenied = () => {
         navigate(ROUTES.profile, { replace: true });
-      });
+      };
+      const income = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, onAccessDenied);
+      const posts = bindStatisticsPosts(requireElement(root, '#statistics-panel-posts'), context, onAccessDenied);
+      const updatePanels = () => {
+        income.update(period, activeTab === 'income');
+        posts.update(period, activeTab === 'posts');
+      };
       tabs = new Tabs(requireElement(root, '.statistics__tabs'), (value) => {
         activeTab = value;
         panels.forEach((panel) => { panel.hidden = panel.dataset.statisticsPanel !== value; });
-        income.update(period, value === 'income');
+        updatePanels();
       });
       disposeIncome = income.destroy;
+      disposePosts = posts.destroy;
       disposePeriod = bindStatisticsPeriod(requireElement(root, '.statistics__period-menu'), (value) => {
         period = value;
-        income.update(period, activeTab === 'income');
+        updatePanels();
       });
-      income.update(period, true);
+      updatePanels();
     }
   }
 
@@ -94,5 +105,6 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     tabs?.destroy();
     disposeIncome?.();
     disposePeriod?.();
+    disposePosts?.();
   };
 }

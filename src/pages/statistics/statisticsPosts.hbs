@@ -1,0 +1,31 @@
+<section class="statistics-posts" aria-labelledby="statistics-posts-title">
+  <h2 id="statistics-posts-title">Посты</h2>
+  <p class="statistics-posts__hint">Показатели за выбранный период</p>
+  <div data-posts-empty role="status" hidden>
+    <p>За этот период данных нет</p>
+    <p class="statistics-posts__hint">Выберите другой период</p>
+  </div>
+  <div class="statistics-posts__table" hidden>
+    <table aria-labelledby="statistics-posts-title">
+      <thead><tr>
+        <th scope="col">Пост</th>
+        <th scope="col">Опубликовано</th>
+        <th scope="col" aria-sort="descending">Пожертвования<span class="statistics-posts__sort" aria-hidden="true"></span></th>
+        <th scope="col">Подписчики</th>
+        <th scope="col">Просмотры</th>
+        <th scope="col">Лайки</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <ul class="statistics-posts__cards" role="list" hidden></ul>
+  <div data-posts-next aria-hidden="true" hidden></div>
+  <p data-posts-loading role="status" hidden></p>
+  <div data-posts-error hidden>
+    <div class="statistics-income__error">
+      <span class="statistics-income__error-icon" aria-hidden="true">!</span>
+      <p role="alert"></p>
+      <button class="button statistics-income__retry" type="button" data-posts-retry>Повторить</button>
+    </div>
+  </div>
+</section>
