@@ -5,7 +5,8 @@ import { bindPostCommentActions } from './postCommentActions.ts';
 import { bindPostCommentLikes } from './postCommentLikes.ts';
 import type { CommentRow, PostCommentActions } from './postCommentActions.types.ts';
 import type { CommentContextTarget, CommentPageOrder, ThreadCommentRow } from './postCommentThreads.types.ts';
-import { COMMENT_DAY_MS, COMMENT_DELETE_ACTION, COMMENT_EDIT_ACTION, COMMENT_HOUR_MS, COMMENT_MINUTE_MS, SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
+import { COMMENT_CONTEXT_ERROR, COMMENT_CONTEXT_UNAVAILABLE, COMMENT_DAY_MS, COMMENT_DELETE_ACTION, COMMENT_EDIT_ACTION,
+  COMMENT_HOUR_MS, COMMENT_MINUTE_MS, SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
 import { getPostCommentContext, getPostComments } from '@/modules/api/posts.ts';
 import type { Post, PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
@@ -26,6 +27,11 @@ function commentDateLabel(iso: string): string {
   }
   return age < COMMENT_HOUR_MS ? `${Math.floor(age / COMMENT_MINUTE_MS)} мин. назад`
     : `${Math.floor(age / COMMENT_HOUR_MS)} ч. назад`;
+}
+
+export function showCommentContextError(root: HTMLElement, unavailable: boolean): void {
+  const message = requireElement<HTMLElement>(root, '[data-comment-context-message]');
+  message.textContent = unavailable ? COMMENT_CONTEXT_UNAVAILABLE : COMMENT_CONTEXT_ERROR;
 }
 
 export function bindPostComments(
