@@ -105,6 +105,7 @@ export const renderNotifications = (items: readonly NotificationItem[] = []): st
     rows: items.map(buildRow),
     skeletonRows: [1, 2, 3, 4, 5, 6],
     categoryOptions: NOTIFICATION_CATEGORY_OPTIONS,
+    settingsHref: ROUTES.notificationSettings,
     emptyState: NOTIFICATION_EMPTY_STATES.all,
   });
 

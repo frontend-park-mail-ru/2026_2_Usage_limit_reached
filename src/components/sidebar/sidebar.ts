@@ -131,7 +131,8 @@ export function destroySidebar(): void {
  * @param path
  */
 export function updateSidebarCurrentPage(path: string): void {
-  const current = path === ROUTES.home ? ROUTES.feed : path;
+  const current = path === ROUTES.home ? ROUTES.feed
+    : path === ROUTES.notificationSettings ? ROUTES.notifications : path;
   document.querySelectorAll<HTMLAnchorElement>('.sidebar__item-link').forEach((link) => {
     if (link.pathname === current) {
       link.setAttribute('aria-current', 'page');
