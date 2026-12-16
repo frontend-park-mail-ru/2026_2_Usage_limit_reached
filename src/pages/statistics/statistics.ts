@@ -1,6 +1,7 @@
 import { ROUTES } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
 import { Tabs } from '@/components/tabs/tabs.ts';
+import type { StatisticsPeriodQuery } from '@/modules/api/statistics.types.ts';
 import { checkSession, getSessionContext, getSessionVersion } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
@@ -50,7 +51,7 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     } else {
       root.innerHTML = statisticsTemplate({ tabs: STATISTICS_TABS, period: STATISTICS_PERIOD_MENU });
       let activeTab = 'income';
-      let period = DEFAULT_STATISTICS_PERIOD;
+      let period: StatisticsPeriodQuery = { period: DEFAULT_STATISTICS_PERIOD };
       const panels = root.querySelectorAll<HTMLElement>('[data-statistics-panel]');
       const income = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, () => {
         navigate(ROUTES.profile, { replace: true });

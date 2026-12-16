@@ -1,6 +1,6 @@
 import { ApiError } from '@/modules/api/request.ts';
 import { getStatisticsIncome } from '@/modules/api/statistics.ts';
-import type { StatisticsIncome, StatisticsIncomeAmounts, StatisticsPresetPeriod } from '@/modules/api/statistics.types.ts';
+import type { StatisticsIncome, StatisticsIncomeAmounts, StatisticsPeriodQuery } from '@/modules/api/statistics.types.ts';
 import { getSessionVersion, isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
@@ -40,10 +40,10 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
   const lifecycle = new AbortController();
   const version = getSessionVersion();
   const isCurrent = () => !lifecycle.signal.aborted && version === getSessionVersion() && isSessionCurrent(context);
-  let period: StatisticsPresetPeriod | undefined;
+  let period: StatisticsPeriodQuery | undefined;
   let request: AbortController | undefined;
 
-  async function load(value: StatisticsPresetPeriod): Promise<void> {
+  async function load(value: StatisticsPeriodQuery): Promise<void> {
     if (!isCurrent()) {
       return;
     }
@@ -54,7 +54,7 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
     root.setAttribute('aria-busy', 'true');
     root.innerHTML = incomeTemplate({ loading: true });
     try {
-      const income = await runSessionRequest(context, () => getStatisticsIncome({ period: value }, signal).catch((error: unknown) => {
+      const income = await runSessionRequest(context, () => getStatisticsIncome(value, signal).catch((error: unknown) => {
         signal.throwIfAborted();
         throw error;
       }));
@@ -86,8 +86,8 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
   }, { signal: lifecycle.signal });
 
   return {
-    update(value: StatisticsPresetPeriod, visible: boolean): void {
-      if (value !== period) {
+    update(value: StatisticsPeriodQuery, visible: boolean): void {
+      if (!period || value.period !== period.period || value.from !== period.from || value.to !== period.to) {
         request?.abort();
         request = undefined;
         period = value;

@@ -1,0 +1,43 @@
+.statistics-dates {
+  position: fixed;
+  inset: var(--dates-top, 0) var(--dates-right, 8px) auto auto;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 344px;
+  max-width: calc(100% - 16px);
+  max-height: var(--dates-height, 100dvh);
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 12px;
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+.statistics-dates__form { display: grid; gap: 16px; }
+.statistics-dates__form h2 { line-height: 19px; outline: none; }
+.statistics-dates__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.statistics-dates__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.statistics-dates__actions .button { width: auto; height: 44px; }
+.statistics-dates__actions .button_view_secondary { color: var(--color-text); }
+.statistics-dates__fields .form-field { gap: 4px; }
+.statistics-dates__fields .form-field__label {
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+@media (max-width: 720px) {
+  .statistics-dates {
+    inset: auto 0 var(--dates-keyboard, 0px);
+    width: 100%;
+    max-width: none;
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+  }
+
+  .statistics-dates::backdrop { background: color-mix(in srgb, var(--color-text) 50%, transparent); }
+  html:has(.statistics-dates:modal) { overflow: hidden; }
+}

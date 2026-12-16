@@ -48,7 +48,16 @@
   background: url('/assets/profile/chevron.svg') center no-repeat;
 }
 
-.statistics__period[aria-haspopup='menu'][aria-expanded='true']::after {
+.action-menu__button.statistics__period[data-custom] {
+  width: max-content;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.statistics__period-menu:has(.statistics__period[data-custom]) { margin-inline-start: auto; }
+
+.statistics__period[aria-haspopup='menu'][aria-expanded='true']::after,
+.statistics__period-menu:has(.statistics-dates[open]:not(:modal)) .statistics__period::after {
   transform: rotate(180deg);
 }
 
@@ -73,6 +82,14 @@
 .statistics__period-check {
   visibility: hidden;
   font-size: 14px;
+}
+
+.statistics__period-option[data-action='custom']::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: url('/assets/profile/chevron.svg') center no-repeat;
+  transform: rotate(-90deg);
 }
 
 .statistics__period-option:is([aria-checked='true'], [aria-pressed='true']) {

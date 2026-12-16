@@ -16,6 +16,8 @@
                 {{label}}<span class="statistics__period-check" aria-hidden="true">✓</span>
               </button>
             {{/each}}
+            <button class="action-menu__item statistics__period-option" type="button" role="menuitem" tabindex="-1"
+              aria-haspopup="dialog" data-action="custom">Выбрать даты</button>
           </div>
           <dialog class="statistics__period-sheet" id="statistics-period-sheet" aria-labelledby="statistics-period-title">
             <h2 id="statistics-period-title">Период</h2>
@@ -25,6 +27,8 @@
                 {{label}}<span class="statistics__period-check" aria-hidden="true">✓</span>
               </button>
             {{/each}}
+            <button class="action-menu__item statistics__period-option" type="button"
+              aria-haspopup="dialog" data-action="custom">Выбрать даты</button>
             <button class="button button_view_secondary statistics__period-close" type="button" data-modal-close>Закрыть</button>
           </dialog>
         </div>
