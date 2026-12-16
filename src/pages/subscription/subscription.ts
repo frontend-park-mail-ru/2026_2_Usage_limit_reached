@@ -50,8 +50,9 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
     confirm = undefined;
     root.innerHTML = subscriptionTemplate({ heading: CHOOSE, message: 'Загружаем уровни…', backHref, postId });
     try {
-      const { user, author } = postId
-        ? { user: (await getPost(postId)).author, author: true }
+      const post = postId ? await getPost(postId) : undefined;
+      const { user, author } = post
+        ? { user: post.author, author: true }
         : await getPublicProfile(username);
       if (signal.aborted) {
         return;
@@ -92,7 +93,7 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         ...tier, price: formatMoney(tier.price_minor, tier.currency), selected: tier.id === selectedId,
       })) ?? [];
       const confirmation = search.get('step') === 'confirm' ? items.find((tier) => tier.selected) : undefined;
-      if (confirmation && options?.mode === 'demo') {
+      if (confirmation) {
         confirm = () => submit(user.id, {
           action: subscription ? 'upgrade' : 'subscribe',
           tier_id: confirmation.id,
@@ -114,13 +115,14 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         confirmation,
         notice: notice || uncertainNotice,
         canConfirm: !!confirm,
-        demo: options?.mode === 'demo',
         sessionUnknown: authStore.getState().status === 'unknown',
         loginHref: authStore.getState().status === 'guest'
           ? `${ROUTES.login}?${new URLSearchParams({ ...contextQuery, subscribe_to: username })}` : undefined,
         currentName: subscription?.tier.name,
         currentEnd: subscription && subscriptionEndFormat.format(new Date(subscription.period_ends_at)),
         author: { name: user.nickname, avatar: user.avatar_url ?? AVATAR_PLACEHOLDER },
+        postTitle: post?.title,
+        requiredTierName: post?.access_restriction?.required_tier?.name,
         tiers,
         message: items.length ? undefined : 'Нет доступных уровней подписки',
       });

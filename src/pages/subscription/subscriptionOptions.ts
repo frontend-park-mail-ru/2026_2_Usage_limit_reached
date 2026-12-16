@@ -9,7 +9,6 @@ export interface SubscriptionOption {
 }
 
 export interface SubscriptionOptions {
-  mode: 'demo';
   current_subscription: {
     id: string;
     tier: { id: string; name: string; status: 'open' | 'archived' };
@@ -38,6 +37,6 @@ export interface SubscriptionConfirmation {
 
 /** Подтверждает выбранные условия подписки. */
 export function confirmSubscription(authorId: string, data: SubscriptionConfirmation) {
-  return request<Pick<SubscriptionOptions, 'mode' | 'current_subscription'>>(
+  return request<{ current_subscription: NonNullable<SubscriptionOptions['current_subscription']> }>(
     `/authors/${encodeURIComponent(authorId)}/subscriptions`, { method: 'POST', data });
 }

@@ -8,4 +8,6 @@ export const POST_SORT_OPTIONS: { value: PostsSort; label: string }[] = [
 
 export const LIST_LOADING_MESSAGE = 'Загрузка публикаций...';
 
+export const FEED_SKELETON_CARDS = Array.from({ length: 6 }, () => true);
+
 export const LIST_ERROR = 'Не удалось загрузить публикации. Попробуйте позже';
