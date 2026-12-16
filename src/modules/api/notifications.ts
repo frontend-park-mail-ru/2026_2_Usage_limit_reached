@@ -1,5 +1,10 @@
 import { request } from './request.ts';
-import type { NotificationCategory, NotificationFilters, NotificationReadResult, NotificationsPage } from './notifications.types.ts';
+import type {
+  NotificationCategory, NotificationFilters, NotificationReadAllResult, NotificationReadResult, NotificationsPage,
+} from './notifications.types.ts';
+
+const categoryQuery = (category?: NotificationCategory): string =>
+  category === undefined ? '' : `?${new URLSearchParams({ category }).toString()}`;
 
 /** @throws {ApiError} */
 export function getNotifications(
@@ -23,6 +28,12 @@ export function getNotifications(
 
 /** @throws {ApiError} */
 export function markNotificationRead(id: string, category?: NotificationCategory): Promise<NotificationReadResult> {
-  const query = category === undefined ? '' : `?${new URLSearchParams({ category }).toString()}`;
+  const query = categoryQuery(category);
   return request<NotificationReadResult>(`/notifications/${encodeURIComponent(id)}/read${query}`, { method: 'POST' });
+}
+
+/** @throws {ApiError} */
+export function markNotificationsReadAll(category?: NotificationCategory): Promise<NotificationReadAllResult> {
+  const query = categoryQuery(category);
+  return request<NotificationReadAllResult>(`/notifications/read-all${query}`, { method: 'POST' });
 }
