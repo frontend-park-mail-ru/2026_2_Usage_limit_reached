@@ -54,3 +54,23 @@ export interface NotificationReadAllResult {
   marked_count: number;
   unread_count: number;
 }
+
+export type NotificationPostScope = 'accessible' | 'all';
+
+export interface NotificationSettings {
+  new_posts: {
+    enabled: boolean;
+    scope: NotificationPostScope;
+  };
+  comments: {
+    enabled: boolean;
+    on_my_posts: boolean;
+    replies_to_me: boolean;
+  };
+  likes: {
+    on_my_posts: boolean;
+    on_my_comments: boolean;
+  };
+  new_subscribers: boolean;
+  donations: boolean;
+}

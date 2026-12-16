@@ -1,6 +1,7 @@
 import { request } from './request.ts';
 import type {
-  NotificationCategory, NotificationFilters, NotificationReadAllResult, NotificationReadResult, NotificationsPage,
+  NotificationCategory, NotificationFilters, NotificationReadAllResult, NotificationReadResult,
+  NotificationSettings, NotificationsPage,
 } from './notifications.types.ts';
 
 const categoryQuery = (category?: NotificationCategory): string =>
@@ -36,4 +37,14 @@ export function markNotificationRead(id: string, category?: NotificationCategory
 export function markNotificationsReadAll(category?: NotificationCategory): Promise<NotificationReadAllResult> {
   const query = categoryQuery(category);
   return request<NotificationReadAllResult>(`/notifications/read-all${query}`, { method: 'POST' });
+}
+
+/** @throws {ApiError} */
+export function getNotificationSettings(signal?: AbortSignal): Promise<NotificationSettings> {
+  return request<NotificationSettings>('/notifications/settings', { signal });
+}
+
+/** @throws {ApiError} */
+export function updateNotificationSettings(data: NotificationSettings): Promise<NotificationSettings> {
+  return request<NotificationSettings>('/notifications/settings', { method: 'PUT', data });
 }
