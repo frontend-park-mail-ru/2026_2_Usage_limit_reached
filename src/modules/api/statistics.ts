@@ -38,10 +38,11 @@ function setListParams(
 /**
  * Получает итоги и динамику доходов автора.
  * @param query Период статистики.
+ * @param signal Отмена при уходе со страницы или смене сессии.
  * @throws {ApiError}
  */
-export const getStatisticsIncome = (query: StatisticsPeriodQuery = {}) =>
-  request<StatisticsIncome>(`${STATISTICS_PATH}/income?${buildPeriodParams(query)}`);
+export const getStatisticsIncome = (query: StatisticsPeriodQuery = {}, signal?: AbortSignal) =>
+  request<StatisticsIncome>(`${STATISTICS_PATH}/income?${buildPeriodParams(query)}`, { signal });
 
 /**
  * Получает страницу статистики опубликованных постов автора.

@@ -4,6 +4,7 @@ import { Tabs } from '@/components/tabs/tabs.ts';
 import { checkSession, getSessionContext, getSessionVersion } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { bindStatisticsIncome } from './statisticsIncome.ts';
 import statisticsTemplate from './statistics.hbs';
 
 const STATISTICS_TABS = [
@@ -24,17 +25,21 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
   let viewer = authStore.getState();
   let sessionVersion = getSessionVersion();
   let tabs: Tabs | undefined;
+  let disposeIncome: (() => void) | undefined;
 
   async function checkAccess(): Promise<void> {
     const id = ++checkId;
     tabs?.destroy();
     tabs = undefined;
+    disposeIncome?.();
+    disposeIncome = undefined;
     root.innerHTML = renderStatistics();
     const profile = await checkSession().catch(() => undefined);
     if (lifecycle.signal.aborted || id !== checkId) {
       return;
     }
-    if (!profile || getSessionContext()?.userId !== profile.user.id) {
+    const context = getSessionContext();
+    if (!profile || !context || context.userId !== profile.user.id) {
       root.innerHTML = statisticsTemplate({ error: true });
     } else if (!profile.author) {
       navigate(ROUTES.profile, { replace: true });
@@ -43,6 +48,9 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
       const panels = root.querySelectorAll<HTMLElement>('[data-statistics-panel]');
       tabs = new Tabs(requireElement(root, '.statistics__tabs'), (value) => {
         panels.forEach((panel) => { panel.hidden = panel.dataset.statisticsPanel !== value; });
+      });
+      disposeIncome = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, () => {
+        navigate(ROUTES.profile, { replace: true });
       });
     }
   }
@@ -69,5 +77,6 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     lifecycle.abort();
     unsubscribe();
     tabs?.destroy();
+    disposeIncome?.();
   };
 }

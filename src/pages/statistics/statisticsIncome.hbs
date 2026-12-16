@@ -1,0 +1,37 @@
+<div class="statistics-income">
+  {{#if loading}}
+    <p role="status">Загружаем данные о доходе…</p>
+  {{else if error}}
+    <div class="statistics-income__error">
+      <span class="statistics-income__error-icon" aria-hidden="true">!</span>
+      <p class="statistics-income__label" role="alert">Не удалось загрузить данные о доходе</p>
+      <button class="button statistics-income__retry" type="button" data-income-retry>Повторить</button>
+    </div>
+  {{else if empty}}
+    <p class="statistics-income__label" role="status">За этот период данных нет</p>
+    <p class="statistics-income__hint">Выберите другой период</p>
+  {{else}}
+    <div class="statistics-income__summary">
+      <div>
+        <h2 class="statistics-income__label">Доход за период</h2>
+        <p class="statistics-income__total">{{total}}</p>
+      </div>
+      <dl class="statistics-income__breakdown">
+        {{#each breakdown}}
+          <div class="statistics-income__entry statistics-income__entry_{{kind}}">
+            <dt>{{label}}</dt>
+            <dd>{{amount}}</dd>
+          </div>
+        {{/each}}
+      </dl>
+    </div>
+    <section class="statistics-income__sources" aria-labelledby="statistics-income-sources-title">
+      <h3 class="statistics-income__label" id="statistics-income-sources-title">Пожертвования по источникам</h3>
+      <dl class="statistics-income__source-list">
+        {{#each sources}}
+          <div class="statistics-income__entry"><dt>{{label}}</dt><dd>{{amount}}</dd></div>
+        {{/each}}
+      </dl>
+    </section>
+  {{/if}}
+</div>
