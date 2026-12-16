@@ -93,7 +93,7 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         ...tier, price: formatMoney(tier.price_minor, tier.currency), selected: tier.id === selectedId,
       })) ?? [];
       const confirmation = search.get('step') === 'confirm' ? items.find((tier) => tier.selected) : undefined;
-      if (confirmation && options?.mode === 'demo') {
+      if (confirmation) {
         confirm = () => submit(user.id, {
           action: subscription ? 'upgrade' : 'subscribe',
           tier_id: confirmation.id,
@@ -115,7 +115,6 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         confirmation,
         notice: notice || uncertainNotice,
         canConfirm: !!confirm,
-        demo: options?.mode === 'demo',
         sessionUnknown: authStore.getState().status === 'unknown',
         loginHref: authStore.getState().status === 'guest'
           ? `${ROUTES.login}?${new URLSearchParams({ ...contextQuery, subscribe_to: username })}` : undefined,

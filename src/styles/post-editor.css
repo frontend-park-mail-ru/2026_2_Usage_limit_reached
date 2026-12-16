@@ -442,8 +442,16 @@
   overflow-wrap: anywhere;
 }
 
-.post-editor__attachment:has(+ [data-attachment-tail]:last-child) {
+.post-editor__attachment:has(+ [data-editor-empty-paragraph]) {
   margin-bottom: 0;
+}
+
+.post-editor__attachment + [data-editor-empty-paragraph]:has(+ .post-editor__attachment) {
+  margin-block: 2px;
+}
+
+[data-editor-empty-paragraph] + .post-editor__attachment {
+  margin-top: 0;
 }
 
 .post-editor__attachment-close {
@@ -613,6 +621,10 @@ audio.post-editor__attachment-preview {
     padding: 12px var(--post-editor-gutter) max(12px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--color-input-border);
     background: var(--color-white);
+  }
+
+  .post-editor .rich-editor__content {
+    scroll-margin-bottom: calc(69px + env(safe-area-inset-bottom));
   }
 
   .post-editor__button {

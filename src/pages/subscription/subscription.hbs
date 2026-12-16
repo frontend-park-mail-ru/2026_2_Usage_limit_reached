@@ -12,7 +12,7 @@
         <p>Уровень «{{confirmation.name}}»</p>
         {{#if upgrade}}<p>Новый уровень заменит «{{currentName}}»</p>{{/if}}
         <p class="subscription__tier subscription__price">{{confirmation.price}} за 30 дней</p>
-        {{#if demo}}<p class="settings__hint">{{#if upgrade}}Списаний не будет. Дата окончания подписки не изменится{{else}}Тестовая подписка на 30 дней. Списаний не будет{{/if}}.</p>{{/if}}
+        <p class="settings__hint">{{#if upgrade}}При повышении текущий период завершится и начнётся новый на 30 дней.{{else}}Подписка действует 30 дней с момента оформления.{{/if}}</p>
         {{#if sessionUnknown}}<p role="alert">Не удалось проверить, вошли ли вы в аккаунт</p>{{/if}}
         <p class="tier-form__status" role="status" data-subscription-notice>{{notice}}</p>
         <div class="subscription__actions">
