@@ -49,3 +49,8 @@ export interface NotificationReadResult {
   read_at: string;
   unread_count: number;
 }
+
+export interface NotificationReadAllResult {
+  marked_count: number;
+  unread_count: number;
+}
