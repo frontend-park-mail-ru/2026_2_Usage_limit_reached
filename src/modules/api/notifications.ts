@@ -1,7 +1,8 @@
+import { API_BASE_URL } from './config.ts';
 import { request } from './request.ts';
 import type {
   NotificationCategory, NotificationFilters, NotificationReadAllResult, NotificationReadResult,
-  NotificationSettings, NotificationsPage,
+  NotificationSettings, NotificationsPage, NotificationUnreadCount,
 } from './notifications.types.ts';
 
 const categoryQuery = (category?: NotificationCategory): string =>
@@ -25,6 +26,15 @@ export function getNotifications(
   }
   const query = params.size > 0 ? `?${params.toString()}` : '';
   return request<NotificationsPage>(`/notifications${query}`, { signal });
+}
+
+/** @throws {ApiError} */
+export function getNotificationUnreadCount(signal: AbortSignal): Promise<NotificationUnreadCount> {
+  return request<NotificationUnreadCount>('/notifications/unread-count', { signal });
+}
+
+export function openNotificationsStream(): EventSource {
+  return new EventSource(`${API_BASE_URL}/notifications/stream`);
 }
 
 /** @throws {ApiError} */
