@@ -14,6 +14,7 @@
 @import url('../components/linkDialog/linkDialog.css');
 @import url('../components/richEditor/richEditor.css');
 @import url('../components/alert/alert.css');
+@import url('../components/chipRow/chipRow.css');
 @import url('./auth.css');
 @import url('./button.css');
 @import url('./profile.css');
