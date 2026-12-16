@@ -50,6 +50,7 @@ export const userSettingsSchema: Schema = {
 };
 
 export const becomeAuthorSchema: Schema = {
+  category: [required('Тематика обязательна')],
   bio: [required('Введите описание деятельности'), maxLength(BIO_MAX, `Сократите описание до ${BIO_MAX} символов`)],
 };
 
