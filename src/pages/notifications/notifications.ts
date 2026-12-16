@@ -5,7 +5,7 @@ import { authStore } from '@/modules/auth/auth.store.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
 import { Tabs } from '@/components/tabs/tabs.ts';
-import { getNotifications, markNotificationRead } from '@/modules/api/notifications.ts';
+import { getNotifications, markNotificationRead, markNotificationsReadAll } from '@/modules/api/notifications.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { showToast } from '@/components/toast/toast.ts';
 import notificationRowsTemplate from '@/components/notificationRows/notificationRows.hbs';
@@ -15,15 +15,16 @@ import { formatMoney } from '@/utils/helpers/money.ts';
 import notificationsTemplate from './notifications.hbs';
 import {
   NOTIFICATION_DATE, NOTIFICATION_DATE_WITH_YEAR, NOTIFICATION_ICONS,
-  NOTIFICATION_PEOPLE_PLURAL, NOTIFICATION_TITLES,
+  NOTIFICATION_COUNT_PLURAL, NOTIFICATION_TITLES,
   NOTIFICATIONS_LOAD_MARGIN, NOTIFICATIONS_LOADING_MORE, NOTIFICATIONS_LOAD_MORE_ERROR,
-  NOTIFICATIONS_MARK_READ_ERROR,
+  NOTIFICATIONS_MARK_READ_ERROR, NOTIFICATIONS_MARKED_ALL, NOTIFICATIONS_MARKED_FORMS,
   NOTIFICATION_CATEGORY_OPTIONS, NOTIFICATION_EMPTY_STATES,
 } from './notifications.constants.ts';
-import type { NotificationFilters, NotificationItem, NotificationReadResult } from '@/modules/api/notifications.types.ts';
+import type { NotificationFilters, NotificationItem, NotificationReadAllResult, NotificationReadResult } from '@/modules/api/notifications.types.ts';
 
 const savedFilters = new WeakMap<SessionContext, NotificationFilters>();
 const pendingReads = new WeakMap<SessionContext, Map<string, Promise<NotificationReadResult | undefined>>>();
+const pendingBulkReads = new WeakMap<SessionContext, Promise<NotificationReadAllResult | undefined>>();
 
 function formatNotificationDate(value: string): string {
   const date = new Date(value);
@@ -68,7 +69,7 @@ function buildRow(item: NotificationItem) {
     const target = item.type === 'post_liked' ? 'посте' : 'комментарии';
     title = `${others > 0 ? 'Лайки' : 'Лайк'} на вашем ${target}`;
     if (others > 0) {
-      const people = NOTIFICATION_PEOPLE_PLURAL.select(others) === 'few' ? 'человека' : 'человек';
+      const people = NOTIFICATION_COUNT_PLURAL.select(others) === 'few' ? 'человека' : 'человек';
       additionalActors = ` и ещё ${others} ${people}`;
     }
   } else if (item.type === 'donation_received') {
@@ -124,6 +125,9 @@ export function initNotifications(root: HTMLElement): () => void {
   const sheet = requireElement<HTMLDialogElement>(toolbar, '#notifications-type-sheet');
   const sheetTrigger = requireElement<HTMLButtonElement>(toolbar, '[data-notifications-sheet-trigger]');
   const unreadCount = requireElement<HTMLElement>(toolbar, '[data-notifications-unread-count]');
+  const markAll = requireElement<HTMLButtonElement>(root, '[data-notifications-mark-all]');
+  const markError = requireElement<HTMLElement>(root, '[data-notifications-mark-error]');
+  const markRetry = requireElement<HTMLButtonElement>(root, '[data-notifications-mark-retry]');
   const emptyTitle = requireElement(empty, '[data-notifications-empty-title]');
   const emptyDescription = requireElement(empty, '[data-notifications-empty-description]');
   const reset = requireElement<HTMLButtonElement>(empty, '[data-notifications-reset]');
@@ -133,6 +137,7 @@ export function initNotifications(root: HTMLElement): () => void {
   let session = getSessionContext();
   let filters: NotificationFilters = (session && savedFilters.get(session)) ?? { status: 'all' };
   let request: AbortController | undefined;
+  let unread = 0;
   let first = true;
   let cursor: string | null = null;
 
@@ -142,9 +147,16 @@ export function initNotifications(root: HTMLElement): () => void {
     }
   }, { rootMargin: NOTIFICATIONS_LOAD_MARGIN });
 
+  function syncMarkControls(): void {
+    const disabled = !session || unread === 0 || pendingBulkReads.has(session);
+    markAll.disabled = markRetry.disabled = disabled;
+  }
+
   function setUnreadCount(value: number): void {
+    unread = value;
     unreadCount.textContent = String(value);
     unreadCount.hidden = value === 0;
+    syncMarkControls();
   }
 
   async function loadPage(): Promise<void> {
@@ -173,9 +185,9 @@ export function initNotifications(root: HTMLElement): () => void {
       if (!context) {
         throw new Error('Notification session is unavailable');
       }
-      const reads = pendingReads.get(context);
-      if (initial && reads?.size) {
-        await Promise.allSettled(reads.values());
+      if (initial) {
+        const reads = pendingReads.get(context);
+        await Promise.allSettled([...(reads?.values() ?? []), pendingBulkReads.get(context)]);
       }
       if (controller.signal.aborted) {
         return;
@@ -244,7 +256,7 @@ export function initNotifications(root: HTMLElement): () => void {
     if (button) {
       button.disabled = true;
     }
-    const read = Promise.allSettled(reads.values()).then(() =>
+    const read = Promise.allSettled([...reads.values(), pendingBulkReads.get(context)]).then(() =>
       runSessionRequest(context, () => markNotificationRead(id, viewFilters.category)));
     pendingReads.set(context, reads);
     reads.set(id, read);
@@ -281,6 +293,48 @@ export function initNotifications(root: HTMLElement): () => void {
     }
   }
 
+  async function readAll(): Promise<void> {
+    const context = session;
+    if (!context || !isSessionCurrent(context) || unread === 0 || pendingBulkReads.has(context)) {
+      return;
+    }
+    const { category } = filters;
+    const isCurrent = () => !lifetime.signal.aborted && isSessionCurrent(context);
+    const reads = pendingReads.get(context);
+    const mark = Promise.allSettled(reads?.values() ?? []).then(() =>
+      runSessionRequest(context, () => markNotificationsReadAll(category)));
+    pendingBulkReads.set(context, mark);
+    markError.hidden = true;
+    syncMarkControls();
+    try {
+      const result = await mark;
+      if (!result || !isCurrent()) {
+        return;
+      }
+      if (filters.category === category) {
+        setUnreadCount(result.unread_count);
+      }
+      restart();
+      if (result.marked_count > 0) {
+        const form = NOTIFICATION_COUNT_PLURAL.select(result.marked_count);
+        const label = NOTIFICATIONS_MARKED_FORMS[form === 'one' || form === 'few' ? form : 'many'];
+        showToast(category === undefined ? NOTIFICATIONS_MARKED_ALL : `${result.marked_count} ${label}`);
+      }
+    } catch {
+      if (isCurrent() && filters.category === category) {
+        markError.hidden = false;
+      }
+    } finally {
+      pendingBulkReads.delete(context);
+      if (isCurrent()) {
+        syncMarkControls();
+      }
+    }
+  }
+
+  const markCategoryRead = () => { void readAll(); };
+  markAll.addEventListener('click', markCategoryRead, listenerOptions);
+  markRetry.addEventListener('click', markCategoryRead, listenerOptions);
   list.addEventListener('click', (event) => { void readRow(event); }, listenerOptions);
   const retryPage = () => { void loadPage(); };
   retry.addEventListener('click', retryPage, { signal: lifetime.signal });
@@ -329,7 +383,8 @@ export function initNotifications(root: HTMLElement): () => void {
       return;
     }
     if (filters.category !== next.category) {
-      unreadCount.hidden = true;
+      setUnreadCount(0);
+      markError.hidden = true;
     }
     filters = next;
     if (session) {
@@ -371,7 +426,8 @@ export function initNotifications(root: HTMLElement): () => void {
     }
     session = nextSession;
     filters = (session && savedFilters.get(session)) ?? { status: 'all' };
-    unreadCount.hidden = true;
+    setUnreadCount(0);
+    markError.hidden = true;
     sheet.close();
     restart();
   });
