@@ -4,7 +4,7 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
-import { getPostReturnPath, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
+import { getPostReturnPath, getPostReturnSource, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import {
   checkSession,
   getSessionContext,
@@ -86,8 +86,8 @@ function buildAccessNote(restriction: Post['access_restriction']) {
       };
     case 'no_eligible_tier':
       return {
-        message: `Для доступа нужен уровень «${restriction.required_tier.name}» или выше`,
-        detail: 'Среди доступных уровней сейчас нет подходящего',
+        message: 'Подписка для этого поста недоступна',
+        detail: 'Сейчас нет уровня, который можно выбрать для доступа к посту.',
       };
     default:
       return { message: 'У вас нет доступа к этой публикации' };
@@ -100,11 +100,21 @@ function buildAccessNote(restriction: Post['access_restriction']) {
  */
 function bindBackLink(root: HTMLElement): void {
   const link = requireElement<HTMLAnchorElement>(root, '[data-back]');
-  const returnTo = getPostReturnPath();
+  const source = getPostReturnSource();
+  const returnTo = source ?? ROUTES.feed;
   const pattern = matchRoute(returnTo.split('?')[0])?.pattern;
   const fromProfile = pattern === ROUTES.profile || pattern === ROUTES.publicProfile;
   link.href = returnTo;
   link.textContent = fromProfile ? '← Профиль' : '← Лента';
+  if (source) {
+    const desktopLabel = document.createElement('span');
+    desktopLabel.className = 'post-page__back-desktop';
+    desktopLabel.textContent = link.textContent;
+    const mobileLabel = document.createElement('span');
+    mobileLabel.className = 'post-page__back-mobile';
+    mobileLabel.textContent = '← Назад';
+    link.replaceChildren(desktopLabel, mobileLabel);
+  }
   link.addEventListener('click', (event) => {
     if (!event.defaultPrevented && event.button === 0
       && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
@@ -352,7 +362,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         const lockedCoverUrl = !offline && post.cover_url ? getAttachmentUrl(post.cover_url) : null;
         const reason = post.access_restriction?.reason;
         const accessAction = !offline && post.status === 'published' ? (
-          reason === 'subscription_required' ? 'Подписаться'
+          reason === 'subscription_required' ? 'Выбрать подписку'
             : reason === 'upgrade_required' ? 'Повысить уровень' : undefined
         ) : undefined;
         root.innerHTML = postTemplate({

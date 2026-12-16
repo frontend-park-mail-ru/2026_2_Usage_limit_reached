@@ -106,7 +106,7 @@ export function bindLikedPosts(
       if (q !== filters.q || next.tag !== filters.tag || next.attachment_type !== filters.attachment_type
         || accessible_only !== filters.accessible_only) {
         filters = { ...next, q, accessible_only };
-        posts.reload();
+        posts.reload(true);
       }
     },
     destroy() {
