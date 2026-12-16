@@ -1,0 +1,88 @@
+.income-chart {
+  --income-plot-height: 241px;
+  --income-axis-width: 64px;
+  margin-top: 24px;
+}
+
+.income-chart__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.income-chart__header .income-chart__period {
+  margin-inline-start: auto;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.income-chart__period-short { display: none; }
+
+.income-chart__body {
+  display: grid;
+  grid-template-columns: minmax(var(--income-axis-width), max-content) minmax(0, 1fr);
+  column-gap: 12px;
+  margin-top: 12px;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  font-size: 14px;
+  line-height: 16px;
+}
+
+.income-chart__scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(var(--income-plot-height) + 16px);
+  white-space: nowrap;
+}
+
+.income-chart__plot {
+  display: block;
+  width: 100%;
+  height: var(--income-plot-height);
+  margin-block: 8px;
+  overflow: visible;
+}
+
+.income-chart__line {
+  stroke: color-mix(in srgb, var(--color-text) 12%, transparent);
+  shape-rendering: crispEdges;
+}
+
+.income-chart__segment {
+  x: max(20%, calc(50% - 16px));
+  width: min(60%, 32px);
+  fill: var(--color-primary);
+}
+
+.income-chart__segment_subscriptions { fill: color-mix(in srgb, var(--color-text) 80%, transparent); }
+.income-chart__segment_top { clip-path: inset(0 round 3px 3px 0 0) fill-box; }
+
+.income-chart__dates {
+  position: relative;
+  grid-column: 2;
+  height: 17px;
+  overflow: hidden;
+  line-height: 17px;
+}
+
+.income-chart__date { position: absolute; visibility: hidden; white-space: nowrap; }
+.income-chart__date[data-shown] { visibility: visible; }
+
+.income-chart__data {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .income-chart { --income-plot-height: 198px; --income-axis-width: 48px; margin-top: 16px; }
+  .income-chart__currency, .income-chart__period-long { display: none; }
+  .income-chart__period-short { display: inline; }
+}

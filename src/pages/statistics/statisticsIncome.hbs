@@ -25,6 +25,52 @@
         {{/each}}
       </dl>
     </div>
+    {{#with chart}}
+      <section class="income-chart" aria-labelledby="income-chart-title">
+        <div class="income-chart__header">
+          <h3 class="statistics-income__label" id="income-chart-title">{{title}}</h3>
+          <p class="income-chart__period">
+            <span class="income-chart__period-long">{{periodLong}}</span>
+            <span class="income-chart__period-short">{{periodShort}}</span>
+          </p>
+        </div>
+        <div class="income-chart__body" aria-hidden="true">
+          <div class="income-chart__scale">
+            {{#each ticks}}<span>{{label}}<span class="income-chart__currency">&nbsp;₽</span></span>{{/each}}
+          </div>
+          <svg class="income-chart__plot" aria-hidden="true">
+            {{#each ticks}}
+              <line class="income-chart__line" x1="0" x2="100%" y1="{{position}}%" y2="{{position}}%" />
+            {{/each}}
+            {{#each bars}}
+              <svg x="{{left}}%" width="{{../slot}}%" height="100%">
+                {{#if subscriptions}}
+                  <rect class="income-chart__segment income-chart__segment_subscriptions{{#unless donations}} income-chart__segment_top{{/unless}}"
+                    y="{{subscriptionsTop}}%" height="{{subscriptions}}%" />
+                {{/if}}
+                {{#if donations}}
+                  <rect class="income-chart__segment income-chart__segment_top" y="{{donationsTop}}%" height="{{donations}}%" />
+                {{/if}}
+              </svg>
+            {{/each}}
+          </svg>
+          <div class="income-chart__dates">
+            {{#each bars}}<span class="income-chart__date">{{label}}</span>{{/each}}
+          </div>
+        </div>
+        <div class="income-chart__data">
+          <table>
+            <caption>Данные графика</caption>
+            <thead><tr><th scope="col">Период</th><th scope="col">Подписки</th><th scope="col">Пожертвования</th></tr></thead>
+            <tbody>
+              {{#each bars}}
+                <tr><th scope="row">{{dates}}</th><td>{{subscriptionsAmount}}</td><td>{{donationsAmount}}</td></tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {{/with}}
     <section class="statistics-income__sources" aria-labelledby="statistics-income-sources-title">
       <h3 class="statistics-income__label" id="statistics-income-sources-title">Пожертвования по источникам</h3>
       <dl class="statistics-income__source-list">
