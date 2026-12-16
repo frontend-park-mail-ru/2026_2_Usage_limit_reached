@@ -3,7 +3,7 @@ import { renderLogin, initLogin } from '@/pages/login/login.ts';
 import { renderFeed, initFeed } from '@/pages/feed/feed.ts';
 import { renderSearch, initSearch } from '@/pages/search/search.ts';
 import { renderNotifications, initNotifications } from '@/pages/notifications/notifications.ts';
-import { renderNotificationSettings } from '@/pages/notifications/notificationSettings.ts';
+import { initNotificationSettings, renderNotificationSettings } from '@/pages/notifications/notificationSettings.ts';
 import { renderRegister, initRegister } from '@/pages/register/register.ts';
 import { renderProfile, initProfile } from '@/pages/profile/profile.ts';
 import { renderBecomeAuthor, initBecomeAuthor } from '@/pages/becomeAuthor/becomeAuthor.ts';
@@ -39,7 +39,7 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.feed]: feedRoute,
   [ROUTES.search]: { title: 'Поиск авторов', render: renderSearch, init: initSearch, layout: 'sidebar' },
   [ROUTES.notifications]: { title: 'Уведомления', render: renderNotifications, init: initNotifications, layout: 'sidebar' },
-  [ROUTES.notificationSettings]: { title: 'Настройки уведомлений', render: renderNotificationSettings, layout: 'sidebar' },
+  [ROUTES.notificationSettings]: { title: 'Настройки уведомлений', render: renderNotificationSettings, init: initNotificationSettings, layout: 'sidebar' },
   [ROUTES.login]: { title: 'Вход', render: renderLogin, init: initLogin },
   [ROUTES.register]: { title: 'Регистрация', render: renderRegister, init: initRegister },
   [ROUTES.profile]: { title: 'Мой профиль', render: renderProfile, init: initProfile, layout: 'sidebar' },
@@ -266,7 +266,7 @@ export function initRouter(updateRefreshNotice: SetRefreshNotice): () => void {
       navigate(ROUTES.login, { replace: true, force: true });
     } else if ((status === 'unknown' && [ROUTES.profile, ROUTES.settings].some((path) => path === window.location.pathname))
       || ((status === 'unknown' || changedAccount)
-        && [ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit]
+        && [ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.notificationSettings]
           .some((pattern) => pattern === matchRoute(window.location.pathname)?.pattern))) {
       renderCurrentRoute();
     } else {
