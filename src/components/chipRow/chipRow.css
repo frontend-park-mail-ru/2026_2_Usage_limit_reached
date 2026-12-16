@@ -1,0 +1,122 @@
+.chip-row {
+  --chip-row-edge: 38px;
+
+  position: relative;
+  min-width: 0;
+}
+
+.chip-row__viewport {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  scroll-padding-inline: var(--chip-row-edge);
+}
+
+.chip-row__viewport[data-draggable] {
+  cursor: grab;
+  user-select: none;
+}
+
+.chip-row__viewport[data-dragging],
+.chip-row__viewport[data-dragging] button {
+  cursor: grabbing;
+}
+
+.chip-row__items {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.chip-row__items > button:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 36px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 18px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.chip-row__items button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+
+.chip-row__arrow {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.chip-row__arrow::before {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  width: var(--chip-row-edge);
+  background: linear-gradient(var(--chip-fade-direction), var(--color-background) 55%, transparent);
+  pointer-events: none;
+  content: '';
+}
+
+.chip-row__arrow::after {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: url('/assets/profile/chevron.svg') center no-repeat;
+  transform: rotate(var(--chip-chevron-angle));
+  content: '';
+}
+
+.chip-row__arrow:hover::after {
+  background-color: var(--color-toggle-hover-background);
+}
+
+.chip-row__arrow_back {
+  --chip-fade-direction: to right;
+  --chip-chevron-angle: 90deg;
+
+  left: 0;
+}
+
+.chip-row__arrow_forward {
+  --chip-fade-direction: to left;
+  --chip-chevron-angle: -90deg;
+
+  right: 0;
+}
+
+.chip-row__arrow_back::before {
+  left: 0;
+}
+
+.chip-row__arrow_forward::before {
+  right: 0;
+}
+
+.chip-row__arrow[aria-disabled='true'] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-row__viewport {
+    scroll-behavior: auto;
+  }
+}
