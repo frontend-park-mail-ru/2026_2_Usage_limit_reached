@@ -1,0 +1,130 @@
+.statistics__back {
+  display: none;
+}
+
+.statistics__body {
+  width: min(100% - 96px, 1232px);
+  margin-inline: auto;
+  padding-block: 56px;
+}
+
+.statistics__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin-bottom: 24px;
+}
+
+.statistics__title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 39px;
+}
+
+.statistics__period {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  width: 184px;
+  height: 44px;
+  padding-inline: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 16px;
+  background: var(--color-white);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.statistics__period::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: url('/assets/profile/chevron.svg') center no-repeat;
+}
+
+.statistics__tabs {
+  box-sizing: border-box;
+  width: min(100%, 392px);
+  margin-bottom: 24px;
+}
+
+.statistics__tabs .tabs__tab {
+  flex: 1 1 112px;
+  min-width: 0;
+  padding-inline: 4px;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  line-height: 19px;
+}
+
+.statistics__tabs .tabs__tab:last-child {
+  flex-basis: 152px;
+}
+
+.statistics__tabs .tabs__tab:hover {
+  color: var(--color-text);
+}
+
+.statistics__tabs .tabs__tab[aria-selected='true'] {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--color-text);
+}
+
+@media (max-width: 720px) {
+  .statistics__back {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 52px;
+    padding-inline: 16px;
+    background: var(--color-white);
+    color: var(--color-text);
+    font-size: 16px;
+    line-height: 19px;
+    text-decoration: none;
+  }
+
+  .statistics__back:hover {
+    text-decoration: underline;
+  }
+
+  .statistics__back:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: -2px;
+  }
+
+  .statistics__body {
+    width: calc(100% - 32px);
+    padding-block: 16px 24px;
+  }
+
+  .statistics__header {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .statistics__title {
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 29px;
+  }
+
+  .statistics__period {
+    width: 140px;
+    border-color: color-mix(in srgb, var(--color-text) 50%, transparent);
+  }
+
+  .statistics__tabs {
+    width: 100%;
+    margin-bottom: 16px;
+  }
+
+  .statistics__tabs .tabs__tab:last-child {
+    flex: 0 0 112px;
+  }
+}
