@@ -3,6 +3,7 @@ import { renderLogin, initLogin } from '@/pages/login/login.ts';
 import { renderFeed, initFeed } from '@/pages/feed/feed.ts';
 import { renderSearch, initSearch } from '@/pages/search/search.ts';
 import { renderNotifications, initNotifications } from '@/pages/notifications/notifications.ts';
+import { renderNotificationSettings } from '@/pages/notifications/notificationSettings.ts';
 import { renderRegister, initRegister } from '@/pages/register/register.ts';
 import { renderProfile, initProfile } from '@/pages/profile/profile.ts';
 import { renderBecomeAuthor, initBecomeAuthor } from '@/pages/becomeAuthor/becomeAuthor.ts';
@@ -38,6 +39,7 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.feed]: feedRoute,
   [ROUTES.search]: { title: 'Поиск авторов', render: renderSearch, init: initSearch, layout: 'sidebar' },
   [ROUTES.notifications]: { title: 'Уведомления', render: renderNotifications, init: initNotifications, layout: 'sidebar' },
+  [ROUTES.notificationSettings]: { title: 'Настройки уведомлений', render: renderNotificationSettings, layout: 'sidebar' },
   [ROUTES.login]: { title: 'Вход', render: renderLogin, init: initLogin },
   [ROUTES.register]: { title: 'Регистрация', render: renderRegister, init: initRegister },
   [ROUTES.profile]: { title: 'Мой профиль', render: renderProfile, init: initProfile, layout: 'sidebar' },
@@ -59,7 +61,7 @@ const notFoundRoute: Route = { title: 'Страница не найдена', re
 const PRIVATE_ROUTES: readonly RoutePattern[] = [
   ROUTES.profile, ROUTES.becomeAuthor, ROUTES.settings, ROUTES.settingsTiers, ROUTES.donations, ROUTES.postNew, ROUTES.postEdit,
   ROUTES.settingsTierNew, ROUTES.settingsTierEdit,
-  ROUTES.notifications,
+  ROUTES.notifications, ROUTES.notificationSettings,
 ];
 
 const MOBILE_PLAIN_ROUTES: readonly RoutePattern[] = [
@@ -96,14 +98,15 @@ function getAuthRedirect(path: string, search: URLSearchParams): NavigationPath 
     if (commentPost && commentPost !== '.' && commentPost !== '..') {
       return postRoute(commentPost);
     }
-    if (path === ROUTES.login && search.get('returnTo') === ROUTES.notifications) {
-      return ROUTES.notifications;
+    const returnTo = search.get('returnTo');
+    if (path === ROUTES.login && (returnTo === ROUTES.notifications || returnTo === ROUTES.notificationSettings)) {
+      return returnTo;
     }
     return ROUTES.profile;
   }
   const pattern = matchRoute(path)?.pattern;
-  if (status === 'guest' && pattern === ROUTES.notifications) {
-    return `${ROUTES.login}?${new URLSearchParams({ returnTo: ROUTES.notifications })}`;
+  if (status === 'guest' && (pattern === ROUTES.notifications || pattern === ROUTES.notificationSettings)) {
+    return `${ROUTES.login}?${new URLSearchParams({ returnTo: pattern })}`;
   }
   if (status === 'guest' && pattern && PRIVATE_ROUTES.includes(pattern)) {
     return ROUTES.login;
