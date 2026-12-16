@@ -3,6 +3,7 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { initPasswordToggles } from '@/components/formField/formField.ts';
 import { bindValidation, setFormError } from '@/modules/validation/bindForm.ts';
 import { registerSchema } from '@/modules/validation/schemas.ts';
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/modules/validation/schemas.constants.ts';
 import { signup } from '@/modules/auth/auth.actions.ts';
 import type { SignupData } from '@/modules/api/auth.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
@@ -10,7 +11,8 @@ import { FORM_ERRORS, UNKNOWN_ERROR } from './register.constants.ts';
 
 /** Возвращает HTML страницы регистрации. */
 export function renderRegister(): string {
-  return registerTemplate();
+  const passwordHint = `От ${PASSWORD_MIN} до ${PASSWORD_MAX} символов, хотя бы одна латинская буква и цифра`;
+  return registerTemplate({ passwordHint });
 }
 
 /**
