@@ -130,6 +130,10 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
           if (offline || !isCurrent()) {
             return;
           }
+          if (authStore.getState().status === 'guest') {
+            navigate(ROUTES.login);
+            return;
+          }
           donate.disabled = true;
           try {
             const viewer = await checkSession();
