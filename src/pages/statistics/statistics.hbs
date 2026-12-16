@@ -3,7 +3,32 @@
   <div class="statistics__body">
     <header class="statistics__header">
       <h1 class="statistics__title" id="statistics-title">Статистика</h1>
-      {{#if tabs}}<span class="statistics__period">За 30 дней</span>{{/if}}
+      {{#if period}}
+        <div class="action-menu statistics__period-menu">
+          <button class="action-menu__button statistics__period" type="button" aria-haspopup="menu"
+            aria-expanded="false" aria-controls="statistics-period-menu">
+            <span data-period-label>{{period.label}}</span>
+          </button>
+          <div class="action-menu__list statistics__period-options" id="statistics-period-menu" role="menu" aria-label="Период" hidden>
+            {{#each period.options}}
+              <button class="action-menu__item statistics__period-option" type="button" role="menuitemradio" tabindex="-1"
+                aria-checked="{{#if selected}}true{{else}}false{{/if}}" data-action="{{value}}">
+                {{label}}<span class="statistics__period-check" aria-hidden="true">✓</span>
+              </button>
+            {{/each}}
+          </div>
+          <dialog class="statistics__period-sheet" id="statistics-period-sheet" aria-labelledby="statistics-period-title">
+            <h2 id="statistics-period-title">Период</h2>
+            {{#each period.options}}
+              <button class="action-menu__item statistics__period-option" type="button"
+                aria-pressed="{{#if selected}}true{{else}}false{{/if}}" data-action="{{value}}">
+                {{label}}<span class="statistics__period-check" aria-hidden="true">✓</span>
+              </button>
+            {{/each}}
+            <button class="button button_view_secondary statistics__period-close" type="button" data-modal-close>Закрыть</button>
+          </dialog>
+        </div>
+      {{/if}}
     </header>
     {{#if loading}}
       <p role="status">Проверяем доступ…</p>
