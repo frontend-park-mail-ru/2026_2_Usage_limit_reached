@@ -1,0 +1,9 @@
+<div class="chip-row {{className}}" data-chip-row{{#if hidden}} hidden{{/if}}>
+  <div class="chip-row__viewport" data-chip-viewport>
+    <div class="chip-row__items" data-chip-items role="group" aria-label="{{label}}">
+      {{> @partial-block}}
+    </div>
+  </div>
+  <button class="chip-row__arrow chip-row__arrow_back" type="button" data-chip-back aria-label="Прокрутить список влево" aria-disabled="true" tabindex="-1"></button>
+  <button class="chip-row__arrow chip-row__arrow_forward" type="button" data-chip-forward aria-label="Прокрутить список вправо" aria-disabled="true" tabindex="-1"></button>
+</div>

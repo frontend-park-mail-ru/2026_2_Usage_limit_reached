@@ -4,12 +4,15 @@
     {{> formField id="author-query" name="q" type="search" label="Отображаемое имя или имя пользователя" placeholder="Например, ivan_petrov" large=true}}
     <div class="author-search__filter">
       <button class="button author-search__categories" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="author-categories">Категории</button>
-      <dialog id="author-categories" class="author-search__panel" aria-labelledby="author-categories-title">
+      <dialog id="author-categories" class="author-search__panel" aria-labelledby="author-categories-title" aria-describedby="author-categories-hint">
         <div class="author-search__options">
           <h2 id="author-categories-title">Категории</h2>
-          {{#each categories}}
-            <label class="author-search__option"><input type="checkbox" value="{{this}}"> {{this}}</label>
-          {{/each}}
+          <small id="author-categories-hint">Можно выбрать до {{maxCategories}} категорий</small>
+          <div class="author-search__category-list">
+            {{#each categories}}
+              <label class="author-search__option"><input type="checkbox" value="{{this}}"> {{this}}</label>
+            {{/each}}
+          </div>
           <div class="author-search__actions">
             <button class="button button_view_secondary" type="button" data-category-reset>Сбросить</button>
             <button class="button button_view_primary" type="button" data-category-apply>Применить</button>
@@ -19,11 +22,11 @@
     </div>
     <button class="button button_view_primary author-search__submit" type="submit">Найти</button>
   </form>
-  <div class="author-search__chips" aria-label="Выбранные категории" role="group" hidden>
+  {{#> chipRow className="author-search__chips" label="Выбранные категории" hidden=true}}
     {{#each categories}}
       <button class="author-search__chip" type="button" data-tag="{{this}}" aria-label="Удалить категорию «{{this}}»" hidden>{{this}} <span aria-hidden="true">×</span></button>
     {{/each}}
-  </div>
+  {{/chipRow}}
   <ul class="author-search__results" data-search-results hidden></ul>
   <div class="author-search__status" role="status" data-search-status></div>
   <div class="author-search__retry" data-search-retry hidden>
