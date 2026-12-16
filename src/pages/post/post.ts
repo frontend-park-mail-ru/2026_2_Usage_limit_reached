@@ -18,7 +18,9 @@ import { bindOfflineRecovery, watchOfflineExpiry } from '@/modules/offline/offli
 import { getOfflineDeadline } from '@/modules/offline/offline.deadline.ts';
 import { expireOfflinePublications } from '@/modules/offline/offline.storage.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
-import { createPostComment, deletePost, deletePostComment, getPost, setPostCommentLike, updatePostComment } from '@/modules/api/posts.ts';
+import {
+  createPostComment, deletePost, deletePostComment, getPost, recordPostView, setPostCommentLike, updatePostComment,
+} from '@/modules/api/posts.ts';
 import type { ListedPostComment, Post } from '@/modules/api/posts.types.ts';
 import type { PostCommentActions } from '@/components/postComments/postCommentActions.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
@@ -214,7 +216,7 @@ function bindDonate(root: HTMLElement, post: Post, beforeAction: () => boolean, 
   const dialog = new DonateDialog(requireElement<HTMLDialogElement>(root, '.donate-dialog'), isSessionValid);
   requireElement(root, '[data-donate]').addEventListener('click', () => {
     if (beforeAction()) {
-      dialog.open(post.author);
+      dialog.open(post.author, post.id);
     }
   });
   return dialog;
@@ -252,6 +254,8 @@ function bindLike(root: HTMLElement, post: Post, beforeAction: () => boolean): v
  */
 export function initPost(root: HTMLElement, navigate: Navigate, params: RouteParams, setRefreshNotice: SetRefreshNotice): () => void {
   const unbindAvatarFallback = bindAvatarFallback(root);
+  let viewRequest: AbortController | undefined;
+  let hasRenderedPost = false;
   let active = true;
   let request = 0;
   let disposeActions: (() => void) | undefined;
@@ -281,12 +285,13 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
     return status + (user?.id ?? '');
   };
 
-  const load = async () => {
+  const retryLoad = () => { void load(true); };
+  const load = async (allowView = false) => {
     const id = ++request;
     const keepOffline = offlinePost && renderedSession === sessionKey()
       && getOfflineDeadline(offlinePost.offline_cache_until) !== undefined;
     busy = true;
-    setRefreshNotice(needsRetry ? { pending: true } : null, () => { void load(); });
+    setRefreshNotice(needsRetry ? { pending: true } : null, retryLoad);
     const isCurrent = () => active && request === id;
     disposeBody?.();
     disposeBody = undefined;
@@ -355,6 +360,23 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         navigate(withPostReturnPath(postEditRoute(post.id), getPostReturnPath()), { replace: true });
         return;
       }
+      const onPostRendered = () => {
+        const firstRender = !hasRenderedPost;
+        hasRenderedPost = true;
+        // Просмотр возможен при открытии или ручном повторе до первого показа поста.
+        if (allowView && firstRender && isCurrent() && !offline && navigator.onLine && post.id === params.id
+          && post.status === 'published' && context && !isOwner && isSessionCurrent(context)) {
+          const controller = new AbortController();
+          viewRequest = controller;
+          void recordPostView(post.id, controller.signal).catch((error: unknown) => {
+            // Сбой фоновой записи сам по себе не подтверждает завершение сессии.
+            if (error instanceof ApiError && error.isUnauthorized && isCurrent() && !controller.signal.aborted
+              && isSessionCurrent(context) && version === getSessionVersion()) {
+              void checkSession().catch(() => undefined);
+            }
+          });
+        }
+      };
       const beforeAction = () => {
         if (!isCurrent() || offline) {
           return false;
@@ -407,6 +429,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         if (like) {
           bindLockedLike(like, post.id, post);
         }
+        onPostRendered();
         return;
       }
       const showComments = post.status === 'published' && !offline;
@@ -426,6 +449,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         }
         offlinePost = post;
         expiry.refresh();
+        onPostRendered();
         return;
       }
       const unbindAttachments = bindPostAttachments(body, post.attachments ?? []);
@@ -470,11 +494,12 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         const currentDialog = donateDialog;
         disposeActions = () => currentDialog.destroy();
       }
+      onPostRendered();
     } finally {
       if (id === request) {
         loadingCard?.removeAttribute('aria-busy');
         busy = false;
-        setRefreshNotice(needsRetry ? { pending: false } : null, () => { void load(); });
+        setRefreshNotice(needsRetry ? { pending: false } : null, retryLoad);
         if (recoverAfterLoad) {
           recoverAfterLoad = false;
           if (active && needsRetry) {
@@ -499,6 +524,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
     }
   }, () => active && needsRetry && !root.querySelector('dialog[open]'));
   const handleOffline = () => {
+    viewRequest?.abort();
     offline = true;
     needsRetry = true;
     donateDialog?.setReadOnly(true);
@@ -510,16 +536,17 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
       accessAction.setAttribute('aria-disabled', 'true');
       accessAction.removeAttribute('href');
     }
-    setRefreshNotice({ pending: busy }, () => { void load(); });
+    setRefreshNotice({ pending: busy }, retryLoad);
     if (!busy && disposeBody) {
       void load();
     }
   };
   window.addEventListener('offline', handleOffline);
-  void load();
+  void load(true);
 
   return () => {
     active = false;
+    viewRequest?.abort();
     unbindRecovery();
     expiry.destroy();
     window.removeEventListener('offline', handleOffline);

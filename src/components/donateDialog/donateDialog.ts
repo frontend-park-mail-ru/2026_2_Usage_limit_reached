@@ -19,6 +19,7 @@ import {
   DEFAULT_AMOUNT,
   DONATE_ERROR,
   DONATE_ERROR_MESSAGES,
+  DONATE_POST_ERROR,
   DONATE_TITLES,
   PAYMENT_FAILED_ERROR,
   SENDING_LABEL,
@@ -42,7 +43,7 @@ export class DonateDialog {
   private readonly onSubmit: (event: SubmitEvent) => void;
   private readonly isSessionValid: () => boolean;
   private readonly unbindAvatarFallback: () => void;
-  private author: PostAuthor | null = null;
+  private recipient: { author: PostAuthor; postId: string | null } | null = null;
   private requestKey: string | null = null;
   private sendLabel = '';
   private hasSubmitted = false;
@@ -77,7 +78,7 @@ export class DonateDialog {
     this.unsubscribeAuth = authStore.subscribe(() => {
       if (this.context && !isSessionCurrent(this.context)) {
         this.context = undefined;
-        this.author = null;
+        this.recipient = null;
         this.resetForm();
         this.modal.close();
       }
@@ -85,19 +86,20 @@ export class DonateDialog {
   }
 
   /**
-   * Открывает форму, сохраняя ввод для того же автора и контекста сессии.
+   * Открывает форму, сохраняя ввод для того же автора, источника и сессии.
    * @param author
+   * @param postId ID исходного поста или null для профиля.
    */
-  open(author: PostAuthor): void {
+  open(author: PostAuthor, postId: string | null): void {
     const context = getSessionContext();
     if (!context || this.isSending || this.destroyed) {
       return;
     }
-    if (this.author?.id !== author.id || this.context !== context) {
+    if (this.recipient?.author.id !== author.id || this.recipient.postId !== postId || this.context !== context) {
       this.resetForm();
     }
     this.context = context;
-    this.author = author;
+    this.recipient = { author, postId };
     setFieldError(this.form, 'amount', null);
     setFieldError(this.form, 'message', null);
     setAlert(this.error, null);
@@ -117,7 +119,7 @@ export class DonateDialog {
   destroy(): void {
     this.destroyed = true;
     this.context = undefined;
-    this.author = null;
+    this.recipient = null;
     this.resetForm();
     this.unsubscribeAuth();
     this.unbindAvatarFallback();
@@ -127,7 +129,7 @@ export class DonateDialog {
     this.modal.destroy();
   }
 
-  /** Очищает ввод после успеха, смены получателя или сессии. */
+  /** Очищает ввод после успеха, смены получателя, источника или сессии. */
   private resetForm(): void {
     this.requestKey = null;
     this.hasSubmitted = false;
@@ -253,10 +255,11 @@ export class DonateDialog {
   /** Отправляет пожертвование и показывает итог. */
   private async send(): Promise<void> {
     const context = this.context;
-    const author = this.author;
-    if (!author || !context || !isSessionCurrent(context) || this.isSending || this.readOnly || this.destroyed || !this.isSessionValid()) {
+    const recipient = this.recipient;
+    if (!recipient || !context || !isSessionCurrent(context) || this.isSending || this.readOnly || this.destroyed || !this.isSessionValid()) {
       return;
     }
+    const { author, postId } = recipient;
     const { amount, message } = this.values();
     const amountMinor = toMinor(Number(amount));
     const requestKey = this.requestKey ?? createUuid();
@@ -265,6 +268,7 @@ export class DonateDialog {
     try {
       const result = await sendDonation(author.id, {
         request_key: requestKey,
+        post_id: postId,
         amount_minor: amountMinor,
         currency: 'RUB',
         message: message || null,
@@ -295,6 +299,10 @@ export class DonateDialog {
         throw err;
       }
       if (!this.dialog.open || this.requestKey !== requestKey) {
+        return;
+      }
+      if (!err.isCsrfError && err.status === 400 && err.code === 'invalid_post_id') {
+        this.showError(DONATE_POST_ERROR);
         return;
       }
       if (!err.isCsrfError && err.status === 409) {
