@@ -5,7 +5,7 @@
     </div>
   </section>
 {{else}}
-<section class="profile" aria-label="Профиль"{{#if offline}} data-offline-copy{{/if}}>
+<section class="profile{{#if hasAuthor}} profile_author-owner{{/if}}" aria-label="Профиль"{{#if offline}} data-offline-copy{{/if}}>
   <div class="profile__summary">
     {{#if profileMissing}}
       <p class="profile__error">Нет сохранённого профиля. Попробуйте обновить страницу позже.</p>
@@ -28,6 +28,7 @@
     <div class="profile__actions">
       <a class="button button_view_secondary profile__button profile__button-edit" href="/settings" data-link>Редактировать профиль</a>
       <a class="button button_view_secondary profile__button profile__button-donations" href="/donations" data-link>Пожертвования</a>
+      {{#if hasAuthor}}<button class="button button_view_secondary profile__button profile__button-statistics" type="button" disabled>Статистика</button>{{/if}}
     </div>
     {{/if}}
   </div>
