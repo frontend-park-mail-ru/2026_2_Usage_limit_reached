@@ -413,57 +413,74 @@
   display: none;
 }
 
-.profile__author-invite {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 128px;
-  min-height: 320px;
+.profile__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
+  gap: 16px;
   margin-top: 24px;
-  padding: 32px 16px;
-  border-radius: 16px;
-  background: var(--color-profile-author-background);
-  box-sizing: border-box;
 }
 
-.profile__author-content {
+.profile__option {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 16px;
-  flex: 0 1 505px;
-  max-width: 505px;
-  min-width: 0;
-}
-
-.profile__author-title {
-  max-width: 464px;
-  min-height: 78px;
-  margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 39px;
+  box-sizing: border-box;
+  min-height: 232px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--color-white);
   overflow-wrap: anywhere;
 }
 
-.profile__author-text {
-  min-height: 57px;
+.profile__option-content {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.profile__option-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile__option h2 {
   margin: 0;
   font-size: 16px;
+  font-weight: 700;
   line-height: 19px;
-  overflow-wrap: anywhere;
 }
 
-.profile__button-become-author {
-  width: 100%;
+.profile__option p {
+  max-width: 456px;
+  margin: 0;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  line-height: 19px;
+}
+
+.profile__option-link {
+  width: 176px;
+  min-height: 44px;
   padding: 8px 16px;
-  line-height: 20px;
+  line-height: 19px;
 }
 
-.profile__author-image {
-  flex-shrink: 0;
-  max-width: 100%;
-  height: auto;
+.profile__option-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+}
+
+.profile__option-icon_search::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  background: #1e1e1e;
+  mask: url('/assets/sidebar/search.svg') center / contain no-repeat;
 }
 
 @media (max-width: 1280px) {
@@ -483,16 +500,6 @@
   .profile__summary-public .profile__avatar {
     width: 80px;
     height: 80px;
-  }
-
-  .profile__author-invite {
-    flex-direction: column;
-    gap: 32px;
-  }
-
-  .profile__author-content {
-    flex: 0 1 auto;
-    width: 100%;
   }
 }
 
@@ -815,8 +822,7 @@
     white-space: normal;
   }
 
-  .profile .posts-list__empty-posts,
-  .profile__author-invite {
+  .profile .posts-list__empty-posts {
     min-height: 0;
     gap: 16px;
     padding: 16px;
@@ -826,10 +832,5 @@
   .profile .posts-list__empty-button {
     width: 100%;
     min-width: 0;
-  }
-
-  .profile__author-title,
-  .profile__author-text {
-    min-height: 0;
   }
 }
