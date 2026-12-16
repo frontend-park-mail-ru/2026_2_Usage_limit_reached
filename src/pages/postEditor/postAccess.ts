@@ -19,6 +19,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   const error = requireElement<HTMLElement>(form, '#post-access-tier-error');
   const retry = requireElement<HTMLButtonElement>(form, '[data-post-access-retry]');
   const publicLabel = 'Для всех';
+  const mobile = window.matchMedia('(max-width: 1024px)');
   const savedLabel = 'Сохранённый уровень';
   const unavailableTier = 'Один из уровней больше недоступен. Выберите другой уровень или «Для всех»';
   const schedule = requireElement<HTMLElement>(form, '[data-access-schedule]');
@@ -181,7 +182,10 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   savedSchedule.forEach(appendStage);
   addStage.addEventListener('click', () => appendStage(), { signal });
   const updateHint = (tierId: string | null) => {
-    hint.textContent = tierId ? 'Пост увидят подписчики этого уровня и уровней выше' : 'Пост будет доступен всем';
+    const archived = mobile.matches && tiers.some(({ id, status }) => id === tierId && status === 'archived');
+    hint.toggleAttribute('data-archived', archived);
+    hint.textContent = archived ? 'Можно сохранить архивный уровень или выбрать другой'
+      : tierId ? 'Пост увидят подписчики этого уровня и уровней выше' : 'Пост будет доступен всем';
   };
   input.value = initialTierId ? savedLabel : publicLabel;
   updateHint(initialTierId);
@@ -194,6 +198,11 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     }
   }, { signal });
   retry.addEventListener('click', () => { void load(); }, { signal });
+  mobile.addEventListener('change', () => {
+    if (select && !input.disabled) {
+      renderOptions();
+    }
+  }, { signal });
   signal.addEventListener('abort', () => select?.destroy(), { once: true });
 
   void load();
@@ -264,11 +273,16 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     ];
     for (const tier of tiers) {
       if (tier.id === savedTierId || (tier.status === 'open' && tier.id !== rejectedTierId)) {
-        options.push({
+        const option = {
           id: tier.id,
           label: tierLabel(tier),
           detail: `${formatMoney(tier.price_minor, tier.currency)} в месяц`,
-        });
+        };
+        if (mobile.matches && tier.status === 'archived') {
+          options.unshift(option);
+        } else {
+          options.push(option);
+        }
       }
     }
     if (savedTierId && !options.some(({ id }) => id === savedTierId)) {
@@ -297,6 +311,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
         input.value = label;
       }
     });
+    updateHint(selectedTierId);
     select = new Select(root);
   }
 

@@ -1,4 +1,5 @@
 import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
+import { ConfirmDialog } from '@/components/confirmDialog/confirmDialog.ts';
 import type { RichEditor } from '@/components/richEditor/richEditor.ts';
 import { uploadAttachment } from '@/modules/api/attachments.ts';
 import type { AttachmentType, PostAttachment } from '@/modules/api/attachments.ts';
@@ -6,6 +7,7 @@ import { ApiError } from '@/modules/api/request.ts';
 import { isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { bindAttachmentDeletion } from './attachmentDeletion.ts';
 import { ATTACHMENT_OPTIONS, validateAttachment } from './attachmentValidation.ts';
 import { showAttachmentPreview } from './attachmentPreview.ts';
 
@@ -23,7 +25,15 @@ export function bindAttachments(
   const input = requireElement<HTMLInputElement>(picker, 'input[type="file"]');
   const template = requireElement<HTMLTemplateElement>(form, '[data-attachment-template]');
   const cardTemplate = requireElement<HTMLElement>(template.content, '[data-attachment]');
+  const dialogElement = requireElement<HTMLDialogElement>(form, '#remove-attachment-dialog');
+  const dialog = new ConfirmDialog(dialogElement);
+  const description = requireElement<HTMLElement>(dialogElement, '.confirm-dialog__text');
+  const cancel = requireElement<HTMLButtonElement>(dialogElement, '.confirm-dialog__button-cancel');
+  description.id = 'remove-attachment-description';
+  dialogElement.setAttribute('aria-describedby', description.id);
   const byId = new Map(attachments.map((attachment) => [attachment.id, attachment]));
+  const abortUploads = new WeakMap<HTMLElement, () => void>();
+  let restoreSelection: (() => void) | undefined;
   let before: ChildNode | null = null;
   let type: AttachmentType = 'image';
 
@@ -46,14 +56,42 @@ export function bindAttachments(
     }
   });
 
-  function makeCard(onRemove?: () => void): HTMLElement {
-    const card = cardTemplate.cloneNode(true) as HTMLElement;
-    requireElement(card, '.post-editor__attachment-close').addEventListener('click', () => {
-      onRemove?.();
+  function confirmRemoval(card: HTMLElement, restore?: () => void): void {
+    if (dialogElement.open) {
+      return;
+    }
+    restoreSelection = restore;
+    const name = requireElement(card, '[data-attachment-name]').textContent;
+    description.textContent = `Файл „${name}“ будет убран из текста поста.`;
+    if (!restore) {
+      requireElement<HTMLButtonElement>(card, '.post-editor__attachment-close').focus({ preventScroll: true });
+    }
+    dialog.open(null, async () => {
+      restoreSelection = undefined;
+      dialog.close();
+      abortUploads.get(card)?.();
       editor.removeAttachment(card);
       onChange();
-      add.focus();
+      return null;
     });
+    cancel.focus({ preventScroll: true });
+  }
+
+  dialogElement.addEventListener('close', () => {
+    if (!dialogElement.open) {
+      const restore = restoreSelection;
+      restoreSelection = undefined;
+      restore?.();
+    }
+  }, { signal });
+  bindAttachmentDeletion(requireElement(form, '.rich-editor__content'), confirmRemoval, signal);
+
+  function makeCard(onRemove?: () => void): HTMLElement {
+    const card = cardTemplate.cloneNode(true) as HTMLElement;
+    if (onRemove) {
+      abortUploads.set(card, onRemove);
+    }
+    requireElement(card, '.post-editor__attachment-close').addEventListener('click', () => confirmRemoval(card));
     return card;
   }
 
@@ -69,6 +107,11 @@ export function bindAttachments(
     }
   }
 
+  input.addEventListener('cancel', () => {
+    if (!form.inert && isSessionCurrent(context)) {
+      add.focus({ preventScroll: true });
+    }
+  }, { signal });
   input.addEventListener('change', () => {
     const selected = input.files?.[0];
     input.value = '';
@@ -110,28 +153,36 @@ export function bindAttachments(
         }
       } catch (error) {
         if (card.isConnected && !uploadSignal.aborted && isSessionCurrent(context)) {
-          const wasVisible = card.getBoundingClientRect().bottom <= window.innerHeight;
           const rejected = error instanceof ApiError && (error.status === 413 || error.status === 415);
           show(rejected ? error.text : 'Не удалось загрузить файл', true, !rejected);
-          if (wasVisible) {
-            card.scrollIntoView({ block: 'nearest' });
-          }
         }
       } finally {
         pending = undefined;
       }
     }
 
-    retry.addEventListener('click', () => { void upload(file); });
+    retry.addEventListener('pointerdown', (event) => {
+      if (event.button === 0) {
+        event.preventDefault();
+      }
+    });
+    retry.addEventListener('click', () => {
+      if (document.activeElement === retry) {
+        editor.focusText();
+      }
+      void upload(file);
+    });
     if (issue) {
       const limit = ATTACHMENT_OPTIONS[type].maxMiB;
       show(issue === 'size' ? `Файл слишком большой. Выберите файл размером до ${limit} МиБ`
         : 'Этот формат файла не подходит. Выберите другой', true);
     }
     void upload(file);
-    card.scrollIntoView({ block: 'nearest' });
   }, { signal });
-  signal.addEventListener('abort', () => menu.destroy(), { once: true });
+  signal.addEventListener('abort', () => {
+    menu.destroy();
+    dialog.destroy();
+  }, { once: true });
 
   return {
     getUnfinished: () => [...form.querySelectorAll('[data-attachment]:not([data-attachment-id])')]
