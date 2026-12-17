@@ -1,12 +1,11 @@
 import type { StatisticsSubscribers, StatisticsTierActivity } from '@/modules/api/statistics.types.ts';
+import { formatSelectedDate } from './statisticsChartDates.ts';
 import './statisticsSubscribersChart.css';
 
 const formatNumber = new Intl.NumberFormat('ru');
 const compactNumber = new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 });
 const fullDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const calendarDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const shortDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-const monthDate = new Intl.DateTimeFormat('ru', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 type ChartTier = Pick<StatisticsTierActivity, 'id' | 'name'> & { color: string };
 type Series = { name: string; values: (number | null)[] } & Partial<ChartTier>;
@@ -31,17 +30,6 @@ function buildSeries(values: (number | null)[], xAt: (index: number) => number, 
       return { line, area: `${line} L ${part[part.length - 1].x} 100 L ${part[0].x} 100 Z` };
     }),
   };
-}
-
-function formatSelectedDate(from: Date, to: Date, monthly: boolean, acrossYears: boolean): string {
-  if (!monthly) {
-    return (acrossYears ? fullDate : shortDate).format(from);
-  }
-  const endOfMonth = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() + 1, 0));
-  if (from.getUTCDate() === 1 && to.getTime() === endOfMonth.getTime()) {
-    return monthDate.format(from);
-  }
-  return from.getTime() === to.getTime() ? fullDate.format(from) : fullDate.formatRange(from, to);
 }
 
 /** Готовит шкалу и отдельные участки линии между неизвестными точками. */
