@@ -1,0 +1,66 @@
+<section class="{{#if error}}statistics-income{{else if empty}}statistics-income{{else}}statistics-subscribers{{/if}}"
+  aria-label="Активные подписчики за период">
+  {{#if loading}}
+    <h2 class="statistics-subscribers__title">Активные</h2>
+    <p role="status">Загружаем данные о подписчиках…</p>
+  {{else if error}}
+    <div class="statistics-income__error">
+      <span class="statistics-income__error-icon" aria-hidden="true">!</span>
+      <p class="statistics-income__label" role="alert">Не удалось загрузить подписчиков</p>
+      <button class="button statistics-income__retry" type="button" data-subscribers-retry>Повторить</button>
+    </div>
+  {{else if empty}}
+    <p class="statistics-income__label" role="status">За этот период данных нет</p>
+    <p class="statistics-income__hint">Выберите другой период</p>
+  {{else}}
+    <h2 class="statistics-subscribers__title">Активные</h2>
+    <dl class="statistics-subscribers__summary">
+      <div>
+        <dt>На конец периода</dt>
+        <dd class="statistics-subscribers__end">
+          <strong>{{active}}</strong>
+          <span class="statistics-subscribers__change{{#if increasing}} statistics-subscribers__change_up{{else if decreasing}} statistics-subscribers__change_down{{/if}}">
+            {{change}} за период
+          </span>
+        </dd>
+      </div>
+      <div>
+        <dt>Новые подписки<span class="statistics-subscribers__period"> за период</span></dt>
+        <dd><strong>{{added}}</strong></dd>
+      </div>
+    </dl>
+    {{#with chart}}
+      <div class="subscribers-chart" aria-hidden="true">
+        <div class="subscribers-chart__scale">
+          {{#each ticks}}<span>{{label}}</span>{{/each}}
+        </div>
+        <svg class="subscribers-chart__plot">
+          {{#each ticks}}
+            <line class="subscribers-chart__grid" x2="100%" y1="{{position}}%" y2="{{position}}%" />
+          {{/each}}
+          <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {{#each paths}}
+              <path class="subscribers-chart__area" d="{{area}}" />
+              <path class="subscribers-chart__line" d="{{line}}" vector-effect="non-scaling-stroke" />
+            {{/each}}
+          </svg>
+          {{#each samples}}
+            {{#with position}}<circle class="subscribers-chart__dot" cx="{{x}}%" cy="{{y}}%" r="3.1" />{{/with}}
+          {{/each}}
+        </svg>
+        <div class="subscribers-chart__dates">
+          {{#each samples}}<span>{{label}}</span>{{/each}}
+        </div>
+      </div>
+      <div class="subscribers-chart__data">
+        <table>
+          <caption>Динамика активных подписчиков</caption>
+          <thead><tr><th scope="col">Период</th><th scope="col">Активные подписчики</th></tr></thead>
+          <tbody>
+            {{#each samples}}<tr><th scope="row">{{dates}}</th><td>{{count}}</td></tr>{{/each}}
+          </tbody>
+        </table>
+      </div>
+    {{/with}}
+  {{/if}}
+</section>

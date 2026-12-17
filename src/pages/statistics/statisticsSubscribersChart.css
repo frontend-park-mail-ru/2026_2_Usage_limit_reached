@@ -1,0 +1,71 @@
+.subscribers-chart {
+  --subscribers-plot-height: 205px;
+  --subscribers-scale-width: 36px;
+  display: grid;
+  grid-template-columns: minmax(var(--subscribers-scale-width), max-content) minmax(0, 1fr);
+  column-gap: 12px;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  font-size: 14px;
+  line-height: 16px;
+}
+
+.subscribers-chart__scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(var(--subscribers-plot-height) + 16px);
+  white-space: nowrap;
+}
+
+.subscribers-chart__plot {
+  display: block;
+  width: 100%;
+  height: var(--subscribers-plot-height);
+  margin-block: 8px;
+}
+
+.subscribers-chart__plot,
+.subscribers-chart__plot > svg { overflow: visible; }
+
+.subscribers-chart__grid {
+  stroke: color-mix(in srgb, var(--color-text) 12%, transparent);
+  shape-rendering: crispEdges;
+}
+
+.subscribers-chart__line {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.subscribers-chart__dot { fill: var(--color-primary); }
+.subscribers-chart__area { fill: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+
+.subscribers-chart__dates {
+  position: relative;
+  grid-column: 2;
+  height: 17px;
+  overflow: hidden;
+  line-height: 17px;
+}
+
+.subscribers-chart__dates > span { position: absolute; visibility: hidden; white-space: nowrap; }
+.subscribers-chart__dates > [data-shown] { visibility: visible; }
+
+.subscribers-chart__data {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .subscribers-chart {
+    --subscribers-plot-height: 214px;
+    --subscribers-scale-width: 32px;
+  }
+}
