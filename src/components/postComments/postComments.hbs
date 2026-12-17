@@ -12,6 +12,18 @@
     <span class="post-comments__avatar"></span>
     <span class="post-comments__skeleton-field"></span>
   </div>
+  {{#if canComment}}
+    <div data-comment-recovery></div>
+    <template data-comment-recovery-template>
+      <div class="post-comments__recovered-draft" data-comment-recovery-draft>
+        <p>Адресат удалён. Скопируйте текст и нажмите «Ответить» под другим комментарием.</p>
+        <label class="post-comment-form__control">
+          <textarea class="post-comment-form__text" aria-label="Черновик ответа удалённому комментарию" rows="2" readonly></textarea>
+        </label>
+        <button class="post-comments__action" type="button" data-comment-recovery-close>Закрыть черновик</button>
+      </div>
+    </template>
+  {{/if}}
   <div class="post-comments__content" data-comments-content aria-busy="true">
     <ul class="post-comments__list" data-comments-list role="list"></ul>
     <div class="post-comments__skeleton" data-comments-skeleton aria-hidden="true">
