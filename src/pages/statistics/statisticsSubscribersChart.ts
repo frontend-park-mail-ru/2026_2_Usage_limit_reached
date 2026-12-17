@@ -5,10 +5,13 @@ const formatNumber = new Intl.NumberFormat('ru');
 const compactNumber = new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 });
 const fullDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const calendarDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const shortDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const monthDate = new Intl.DateTimeFormat('ru', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 type ChartTier = Pick<StatisticsTierActivity, 'id' | 'name'> & { color: string };
+type Series = { name: string; values: (number | null)[] } & Partial<ChartTier>;
 
-function buildSeries(values: (number | null)[], top: number, bottom: number) {
+function buildSeries(values: (number | null)[], xAt: (index: number) => number, yAt: (value: number) => number) {
   const segments: { x: number; y: number }[][] = [];
   let segment: { x: number; y: number }[] = [];
   values.forEach((value, index) => {
@@ -18,8 +21,7 @@ function buildSeries(values: (number | null)[], top: number, bottom: number) {
       if (!segment.length) {
         segments.push(segment);
       }
-      const x = values.length === 1 ? 50 : index / (values.length - 1) * 100;
-      segment.push({ x, y: (top - value) / (top - bottom) * 100 });
+      segment.push({ x: xAt(index), y: yAt(value) });
     }
   });
   return {
@@ -31,9 +33,20 @@ function buildSeries(values: (number | null)[], top: number, bottom: number) {
   };
 }
 
+function formatSelectedDate(from: Date, to: Date, monthly: boolean, acrossYears: boolean): string {
+  if (!monthly) {
+    return (acrossYears ? fullDate : shortDate).format(from);
+  }
+  const endOfMonth = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() + 1, 0));
+  if (from.getUTCDate() === 1 && to.getTime() === endOfMonth.getTime()) {
+    return monthDate.format(from);
+  }
+  return from.getTime() === to.getTime() ? fullDate.format(from) : fullDate.formatRange(from, to);
+}
+
 /** Готовит шкалу и отдельные участки линии между неизвестными точками. */
 export function buildSubscribersChart({ points, group_by, period }: StatisticsSubscribers, tiers?: ChartTier[]) {
-  const series = tiers
+  const series: Series[] = tiers
     ? tiers.map(({ id, name, color }) => ({ id, name, color, values: points.map((point) => point.by_tier?.[id] ?? null) }))
     : [{ name: 'Активные подписчики', values: points.map((point) => point.active_count) }];
   let minimum = Infinity;
@@ -58,19 +71,33 @@ export function buildSubscribersChart({ points, group_by, period }: StatisticsSu
   const top = Math.max(bottom + 2 * step, Math.ceil(maximum / step) * step);
   const intervals = Math.round((top - bottom) / step);
   const axisNumber = tiers && top >= 1_000_000 ? compactNumber : formatNumber;
+  const acrossYears = period.from.slice(0, 4) !== period.to.slice(0, 4);
+  const xAt = (index: number) => points.length === 1 ? 50 : index / (points.length - 1) * 100;
+  const yAt = (value: number) => (top - value) / (top - bottom) * 100;
   const labels = new Intl.DateTimeFormat('ru', {
     day: group_by === 'day' ? 'numeric' : undefined,
     month: 'short',
-    year: period.from.slice(0, 4) === period.to.slice(0, 4) ? undefined : 'numeric',
+    year: acrossYears ? 'numeric' : undefined,
     timeZone: 'UTC',
   });
 
   const samples = points.map(({ from, to }, index) => {
-    const start = fullDate.format(calendarDate(from));
+    const date = calendarDate(from);
+    const end = calendarDate(to);
+    const start = fullDate.format(date);
+    const counts = series.map(({ values }) => values[index] === null ? 'Нет данных' : formatNumber.format(values[index]));
     return {
-      label: labels.format(calendarDate(from)),
-      dates: from === to ? start : `${start} — ${fullDate.format(calendarDate(to))}`,
-      counts: series.map(({ values }) => values[index] === null ? 'Нет данных' : formatNumber.format(values[index])),
+      label: labels.format(date),
+      dates: from === to ? start : `${start} — ${fullDate.format(end)}`,
+      counts,
+      details: tiers && {
+        x: xAt(index),
+        date: formatSelectedDate(date, end, group_by === 'month', acrossYears),
+        dense: tiers.length > 4,
+        rows: points[index].by_tier === null ? [] : series.map(({ name, color, values }, tierIndex) => ({
+          name, color, count: counts[tierIndex], y: values[index] === null ? null : yAt(values[index]),
+        })),
+      },
     };
   });
   return {
@@ -79,6 +106,8 @@ export function buildSubscribersChart({ points, group_by, period }: StatisticsSu
       position: index / intervals * 100,
       label: axisNumber.format(top - index * step),
     })),
-    series: series.map(({ values, ...legend }) => ({ ...legend, ...buildSeries(values, top, bottom) })),
+    series: series.map(({ values, ...legend }) => ({ ...legend, ...buildSeries(values, xAt, yAt) })),
   };
 }
+
+export type SubscribersChart = NonNullable<ReturnType<typeof buildSubscribersChart>>;

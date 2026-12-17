@@ -67,15 +67,17 @@
           {{/with}}
         {{/if}}
         {{#with chart}}
-          <div class="subscribers-chart{{#if ../byTier}} subscribers-chart_tiers{{/if}}{{#if ../../manyTiers}} subscribers-chart_dense{{/if}}" aria-hidden="true">
-            <div class="subscribers-chart__scale">
+          <div class="subscribers-chart{{#if ../byTier}} subscribers-chart_tiers{{/if}}{{#if ../../manyTiers}} subscribers-chart_dense{{/if}}"
+            {{#if ../byTier}}tabindex="0" role="group" aria-label="График подписчиков по уровням. Стрелки меняют дату"
+            {{else}}aria-hidden="true"{{/if}}>
+            <div class="subscribers-chart__scale" aria-hidden="true">
               {{#each ticks}}<span>{{label}}</span>{{/each}}
             </div>
-            <svg class="subscribers-chart__plot">
+            <svg class="subscribers-chart__plot" aria-hidden="true">
               {{#each ticks}}
                 <line class="subscribers-chart__grid" x2="100%" y1="{{position}}%" y2="{{position}}%" />
               {{/each}}
-              {{#each series}}
+              <g>{{#each series}}
                 <g{{#if id}} data-tier-series="{{id}}" color="{{color}}"{{/if}}>
                   <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
                     {{#each paths}}
@@ -87,9 +89,14 @@
                     <circle class="subscribers-chart__dot{{#if isolated}} subscribers-chart__dot_isolated{{/if}}" cx="{{x}}%" cy="{{y}}%" r="3.1" />
                   {{/each}}
                 </g>
-              {{/each}}
+              {{/each}}</g>
+              {{#if ../byTier}}<g class="subscribers-chart__cursor" hidden></g>{{/if}}
             </svg>
-            <div class="subscribers-chart__dates">
+            {{#if ../byTier}}
+              <div class="subscribers-chart__tooltip" aria-hidden="true" tabindex="-1" hidden></div>
+              <div class="subscribers-chart__data" role="status" aria-atomic="true"></div>
+            {{/if}}
+            <div class="subscribers-chart__dates" aria-hidden="true">
               {{#each samples}}<span>{{label}}</span>{{/each}}
             </div>
           </div>
