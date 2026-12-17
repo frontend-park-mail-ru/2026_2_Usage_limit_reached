@@ -5,6 +5,7 @@ import type { StatisticsPeriodQuery } from '@/modules/api/statistics.types.ts';
 import { checkSession, getSessionContext, getSessionVersion } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { bindActiveSubscribers } from './statisticsActiveSubscribers.ts';
 import { bindStatisticsIncome } from './statisticsIncome.ts';
 import { bindStatisticsPeriod, DEFAULT_STATISTICS_PERIOD, STATISTICS_PERIOD_MENU } from './statisticsPeriod.ts';
 import { bindStatisticsPosts } from './statisticsPosts.ts';
@@ -66,7 +67,10 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
       };
       const income = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, onAccessDenied);
       const posts = bindStatisticsPosts(requireElement(root, '#statistics-panel-posts'), context, onAccessDenied);
-      const subscribers = bindStatisticsSubscribers(requireElement(root, '#statistics-panel-subscribers'), context, onAccessDenied);
+      const subscriberPanel = requireElement(root, '#statistics-panel-subscribers');
+      subscriberPanel.innerHTML = '<div data-subscribers-trends tabindex="-1"></div><div data-active-subscribers tabindex="-1"></div>';
+      const subscribers = bindStatisticsSubscribers(requireElement(subscriberPanel, '[data-subscribers-trends]'), context, onAccessDenied);
+      const activeSubscribers = bindActiveSubscribers(requireElement(subscriberPanel, '[data-active-subscribers]'), context, onAccessDenied);
       const updatePanels = () => {
         income.update(period, activeTab === 'income');
         posts.update(period, activeTab === 'posts');
@@ -76,10 +80,14 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
         activeTab = value;
         panels.forEach((panel) => { panel.hidden = panel.dataset.statisticsPanel !== value; });
         updatePanels();
+        activeSubscribers.update(activeTab === 'subscribers');
       });
       disposeIncome = income.destroy;
       disposePosts = posts.destroy;
-      disposeSubscribers = subscribers.destroy;
+      disposeSubscribers = () => {
+        subscribers.destroy();
+        activeSubscribers.destroy();
+      };
       disposePeriod = bindStatisticsPeriod(requireElement(root, '.statistics__period-menu'), (value) => {
         period = value;
         updatePanels();
