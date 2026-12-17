@@ -100,7 +100,7 @@
   visibility: visible;
 }
 
-.statistics__period-sheet {
+.statistics__sheet {
   position: fixed;
   inset: auto 0 0;
   box-sizing: border-box;
@@ -117,21 +117,21 @@
   color: var(--color-text);
 }
 
-.statistics__period-sheet[open] {
+.statistics__sheet[open] {
   display: grid;
   grid-auto-rows: max-content;
   gap: 8px;
 }
 
-html:has(.statistics__period-sheet[open]) {
+html:has(.statistics__sheet[open]) {
   overflow: hidden;
 }
 
-.statistics__period-sheet::backdrop {
+.statistics__sheet::backdrop {
   background: color-mix(in srgb, var(--color-text) 50%, transparent);
 }
 
-.statistics__period-sheet h2 {
+.statistics__sheet h2 {
   margin: 0;
   font-size: 24px;
   font-weight: 500;
