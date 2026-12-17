@@ -1,16 +1,29 @@
 import { requireElement } from '@/utils/helpers/dom.ts';
-import type { SubscribersChart } from './statisticsSubscribersChart.ts';
-import tooltipTemplate from './statisticsSubscribersTooltip.hbs';
+import tooltipTemplate from './statisticsChartTooltip.hbs';
+import './statisticsChartTooltip.css';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const TOOLTIP_GAP = 16;
 const TAP_TOLERANCE = 10;
 
-/** Показывает значения уровней для ближайшей даты на графике. */
-export function bindSubscribersTooltip(chart: HTMLElement, samples: SubscribersChart['samples']) {
-  const plot = requireElement<SVGSVGElement>(chart, '.subscribers-chart__plot');
-  const cursor = requireElement<SVGGElement>(plot, '.subscribers-chart__cursor');
-  const tooltip = requireElement<HTMLElement>(chart, '.subscribers-chart__tooltip');
+export interface ChartTooltipPoint {
+  /** Положение указателя в процентах ширины области построения. */
+  x: number;
+  date: string;
+  dense?: boolean;
+  rows: readonly { name: string; color?: string; count: string }[];
+}
+
+interface ChartTooltipOptions {
+  plot: SVGSVGElement;
+  points: readonly (ChartTooltipPoint | undefined)[];
+  /** Выбирает группу по доле ширины области построения от 0 до 1. */
+  selectIndex: (fraction: number) => number;
+  highlight: (index: number | null) => void;
+}
+
+/** Подключает управление подсказкой и позиционирует её около выбранной группы. */
+export function bindChartTooltip(chart: HTMLElement, { plot, points, selectIndex, highlight }: ChartTooltipOptions) {
+  const tooltip = requireElement<HTMLElement>(chart, '.statistics-chart-tooltip');
   const status = requireElement<HTMLElement>(chart, '[role="status"]');
   const controller = new AbortController();
   const { signal } = controller;
@@ -21,41 +34,26 @@ export function bindSubscribersTooltip(chart: HTMLElement, samples: SubscribersC
 
   function close(): void {
     selected = -1;
-    cursor.setAttribute('hidden', '');
+    keyboard = false;
+    touchStart = undefined;
+    highlight(null);
     tooltip.hidden = true;
     status.textContent = '';
   }
 
   function show(index: number, plotBox: DOMRect, announce = keyboard): void {
-    const details = samples[index]?.details;
+    const details = points[index];
     if (!details || index === selected) {
       return;
     }
     selected = index;
     selectedWidth = plotBox.width;
-    const x = `${details.x}%`;
-    const guide = document.createElementNS(SVG_NS, 'line');
-    guide.setAttribute('x1', x);
-    guide.setAttribute('x2', x);
-    guide.setAttribute('y2', '100%');
-    cursor.replaceChildren(guide);
-    for (const { y, color } of details.rows) {
-      if (y === null || !color) {
-        continue;
-      }
-      const marker = document.createElementNS(SVG_NS, 'circle');
-      marker.setAttribute('cx', x);
-      marker.setAttribute('cy', `${y}%`);
-      marker.setAttribute('r', '3');
-      marker.setAttribute('fill', color);
-      cursor.append(marker);
-    }
+    highlight(index);
     tooltip.innerHTML = tooltipTemplate(details);
     if (announce) {
       const values = details.rows.map(({ name, count }) => `${name}: ${count}`);
       status.textContent = `${details.date}. ${values.join('. ') || 'Нет данных за этот период'}`;
     }
-    cursor.removeAttribute('hidden');
     tooltip.hidden = false;
     tooltip.scrollTop = 0;
     tooltip.toggleAttribute('data-scrollable', tooltip.scrollHeight > tooltip.clientHeight);
@@ -78,7 +76,7 @@ export function bindSubscribersTooltip(chart: HTMLElement, samples: SubscribersC
 
   function indexAt(clientX: number, box: DOMRect): number {
     const fraction = Math.min(1, Math.max(0, (clientX - box.left) / box.width));
-    return Math.round(fraction * (samples.length - 1));
+    return selectIndex(fraction);
   }
 
   plot.addEventListener('pointermove', (event) => {
@@ -134,18 +132,15 @@ export function bindSubscribersTooltip(chart: HTMLElement, samples: SubscribersC
   tooltip.addEventListener('mousedown', (event) => { event.preventDefault(); }, { signal });
 
   chart.addEventListener('focus', () => {
-    keyboard = chart.matches(':focus-visible');
-    if (keyboard) {
+    if (chart.matches(':focus-visible')) {
       close();
-      show(samples.length - 1, plot.getBoundingClientRect());
+      keyboard = true;
+      show(points.length - 1, plot.getBoundingClientRect());
     }
   }, { signal });
-  chart.addEventListener('blur', () => {
-    keyboard = false;
-    close();
-  }, { signal });
+  chart.addEventListener('blur', close, { signal });
   chart.addEventListener('keydown', (event) => {
-    const last = samples.length - 1;
+    const last = points.length - 1;
     const current = selected < 0 ? last : selected;
     const index = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: last }[event.key];
     if (index !== undefined) {
@@ -163,7 +158,6 @@ export function bindSubscribersTooltip(chart: HTMLElement, samples: SubscribersC
   }, { signal });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !event.defaultPrevented && selected !== -1) {
-      keyboard = false;
       close();
     }
   }, { signal });
