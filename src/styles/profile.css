@@ -730,7 +730,6 @@
 
   .profile__actions .profile__button-statistics {
     display: inline-flex;
-    cursor: default;
   }
 
   .profile_author-owner .profile__button-donations,

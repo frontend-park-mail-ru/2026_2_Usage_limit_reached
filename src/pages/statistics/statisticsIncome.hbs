@@ -1,7 +1,5 @@
 <div class="statistics-income">
-  {{#if loading}}
-    <p role="status">Загружаем данные о доходе…</p>
-  {{else if error}}
+  {{#if error}}
     <div class="statistics-income__error">
       <span class="statistics-income__error-icon" aria-hidden="true">!</span>
       <p class="statistics-income__label" role="alert">Не удалось загрузить данные о доходе</p>
@@ -11,21 +9,31 @@
     <p class="statistics-income__label" role="status">За этот период данных нет</p>
     <p class="statistics-income__hint">Выберите другой период</p>
   {{else}}
+    {{#if loading}}<p class="statistics__loading-status" role="status">Загружаем данные о доходе…</p>{{/if}}
     <div class="statistics-income__summary">
       <div>
         <h2 class="statistics-income__label">Доход за период</h2>
-        <p class="statistics-income__total">{{total}}</p>
+        {{#if loading}}
+          <span class="statistics-skeleton statistics-income__total-placeholder" aria-hidden="true"></span>
+        {{else}}
+          <p class="statistics-income__total">{{total}}</p>
+        {{/if}}
       </div>
       <dl class="statistics-income__breakdown">
         {{#each breakdown}}
           <div class="statistics-income__entry statistics-income__entry_{{kind}}">
             <dt>{{label}}</dt>
-            <dd>{{amount}}</dd>
+            <dd>{{#if ../loading}}<span class="statistics-skeleton statistics-income__amount-placeholder" aria-hidden="true"></span>{{else}}{{amount}}{{/if}}</dd>
           </div>
         {{/each}}
       </dl>
     </div>
-    {{#with chart}}
+    {{#if loading}}
+      <section class="income-chart" aria-labelledby="income-chart-title">
+        <h3 class="statistics-income__label" id="income-chart-title">Динамика дохода</h3>
+        <div class="statistics-skeleton statistics-skeleton_chart income-chart__placeholder" aria-hidden="true"></div>
+      </section>
+    {{else with chart}}
       <section class="income-chart" aria-labelledby="income-chart-title">
         <div class="income-chart__header">
           <h3 class="statistics-income__label" id="income-chart-title">{{title}}</h3>
@@ -70,12 +78,15 @@
           </table>
         </div>
       </section>
-    {{/with}}
+    {{/if}}
     <section class="statistics-income__sources" aria-labelledby="statistics-income-sources-title">
       <h3 class="statistics-income__label" id="statistics-income-sources-title">Пожертвования по источникам</h3>
       <dl class="statistics-income__source-list">
         {{#each sources}}
-          <div class="statistics-income__entry"><dt>{{label}}</dt><dd>{{amount}}</dd></div>
+          <div class="statistics-income__entry">
+            <dt>{{label}}</dt>
+            <dd>{{#if ../loading}}<span class="statistics-skeleton statistics-income__amount-placeholder" aria-hidden="true"></span>{{else}}{{amount}}{{/if}}</dd>
+          </div>
         {{/each}}
       </dl>
     </section>

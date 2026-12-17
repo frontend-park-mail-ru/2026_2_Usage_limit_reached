@@ -8,6 +8,9 @@ import { bindStatisticsChartLabels } from './statisticsChartLabels.ts';
 import { buildIncomeChart } from './statisticsIncomeChart.ts';
 import incomeTemplate from './statisticsIncome.hbs';
 
+const BREAKDOWN = [{ kind: 'subscriptions', label: 'Подписки' }, { kind: 'donations', label: 'Пожертвования' }];
+const SOURCES = [{ label: 'Из постов' }, { label: 'Из профиля' }];
+
 const hasKnownAmount = ({ subscriptions_minor, donations_minor }: StatisticsIncomeAmounts): boolean =>
   subscriptions_minor !== null || donations_minor !== null;
 
@@ -23,8 +26,8 @@ function renderIncome(income: StatisticsIncome): string {
   const money = (minor: number | null) => minor === null ? '—' : formatMoney(minor, currency).replace(/[\u00A0\u202F](?=\d)/gu, ' ');
   const total = subscriptions_minor === null || donations_minor === null ? null : subscriptions_minor + donations_minor;
   const sources = [
-    { label: 'Из постов', amount: money(donation_sources?.posts_minor ?? null) },
-    { label: 'Из профиля', amount: money(donation_sources?.profile_minor ?? null) },
+    { ...SOURCES[0], amount: money(donation_sources?.posts_minor ?? null) },
+    { ...SOURCES[1], amount: money(donation_sources?.profile_minor ?? null) },
   ];
   if (donation_sources && donation_sources.unknown_minor > 0) {
     sources.push({ label: 'Источник неизвестен', amount: money(donation_sources.unknown_minor) });
@@ -32,8 +35,8 @@ function renderIncome(income: StatisticsIncome): string {
   return incomeTemplate({
     total: money(total),
     breakdown: [
-      { kind: 'subscriptions', label: 'Подписки', amount: money(subscriptions_minor) },
-      { kind: 'donations', label: 'Пожертвования', amount: money(donations_minor) },
+      { ...BREAKDOWN[0], amount: money(subscriptions_minor) },
+      { ...BREAKDOWN[1], amount: money(donations_minor) },
     ],
     sources,
     chart: hasChart ? buildIncomeChart(income) : undefined,
@@ -58,7 +61,7 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
     const { signal } = controller;
     const canRender = () => isCurrent() && !signal.aborted;
     root.setAttribute('aria-busy', 'true');
-    root.innerHTML = incomeTemplate({ loading: true });
+    root.innerHTML = incomeTemplate({ loading: true, breakdown: BREAKDOWN, sources: SOURCES });
     try {
       const income = await runSessionRequest(context, () => getStatisticsIncome(value, signal).catch((error: unknown) => {
         signal.throwIfAborted();

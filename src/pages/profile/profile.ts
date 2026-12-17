@@ -97,6 +97,7 @@ export function buildProfileViewModel(
     name: profile?.user.nickname ?? '',
     username: profile ? `@${profile.user.username}` : '',
     hasAuthor: !!profile?.author,
+    statisticsHref: ROUTES.statistics,
     bio: profile?.author?.bio ?? '',
     avatarUrl: avatarUrl ?? AVATAR_PLACEHOLDER,
     needsPayout,
