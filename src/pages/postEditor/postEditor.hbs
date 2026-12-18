@@ -59,6 +59,14 @@
     <h1 class="post-editor__heading" id="post-editor-heading" tabindex="-1">{{heading}}</h1>
   </header>
 
+  <button class="post-editor__to-top" type="button" aria-label="В начало редактора" data-editor-to-top hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5m-6 6 6-6 6 6"/>
+    </svg>
+    <span>В начало</span>
+    <span class="post-editor__to-top-hint" aria-hidden="true">Вернуться к началу</span>
+  </button>
+
   <form class="post-editor__form" id="post-editor-form" novalidate>
     {{> alert className="post-editor__alert"}}
     <button class="button button_view_secondary post-editor__refresh" type="button" data-refresh-post hidden>Обновить пост</button>
