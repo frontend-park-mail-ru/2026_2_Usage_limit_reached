@@ -10,6 +10,7 @@
   .author-search__skeleton .author-search__avatar,
   .author-search__lines span,
   .post-page__skeleton :is(span, .post-page__skeleton-media),
+  .post-comments__skeleton span,
   .post-editor_skeleton :is(.post-editor__skeleton-heading, .post-editor__skeleton-title div, .post-editor__skeleton-lines span,
     .post-editor__skeleton-media, .post-editor__skeleton-settings span, .post-editor__actions span),
   .settings__skeleton span,

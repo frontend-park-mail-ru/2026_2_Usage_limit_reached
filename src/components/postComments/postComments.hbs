@@ -1,0 +1,29 @@
+<section class="post-comments" aria-labelledby="post-comments-title">
+  <header class="post-comments__header">
+    <h2 id="post-comments-title">Комментарии <span data-comments-count hidden></span></h2>
+    <div data-comments-sort hidden>
+      {{> sortMenu id="post-comments-sort" currentLabel=currentLabel options=options}}
+    </div>
+  </header>
+  <div class="post-comments__content" data-comments-content aria-busy="true">
+    <ul class="post-comments__list" data-comments-list role="list"></ul>
+    <div class="post-comments__skeleton" data-comments-skeleton aria-hidden="true">
+      {{#each skeletonRows}}
+        <div class="post-comments__row">
+          <span class="post-comments__avatar"></span>
+          <div class="post-comments__skeleton-lines">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+      {{/each}}
+    </div>
+    <p class="post-comments__message" data-comments-empty role="status" hidden>Комментариев пока нет</p>
+    <div class="post-comments__feedback" data-comments-error hidden>
+      <p class="post-comments__message" role="alert">Не удалось загрузить комментарии</p>
+      <button class="button button_view_secondary" type="button" data-comments-retry>Повторить</button>
+    </div>
+    <button class="button button_view_secondary" type="button" data-comments-more hidden>Показать ещё</button>
+  </div>
+</section>

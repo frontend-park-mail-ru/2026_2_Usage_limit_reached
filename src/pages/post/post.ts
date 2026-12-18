@@ -23,6 +23,7 @@ import { ApiError } from '@/modules/api/request.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
 import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { bindPostAttachments } from './postAttachments.ts';
+import { bindPostComments } from '@/components/postComments/postComments.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
 import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
@@ -406,7 +407,8 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         }
         return;
       }
-      root.innerHTML = postTemplate({ ...buildViewModel(post, isOwner && !offline), offline });
+      const showComments = post.status === 'published' && !offline;
+      root.innerHTML = postTemplate({ ...buildViewModel(post, isOwner && !offline), offline, showComments });
       const body = requireElement<HTMLElement>(root, '[data-post-body]');
       body.innerHTML = sanitizeHtml(post.body, !offline);
       addPostSourceToLinks(body, post.id);
@@ -424,7 +426,12 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         expiry.refresh();
         return;
       }
-      disposeBody = bindPostAttachments(body, post.attachments ?? []);
+      const unbindAttachments = bindPostAttachments(body, post.attachments ?? []);
+      const unbindComments = showComments ? bindPostComments(root, post.id) : undefined;
+      disposeBody = () => {
+        unbindAttachments();
+        unbindComments?.();
+      };
       bindLike(root, post, beforeAction);
       if (isOwner) {
         disposeActions = bindOwnerActions(root, post, navigate, beforeAction);
