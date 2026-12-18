@@ -65,6 +65,24 @@
   font-weight: 600;
 }
 
+/* При команде bold браузер учитывает только явное оформление подзаголовка. */
+.rich-text.rich-editor__content_formatting-bold h3 {
+  font-weight: 400;
+}
+
+.rich-editor__block-option[aria-disabled='true'],
+.rich-editor__tool-bold[aria-disabled='true'],
+.rich-editor__tool-list-bullet[aria-disabled='true'],
+.rich-editor__tool-list-numbered[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rich-editor__block-hint {
+  margin: 4px 8px 8px;
+  font-size: 13px;
+}
+
 .rich-editor__block-option[aria-checked='true']::after {
   content: '';
   flex-shrink: 0;
