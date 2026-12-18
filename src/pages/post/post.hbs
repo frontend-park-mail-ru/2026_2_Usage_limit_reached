@@ -1,11 +1,29 @@
-{{#if message}}
+{{#if loading}}
   <section class="post-page" aria-label="Публикация">
-    {{#if isError}}<a class="post-page__back" href="/feed" data-link data-back>← Лента</a>{{/if}}
-    <p class="{{#if isError}}post-page__load-error{{else}}post-page__loading{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
+    <a class="post-page__back" href="/feed" data-link data-back>← Лента</a>
+    <p class="post-page__loading-status" role="status">{{message}}</p>
+    <article class="post-page__card post-page__skeleton" aria-busy="true">
+      <div class="post-page__skeleton-content" aria-hidden="true">
+      <header class="post-page__header">
+        <span class="post-page__avatar"></span>
+        <div class="post-page__meta post-page__skeleton-meta"><span></span><span></span></div>
+      </header>
+      <div class="post-page__skeleton-title"><span></span><span></span></div>
+      {{#each skeletonSections}}
+        <div class="post-page__skeleton-lines"><span></span><span></span></div>
+        {{#unless @last}}<div class="post-page__skeleton-media"></div>{{/unless}}
+      {{/each}}
+      </div>
+    </article>
+  </section>
+{{else if message}}
+  <section class="post-page" aria-label="Публикация">
+    <a class="post-page__back" href="/feed" data-link data-back>← Лента</a>
+    <p class="post-page__load-error" role="status">{{message}}</p>
   </section>
 {{else if unavailable}}
   <section class="post-page" aria-labelledby="post-page-unavailable">
-    <a class="post-page__back" href="/profile" data-link data-back>← Профиль</a>
+    <a class="post-page__back" href="{{back.href}}" data-link>← {{back.label}}</a>
     <div class="post-page__card post-page__card-unavailable">
       <h1 class="post-page__title" id="post-page-unavailable">Публикация недоступна</h1>
       {{#if restricted}}
@@ -20,13 +38,15 @@
   <a class="post-page__back" href="/profile" data-link data-back>← Профиль</a>
   <article class="post-page__card{{#if lockedCoverUrl}} post-page__card-with-cover{{/if}}">
     <header class="post-page__header">
-      <img class="post-page__avatar" src="{{avatarUrl}}" alt="" data-avatar />
-      <div class="post-page__meta">
-        <a class="post-page__author post-page__author-link" href="{{authorHref}}" data-link data-author-profile>{{authorName}}</a>
-        {{#if publishedAt}}
-          <time class="post-page__date" datetime="{{publishedAt}}">{{dateLabel}}</time>
-        {{/if}}
-      </div>
+      <a class="post-page__author-link" href="{{authorHref}}" data-link data-author-profile>
+        <img class="post-page__avatar" src="{{avatarUrl}}" alt="" data-avatar />
+        <span class="post-page__meta">
+          <span class="post-page__author">{{authorName}}</span>
+          {{#if publishedAt}}
+            <time class="post-page__date" datetime="{{publishedAt}}">{{dateLabel}}</time>
+          {{/if}}
+        </span>
+      </a>
       {{#if isOwner}}
         {{> actionMenu id="post-page-menu" label="Действия с постом" divided=true items=menuItems className="post-page__menu"}}
       {{/if}}
@@ -41,6 +61,9 @@
         <a class="button button_view_primary post-page__access-action" href="{{accessHref}}" data-link>{{accessAction}}</a>
       {{/if}}
     </div>
+    {{#unless offline}}
+      <footer class="post-page__footer">{{> likeButton liked=liked count=likesCount}}</footer>
+    {{/unless}}
     {{else}}
     <div class="rich-text post-page__body" data-post-body></div>
     <footer class="post-page__footer">
@@ -63,7 +86,7 @@
         errorTitle="Не удалось удалить пост" cancelLabel="Отмена" confirmLabel="Удалить"
         errorCancelLabel="Закрыть" errorConfirmLabel="Повторить удаление"}}
   {{else}}
-    {{> donateDialog}}
+    {{> donateDialog successCloseLabel="Вернуться к посту"}}
   {{/if}}
   {{/unless}}
 </section>

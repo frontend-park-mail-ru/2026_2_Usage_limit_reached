@@ -1,13 +1,47 @@
-{{#if message}}
+{{#if editing}}
+  <div class="post-editor post-editor_form post-editor_skeleton" aria-label="Редактор поста" data-editor-step="content">
+    <header class="post-editor__bar">
+      <span class="post-editor__back post-editor__skeleton-back" aria-hidden="true" data-editor-exit>
+        <span class="post-editor__back-profile">← Мой профиль</span><span class="post-editor__back-mobile">← Назад</span>
+      </span>
+      <div class="post-editor__skeleton-heading" aria-hidden="true"></div>
+    </header>
+    <p class="post-editor__skeleton-status" role="status">{{message}}</p>
+    <div class="post-editor__form" aria-busy="true">
+      <div class="post-editor__card" data-editor-content aria-hidden="true">
+        <div class="post-editor__skeleton-title"><div></div></div>
+        <div class="post-editor__skeleton-tools" inert>
+          {{#> richEditor id="post-editor-skeleton-body"}}
+            <div class="rich-editor__attachment-slot">
+              <button class="action-menu__button post-editor__attachment-add" type="button" disabled></button>
+            </div>
+          {{/richEditor}}
+        </div>
+        <div class="post-editor__skeleton-lines"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="post-editor__skeleton-media"></div>
+        <div class="post-editor__skeleton-lines"><span></span><span></span><span></span></div>
+      </div>
+      <div class="post-editor__settings post-editor__skeleton-settings" aria-hidden="true">
+        <div><span></span><span></span><span></span><span></span><span></span></div>
+        <div><span></span><span></span></div>
+      </div>
+    </div>
+    <div class="post-editor__actions" aria-hidden="true"><span></span></div>
+  </div>
+{{else if message}}
   <section class="post-editor" aria-label="Редактор поста">
     <p class="{{#if isError}}post-editor__load-error{{else}}post-editor__loading{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
   </section>
 {{else if unavailable}}
   <section class="post-editor" aria-labelledby="post-editor-unavailable">
-    <a class="post-editor__back post-editor__back-page" href="/profile" data-link>← Мой профиль</a>
+    <a class="post-editor__back post-editor__back-page" href="{{back.href}}" data-link>← {{back.label}}</a>
     <div class="post-editor__card post-editor__card-unavailable">
       <h1 class="post-editor__unavailable-title" id="post-editor-unavailable">Публикация недоступна</h1>
-      <p class="post-editor__unavailable-text">Автор удалил публикацию или ссылка больше не работает. Вернитесь в профиль автора</p>
+      {{#if restricted}}
+        <p class="post-editor__unavailable-text">Редактировать публикацию может только её автор.</p>
+      {{else}}
+        <p class="post-editor__unavailable-text">Проверьте ссылку на публикацию.</p>
+      {{/if}}
     </div>
   </section>
 {{else}}
@@ -24,6 +58,14 @@
     </span>
     <h1 class="post-editor__heading" id="post-editor-heading" tabindex="-1">{{heading}}</h1>
   </header>
+
+  <button class="post-editor__to-top" type="button" aria-label="В начало редактора" data-editor-to-top hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5m-6 6 6-6 6 6"/>
+    </svg>
+    <span>В начало</span>
+    <span class="post-editor__to-top-hint" aria-hidden="true">Вернуться к началу</span>
+  </button>
 
   <form class="post-editor__form" id="post-editor-form" novalidate>
     {{> alert className="post-editor__alert"}}
@@ -65,15 +107,17 @@
     <div class="post-editor__settings" data-editor-settings>
       <section class="post-access" aria-labelledby="post-access-heading">
         <h2 class="post-cover__heading" id="post-access-heading">Доступ к посту</h2>
-        {{> select id="post-access-tier" name="post-access-tier" label="Минимальный уровень" mobileLabel="При публикации"}}
+        {{> select id="post-access-tier" name="post-access-tier" label="От уровня и выше"}}
         <p class="post-cover__hint" data-post-access-hint></p>
         <p class="post-cover__status" data-post-access-status role="status"></p>
         <button class="button button_view_secondary" type="button" data-post-access-retry hidden>Повторить</button>
+        <button class="button button_view_secondary" type="button" data-post-access-reset-initial hidden>Отменить правку начального доступа</button>
         <div class="post-access__schedule" data-access-schedule role="group" aria-label="Этапы доступа">
           <p class="post-cover__hint" data-stage-zone hidden></p>
           <p class="post-cover__status post-cover__status_error" data-schedule-error role="status"></p>
           <div data-access-stages></div>
-          <button class="button button_view_secondary" type="button" data-stage-add>Добавить этап</button>
+          <button class="button button_view_secondary" type="button" data-stage-add aria-describedby="post-access-schedule-hint">Добавить этап</button>
+          <p class="post-cover__hint" id="post-access-schedule-hint">Выберите, когда и для кого изменится доступ к посту</p>
           <template data-access-stage>
             <details class="post-access__stage">
               <summary>

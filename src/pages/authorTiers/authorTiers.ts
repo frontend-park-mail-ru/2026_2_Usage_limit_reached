@@ -1,12 +1,12 @@
 import { getMyTiers } from '@/modules/api/tiers.ts';
 import { checkSession, getSessionContext, runSessionRequest } from '@/modules/auth/auth.actions.ts';
-import { bindSubscriptionTiers } from '@/components/subscriptionTiers/subscriptionTiers.ts';
+import { bindSubscriptionTiers, TIER_SKELETON_CARDS } from '@/components/subscriptionTiers/subscriptionTiers.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import authorTiersTemplate from './authorTiers.hbs';
 
 /** Возвращает страницу управления уровнями автора. */
 export function renderAuthorTiers(): string {
-  return authorTiersTemplate({});
+  return authorTiersTemplate({ skeletonCards: TIER_SKELETON_CARDS });
 }
 
 /** Проверяет права и загружает открытые и архивные уровни. */
