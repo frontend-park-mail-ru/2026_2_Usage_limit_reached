@@ -1,5 +1,6 @@
 import template from './postComments.hbs';
 import commentRows from './commentRows.hbs';
+import { bindCommentThreads, repliesLabel } from './postCommentThreads.ts';
 import { SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
 import { getPostComments } from '@/modules/api/posts.ts';
 import type { PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
@@ -15,7 +16,7 @@ export function bindPostComments(
   root: HTMLElement,
   postId: string,
   canComment: boolean,
-  sendComment: (text: string) => Promise<PostComment | undefined>,
+  sendComment: (text: string, parentId?: string) => Promise<PostComment | undefined>,
 ): () => void {
   const mount = requireElement<HTMLElement>(root, '[data-post-comments]');
   const loginHref = `${ROUTES.login}?${new URLSearchParams({ comment_post: postId })}`;
@@ -32,23 +33,50 @@ export function bindPostComments(
   const error = requireElement<HTMLElement>(mount, '[data-comments-error]');
   const more = requireElement<HTMLButtonElement>(mount, '[data-comments-more]');
   const retry = requireElement<HTMLButtonElement>(mount, '[data-comments-retry]');
-  const seen = new Set<string>();
-  const postedRows = new Map<string, HTMLElement>();
+
   let sort: PostCommentsSort = SORT_OPTIONS[0].value;
   let cursor: string | null = null;
   let currentRequest: AbortController | undefined;
 
-  const renderRows = (items: PostComment[]) => commentRows({
+  let countRequest: AbortController | undefined;
+  const renderRows = (items: PostComment[], replyTo?: string) => commentRows({
+    canComment,
     comments: items.map((item) => ({
       ...item,
+      replyTo, repliesLabel: repliesLabel(item.replies_count),
       avatarUrl: item.author?.avatar_url ?? AVATAR_PLACEHOLDER,
       dateLabel: formatPostDate(item.created_at),
     })),
   });
 
+  const renderPage = (target: Element, items: PostComment[], replyTo?: string) => {
+    const ids = new Set([...target.children].map((row) => row.getAttribute('data-comment-id')));
+    const previews = target.querySelectorAll<HTMLElement>(':scope > [data-comment-preview]');
+    previews.forEach((row) => ids.delete(row.getAttribute('data-comment-id')));
+    const uniqueItems = new Map(items.map((item) => [item.id, item]));
+    const comments = [...uniqueItems.values()].filter(({ id }) => !ids.has(id));
+    const start = target.childElementCount;
+    target.insertAdjacentHTML('beforeend', renderRows(comments, replyTo));
+    const appended = [...target.children].slice(start);
+    for (const row of previews) {
+      const confirmed = appended.find((item) => item.getAttribute('data-comment-id') === row.dataset.commentId);
+      if (confirmed) {
+        row.removeAttribute('data-comment-preview');
+        confirmed.replaceWith(row);
+      } else {
+        target.append(row);
+      }
+    }
+  };
+  const showPreview = (target: Element, comment: PostComment, replyTo?: string) => {
+    target.insertAdjacentHTML('beforeend', renderRows([comment], replyTo));
+    requireElement(target, ':scope > li:last-child').setAttribute('data-comment-preview', '');
+  };
+
   const load = async () => {
     currentRequest?.abort();
     const request = new AbortController();
+    const countAtStart = countRequest;
     currentRequest = request;
     skeleton.hidden = cursor !== null;
     empty.hidden = error.hidden = true;
@@ -65,18 +93,12 @@ export function bindPostComments(
           || !page.next_cursor || page.next_cursor === cursor))) {
         throw new Error('Invalid comments page');
       }
-      const uniqueItems = new Map(page.items.map((item) => [item.id, item]));
-      const comments = [...uniqueItems.values()].filter(({ id }) => !seen.has(id));
-      list.insertAdjacentHTML('beforeend', renderRows(comments));
-      comments.forEach(({ id }) => {
-        seen.add(id);
-        postedRows.get(id)?.remove();
-        postedRows.delete(id);
-      });
-      list.append(...postedRows.values());
+      renderPage(list, page.items);
       cursor = page.next_cursor;
       const hasRows = list.childElementCount > 0;
-      count.textContent = String(page.total_count);
+      if (countAtStart === countRequest) {
+        count.textContent = String(page.total_count);
+      }
       count.hidden = sorter.hidden = !hasRows;
       empty.hidden = hasRows || cursor !== null;
       more.hidden = cursor === null;
@@ -96,8 +118,10 @@ export function bindPostComments(
 
   const reload = () => {
     cursor = null;
-    seen.clear();
-    list.replaceChildren(...postedRows.values());
+    countRequest?.abort();
+    threads.reset();
+    commentForm?.reset();
+    list.replaceChildren(...list.querySelectorAll(':scope > [data-comment-preview]'));
     void load();
   };
   const menu = new SortMenu(requireElement(mount, '.sort-menu'), (selected) => {
@@ -108,20 +132,35 @@ export function bindPostComments(
     sort = option.value;
     reload();
   });
-  const onPosted = (comment: PostComment) => {
-    list.insertAdjacentHTML('beforeend', renderRows([comment]));
-    postedRows.set(comment.id, requireElement<HTMLElement>(list, ':scope > li:last-child'));
-    reload();
+  const threads = bindCommentThreads(mount, postId, { renderPage, showPreview }, () => sort,
+    (parent) => commentForm?.reply(parent));
+  const onPosted = (comment: PostComment, parent?: HTMLElement) => {
+    if (!parent) {
+      showPreview(list, comment);
+      reload();
+      return;
+    }
+    threads.add(parent, comment);
+    countRequest?.abort();
+    const request = new AbortController();
+    countRequest = request;
+    void getPostComments(postId, sort, null, request.signal).then((page) => {
+      if (!request.signal.aborted && Number.isSafeInteger(page?.total_count) && page.total_count >= 0) {
+        count.textContent = String(page.total_count);
+      }
+    }).catch(() => undefined);
   };
-  const unbindForm = canComment
-    ? bindPostCommentForm(requireElement<HTMLFormElement>(mount, '[data-post-comment-form]'), sendComment, onPosted)
+  const commentForm = canComment
+    ? bindPostCommentForm(requireElement(mount, '[data-comment-form-home]'), sorter, sendComment, onPosted)
     : undefined;
   more.onclick = retry.onclick = () => { void load(); };
   void load();
   return () => {
     currentRequest?.abort();
+    countRequest?.abort();
+    threads.destroy();
     menu.destroy();
-    unbindForm?.();
+    commentForm?.destroy();
     more.onclick = retry.onclick = null;
   };
 }

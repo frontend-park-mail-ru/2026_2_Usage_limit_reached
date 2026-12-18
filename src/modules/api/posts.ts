@@ -1,7 +1,7 @@
 import { request } from './request.ts';
 import type {
-  CreatedPost, CreatedPostComment, FeedQuery, Post, PostCommentInput, PostCommentsPage, PostCommentsSort,
-  PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
+  CreatedPost, CreatedPostComment, FeedQuery, Post, PostCommentInput, PostCommentListPage,
+  PostCommentsPage, PostCommentsSort, PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
 } from './posts.types.ts';
 
 /**
@@ -77,6 +77,18 @@ export const getPostComments = (
   signal: AbortSignal,
 ) => request<PostCommentsPage>(
   `${postPath(id)}/comments?${buildPostsQuery({ sort, cursor })}`,
+  { signal },
+);
+
+/** @throws {ApiError} */
+export const getPostCommentReplies = (
+  postId: string,
+  commentId: string,
+  sort: PostCommentsSort,
+  cursor: string | null,
+  signal: AbortSignal,
+) => request<PostCommentListPage>(
+  `${postPath(postId)}/comments/${encodeURIComponent(commentId)}/replies?${buildPostsQuery({ sort, cursor })}`,
   { signal },
 );
 
