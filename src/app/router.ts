@@ -26,7 +26,7 @@ import { bindLinks } from '@/utils/helpers/bindLinks.ts';
 import { checkSession } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
-import { ROUTES, matchRoute, subscriptionRoute } from './paths.ts';
+import { ROUTES, matchRoute, postRoute, subscriptionRoute } from './paths.ts';
 import type { NavigateOptions, NavigationPath, RoutePattern } from './paths.ts';
 import type { Layout, LeaveGuard, Route } from './router.types.ts';
 
@@ -88,6 +88,10 @@ function getAuthRedirect(path: string, search: URLSearchParams): NavigationPath 
       const target = subscriptionRoute(author);
       const postId = search.get('post_id');
       return postId ? `${target}?${new URLSearchParams({ post_id: postId })}` : target;
+    }
+    const commentPost = path === ROUTES.login && search.get('comment_post');
+    if (commentPost && commentPost !== '.' && commentPost !== '..') {
+      return postRoute(commentPost);
     }
     return ROUTES.profile;
   }

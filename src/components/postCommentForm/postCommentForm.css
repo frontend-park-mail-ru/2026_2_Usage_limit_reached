@@ -1,0 +1,72 @@
+.post-comment-form,
+.post-comment-form__guest {
+  margin: 0 0 16px;
+}
+
+.post-comment-form__control {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 16px;
+}
+
+.post-comment-form__control:focus-within { border-color: var(--color-primary); }
+.post-comment-form__control:has([aria-invalid='true']) { border-color: var(--color-error); }
+
+.post-comment-form__text {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px 8px;
+  border: 0;
+  box-sizing: border-box;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 19px;
+  resize: vertical;
+}
+
+.post-comment-form__text:focus { outline: none; }
+.post-comment-form__text::placeholder { color: var(--color-input-placeholder); }
+
+.post-comment-form__send {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 42px;
+}
+
+.post-comment-form__error { margin: 8px 0 0; overflow-wrap: anywhere; }
+
+.post-comment-form__guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-toggle-hover-background);
+}
+
+.post-comment-form__guest p { margin: 0; }
+
+.post-comment-form__guest .button {
+  width: auto;
+  min-width: 88px;
+  height: 44px;
+  line-height: 42px;
+}
+
+@media (max-width: 720px) {
+  .post-comment-form,
+  .post-comment-form__guest { margin-bottom: 12px; }
+  .post-comment-form__text { resize: none; }
+  .post-comment-form__guest { padding: 10px; font-size: 14px; }
+  .post-comment-form__guest .button { min-width: 80px; }
+}

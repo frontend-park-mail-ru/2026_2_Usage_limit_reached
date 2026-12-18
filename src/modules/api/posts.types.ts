@@ -53,6 +53,21 @@ export interface PostCommentsPage {
   total_count: number;
 }
 
+export interface PostCommentInput {
+  text: string;
+  parent_id?: string | null;
+}
+
+export interface CreatedPostComment {
+  id: string;
+  post_id: string;
+  user_id: string;
+  parent_id: string | null;
+  text: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PostsQuery {
   sort: PostsSort;
   cursor?: string | null;

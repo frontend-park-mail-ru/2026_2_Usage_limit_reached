@@ -1,6 +1,6 @@
 import { request } from './request.ts';
 import type {
-  CreatedPost, FeedQuery, Post, PostCommentsPage, PostCommentsSort,
+  CreatedPost, CreatedPostComment, FeedQuery, Post, PostCommentInput, PostCommentsPage, PostCommentsSort,
   PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
 } from './posts.types.ts';
 
@@ -79,6 +79,10 @@ export const getPostComments = (
   `${postPath(id)}/comments?${buildPostsQuery({ sort, cursor })}`,
   { signal },
 );
+
+/** @throws {ApiError} */
+export const createPostComment = (id: string, data: PostCommentInput) =>
+  request<CreatedPostComment>(`${postPath(id)}/comments`, { method: 'POST', data });
 
 /**
  * Создаёт пост.
