@@ -3,7 +3,7 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
-import { getPostReturnPath, getPostReturnSource, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
+import { addPostSourceToLinks, getPostReturnPath, getPostReturnSource, getUnavailableBackLink, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import {
   checkSession,
   getSessionContext,
@@ -21,6 +21,7 @@ import { deletePost, getPost } from '@/modules/api/posts.ts';
 import type { Post } from '@/modules/api/posts.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
+import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { bindPostAttachments } from './postAttachments.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
@@ -327,11 +328,12 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         const restricted = status === 403;
         const unavailable = restricted || status === 400 || status === 404;
         root.innerHTML = unavailable
-          ? postTemplate({ unavailable: true, restricted })
+          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink() })
           : postTemplate({ message: LOAD_ERROR, isError: true });
-        bindBackLink(root);
         if (unavailable) {
           renderedSession = sessionKey();
+        } else {
+          bindBackLink(root);
         }
         return;
       }
@@ -378,6 +380,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         root.innerHTML = postTemplate({
           ...buildViewModel(post, false),
           locked: true,
+          offline,
           lockedCoverUrl,
           accessNote: buildAccessNote(post.access_restriction),
           accessAction,
@@ -397,11 +400,16 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
           }
         }, { once: true });
         bindBackLink(root);
+        const like = root.querySelector<HTMLButtonElement>('.like-button');
+        if (like) {
+          bindLockedLike(like, post.id, post);
+        }
         return;
       }
       root.innerHTML = postTemplate({ ...buildViewModel(post, isOwner && !offline), offline });
       const body = requireElement<HTMLElement>(root, '[data-post-body]');
       body.innerHTML = sanitizeHtml(post.body, !offline);
+      addPostSourceToLinks(body, post.id);
       bindBackLink(root);
       if (offline) {
         if (hasOfflineAttachments || !body.textContent?.trim()) {

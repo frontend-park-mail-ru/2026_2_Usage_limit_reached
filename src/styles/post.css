@@ -143,12 +143,26 @@
 }
 
 .post-page__author-link {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+  border-radius: 4px;
   color: inherit;
   text-decoration: none;
 }
 
-.post-page__author-link:hover {
+.post-page__author-link:hover .post-page__author {
   text-decoration: underline;
+}
+
+.post-page__author-link:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.post-page__menu {
+  margin-inline-start: auto;
 }
 
 .post-page__date {

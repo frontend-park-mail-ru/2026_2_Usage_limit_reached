@@ -3,10 +3,27 @@
     <a class="settings__back{{#unless confirmation}}{{#if postId}} subscription__back-to-post{{/if}}{{/unless}}" href="{{backHref}}" data-link>
       ← {{#if confirmation}}К выбору уровня{{else if postId}}К посту{{else}}К профилю автора{{/if}}
     </a>
+  {{else if confirmationLoading}}
+    <span class="settings__back subscription__back-placeholder" aria-hidden="true">← К выбору уровня</span>
   {{/if}}
   <div class="settings__container">
-    <h1 class="settings__title" id="subscription-heading">{{heading}}</h1>
-    {{#if skeletonCards}}
+    <h1 class="settings__title{{#if headingPlaceholder}} subscription__heading-placeholder{{/if}}" id="subscription-heading">
+      {{#if headingPlaceholder}}<span aria-hidden="true">{{headingPlaceholder}}</span><span>{{heading}}</span>{{else}}{{heading}}{{/if}}
+    </h1>
+    {{#if confirmationLoading}}
+      <p class="subscription-tiers__loading-status" role="status">Загружаем условия подписки…</p>
+      <div class="settings__card subscription__confirmation settings__skeleton subscription__confirmation-skeleton" data-options-loading{{#if headingPlaceholder}} data-confirmation-reserve{{/if}} aria-busy="true">
+        <div class="subscription__skeleton-line" aria-hidden="true"><span></span></div>
+        <div class="subscription__skeleton-line" aria-hidden="true"><span></span></div>
+        {{#if replacement}}<p class="subscription__skeleton-copy" aria-hidden="true">{{replacement}}<span></span></p>{{/if}}
+        {{#if headingPlaceholder}}<div class="subscription__skeleton-line subscription__replacement-reserve" aria-hidden="true"><span></span></div>{{/if}}
+        <div class="subscription__tier subscription__price subscription__skeleton-line" aria-hidden="true"><span></span></div>
+        <p class="settings__hint subscription__skeleton-copy" aria-hidden="true">{{confirmationHint}}<span></span></p>
+        <div class="subscription__actions" aria-hidden="true">
+          <span class="tier-button"></span><span class="tier-button subscription__back-button"></span>
+        </div>
+      </div>
+    {{else if skeletonCards}}
       <p class="subscription-tiers__loading-status" role="status">Загружаем уровни…</p>
       <div class="subscription__loading" data-options-loading aria-busy="true">
         <div class="settings__card subscription__author subscription__skeleton-author" aria-hidden="true">
@@ -26,9 +43,15 @@
       <div class="settings__card subscription__confirmation">
         <p>{{author.name}}</p>
         <p>Уровень «{{confirmation.name}}»</p>
-        {{#if upgrade}}<p>Новый уровень заменит «{{currentName}}»</p>{{/if}}
+        {{#if upgrade}}<p{{#if reservedHint}} class="subscription__replacement-reserve"{{/if}}>{{replacement}}</p>{{else if reservedHint}}<div class="subscription__replacement-reserve" aria-hidden="true"></div>{{/if}}
         <p class="subscription__tier subscription__price">{{confirmation.price}} за 30 дней</p>
-        <p class="settings__hint">{{#if upgrade}}При повышении текущий период завершится и начнётся новый на 30 дней.{{else}}Подписка действует 30 дней с момента оформления.{{/if}}</p>
+        {{#if reservedHint}}
+          <div class="settings__hint subscription__heading-placeholder">
+            <span aria-hidden="true">{{reservedHint}}</span><span>{{confirmationHint}}</span>
+          </div>
+        {{else}}
+          <p class="settings__hint">{{confirmationHint}}</p>
+        {{/if}}
         {{#if sessionUnknown}}<p role="alert">Не удалось проверить, вошли ли вы в аккаунт</p>{{/if}}
         <p class="tier-form__status" role="status" data-subscription-notice>{{notice}}</p>
         <div class="subscription__actions">

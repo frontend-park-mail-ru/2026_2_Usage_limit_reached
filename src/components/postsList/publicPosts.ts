@@ -4,14 +4,14 @@ import postCardTemplate from '@/components/postCard/postCard.hbs';
 import sortMenuTemplate from '@/components/sortMenu/sortMenu.hbs';
 import { SortMenu } from '@/components/sortMenu/sortMenu.ts';
 import { publicProfileRoute } from '@/app/paths.ts';
-import type { PostPreview, PostsQuery, PostsSort } from '@/modules/api/posts.types.ts';
+import type { Post, PostPreview, PostsQuery, PostsSort } from '@/modules/api/posts.types.ts';
 import type { OfflinePostsPage } from '@/modules/offline/offline.pages.ts';
 import { bindOfflineRecovery, isBackendUnavailable, watchOfflineExpiry } from '@/modules/offline/offline.recovery.ts';
 import { getOfflineDeadline } from '@/modules/offline/offline.deadline.ts';
 import { expireOfflinePublications } from '@/modules/offline/offline.storage.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
-import { buildPostCard } from '@/components/postCard/buildPostCard.ts';
+import { buildPostCard, postToPreview } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
 import { FEED_SKELETON_CARDS, LIST_LOADING_MESSAGE, POST_SORT_OPTIONS } from './postsList.constants.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
@@ -30,7 +30,7 @@ import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.
 export function bindPublicPosts(
   root: HTMLElement,
   loadPage: (query: PostsQuery, isCurrent: () => boolean) => Promise<OfflinePostsPage>,
-  bindLike?: (button: HTMLButtonElement, item: PostPreview) => void,
+  bindLike?: (button: HTMLButtonElement, item: PostPreview, unlock: (post: Post) => HTMLButtonElement | null) => void,
   feed = false,
   offlineEnabled = feed,
   readOnly = false,
@@ -145,18 +145,19 @@ export function bindPublicPosts(
       if (page.savedAt !== undefined) {
         panel.querySelectorAll<HTMLButtonElement>('.like-button').forEach((button) => { button.disabled = true; });
       }
-      const cards = page.items.map((item) => ({
+      const buildCard = (item: PostPreview & { hasLikesCount?: boolean }) => ({
         ...buildPostCard(item),
         offlineDeadline: item.body_preview ? item.offline_cache_until ?? 'invalid' : undefined,
         hasLikesCount: item.hasLikesCount ?? item.likes_count !== undefined,
         locked: item.locked,
         offline,
-        canLike: !offline && !!bindLike && !item.locked,
+        canLike: !offline && !!bindLike,
         liked: item.liked_by_user,
         feedAuthor: feed ? {
           name: item.author.nickname, avatarUrl: item.author.avatar_url ?? AVATAR_PLACEHOLDER, href: publicProfileRoute(item.author.username),
         } : undefined,
-      }));
+      });
+      const cards = page.items.map(buildCard);
       let previousCount = 0;
       if (append) {
         const grid = requireElement(panel, '[data-posts-grid]');
@@ -179,12 +180,24 @@ export function bindPublicPosts(
       }
       if (!offline && bindLike && cards.length > 0) {
         const grid = requireElement(panel, '[data-posts-grid]');
-        page.items.forEach((item, index) => {
-          const button = grid.children[previousCount + index]?.querySelector<HTMLButtonElement>('.post-card__like');
+        const bindCard = (card: Element, item: PostPreview): HTMLButtonElement | null => {
+          const button = card.querySelector<HTMLButtonElement>('.post-card__like');
           if (button) {
-            bindLike(button, item);
+            bindLike(button, item, (post) => {
+              if (!active || offline || !card.isConnected) {
+                return null;
+              }
+              const fresh = postToPreview(post);
+              card.insertAdjacentHTML('beforebegin', postCardTemplate(buildCard(fresh)));
+              const replacement = card.previousElementSibling!;
+              card.remove();
+              expiry.refresh();
+              return bindCard(replacement, fresh);
+            });
           }
-        });
+          return button;
+        };
+        page.items.forEach((item, index) => bindCard(grid.children[previousCount + index], item));
       }
       expiry.refresh();
       const more = panel.querySelector<HTMLElement>('[data-posts-more]');
