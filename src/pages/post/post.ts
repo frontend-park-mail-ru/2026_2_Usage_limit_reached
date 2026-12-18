@@ -1,10 +1,9 @@
-import { startLoading, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import postTemplate from './post.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
-import { getPostReturnPath, getPostReturnSource, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
+import { addPostSourceToLinks, getPostReturnPath, getPostReturnSource, getUnavailableBackLink, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import {
   checkSession,
   getSessionContext,
@@ -22,6 +21,7 @@ import { deletePost, getPost } from '@/modules/api/posts.ts';
 import type { Post } from '@/modules/api/posts.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
+import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { bindPostAttachments } from './postAttachments.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
@@ -44,9 +44,9 @@ import {
   POST_MENU_ITEMS,
 } from './post.constants.ts';
 
-/** Возвращает каркас с текстом загрузки. */
+/** Возвращает скелетон публикации для первого кадра. */
 export function renderPost(): string {
-  return postTemplate({ message: LOADING_MESSAGE, loading: true });
+  return postTemplate({ message: LOADING_MESSAGE, loading: true, skeletonSections: [1, 2, 3] });
 }
 
 /**
@@ -280,7 +280,8 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
 
   const load = async () => {
     const id = ++request;
-    offlinePost = undefined;
+    const keepOffline = offlinePost && renderedSession === sessionKey()
+      && getOfflineDeadline(offlinePost.offline_cache_until) !== undefined;
     busy = true;
     setRefreshNotice(needsRetry ? { pending: true } : null, () => { void load(); });
     const isCurrent = () => active && request === id;
@@ -289,11 +290,19 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
     disposeActions?.();
     disposeActions = undefined;
     donateDialog = undefined;
-    renderedSession = undefined;
-    cancelLoading(root);
-    root.innerHTML = renderPost();
+    if (!keepOffline) {
+      offlinePost = undefined;
+      renderedSession = undefined;
+      if (!root.querySelector('.post-page__skeleton')) {
+        root.innerHTML = renderPost();
+        bindBackLink(root);
+      } else if (id === 1) {
+        bindBackLink(root);
+      }
+    }
+    const loadingCard = root.querySelector('.post-page__card');
+    loadingCard?.setAttribute('aria-busy', 'true');
 
-    const stopLoading = startLoading(root);
     try {
       await checkSession().catch(() => undefined);
       if (!isCurrent()) {
@@ -313,16 +322,18 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         if (!isCurrent()) {
           return;
         }
+        offlinePost = undefined;
         const status = error instanceof ApiError ? error.status : undefined;
         needsRetry = !(error instanceof ApiError && [400, 401, 403, 404].includes(error.status));
         const restricted = status === 403;
         const unavailable = restricted || status === 400 || status === 404;
         root.innerHTML = unavailable
-          ? postTemplate({ unavailable: true, restricted })
+          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink() })
           : postTemplate({ message: LOAD_ERROR, isError: true });
-        bindBackLink(root);
         if (unavailable) {
           renderedSession = sessionKey();
+        } else {
+          bindBackLink(root);
         }
         return;
       }
@@ -334,6 +345,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         return;
       }
 
+      offlinePost = undefined;
       const context = getSessionContext();
       const isOwner = context?.userId === post.author.id;
       if (isOwner && post.status !== 'published') {
@@ -368,6 +380,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         root.innerHTML = postTemplate({
           ...buildViewModel(post, false),
           locked: true,
+          offline,
           lockedCoverUrl,
           accessNote: buildAccessNote(post.access_restriction),
           accessAction,
@@ -387,11 +400,16 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
           }
         }, { once: true });
         bindBackLink(root);
+        const like = root.querySelector<HTMLButtonElement>('.like-button');
+        if (like) {
+          bindLockedLike(like, post.id, post);
+        }
         return;
       }
       root.innerHTML = postTemplate({ ...buildViewModel(post, isOwner && !offline), offline });
       const body = requireElement<HTMLElement>(root, '[data-post-body]');
       body.innerHTML = sanitizeHtml(post.body, !offline);
+      addPostSourceToLinks(body, post.id);
       bindBackLink(root);
       if (offline) {
         if (hasOfflineAttachments || !body.textContent?.trim()) {
@@ -416,8 +434,8 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         disposeActions = () => currentDialog.destroy();
       }
     } finally {
-      stopLoading();
       if (id === request) {
+        loadingCard?.removeAttribute('aria-busy');
         busy = false;
         setRefreshNotice(needsRetry ? { pending: false } : null, () => { void load(); });
         if (recoverAfterLoad) {
@@ -465,7 +483,6 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
 
   return () => {
     active = false;
-    cancelLoading(root);
     unbindRecovery();
     expiry.destroy();
     window.removeEventListener('offline', handleOffline);

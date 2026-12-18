@@ -1,4 +1,18 @@
-{{#if error}}
+{{#if skeletonCards}}
+  <div data-tiers-loading>
+    <p class="subscription-tiers__loading-status" role="status">Загружаем уровни подписки…</p>
+    <div aria-busy="true">
+      <ul class="subscription-tiers__list" aria-hidden="true">
+        {{#each skeletonCards}}
+          <li class="subscription-tiers__card subscription-tiers__skeleton">
+            <div class="subscription-tiers__header"><span></span><span></span></div>
+            <span></span><span class="tier-button"></span>
+          </li>
+        {{/each}}
+      </ul>
+    </div>
+  </div>
+{{else if error}}
   <p class="subscription-tiers__error" role="alert">Не удалось загрузить уровни подписки</p>
   <button class="button button_view_secondary subscription-tiers__retry" type="button" data-tiers-retry>Повторить</button>
 {{else if message}}
