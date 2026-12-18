@@ -89,7 +89,7 @@ async function loadSessionProfile(): Promise<Profile | undefined> {
       }
       confirmedSession = Object.freeze({ userId: profile.user.id, offlineToken: saved });
     }
-    authDispatcher.dispatch({ type: 'auth/authenticated', user: profile.user });
+    authDispatcher.dispatch({ type: 'auth/authenticated', user: { ...profile.user, isAuthor: !!profile.author } });
     return profile;
   } catch (error) {
     if (!isCurrent()) {

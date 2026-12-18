@@ -39,6 +39,85 @@
   padding: 32px;
 }
 
+.profile .profile-skeleton {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 32px;
+}
+
+.profile-skeleton__avatar,
+.profile-skeleton__identity span,
+.profile-skeleton__bio span,
+.profile-skeleton__actions span {
+  background: rgba(61, 64, 91, 0.12);
+}
+
+.profile-skeleton__bio span:nth-child(n + 3),
+.profile-skeleton__actions span:nth-child(n + 3) {
+  display: none;
+}
+
+.profile-skeleton__avatar {
+  flex: 0 0 112px;
+  height: 112px;
+  border-radius: 50%;
+}
+
+.profile-skeleton__identity {
+  display: grid;
+  gap: 15px;
+  width: min(216px, 100%);
+  min-width: 0;
+}
+
+.profile-skeleton__identity span {
+  height: 24px;
+  border-radius: 6px;
+}
+
+.profile-skeleton__identity span + span {
+  width: min(116px, 70%);
+  height: 11px;
+}
+
+.profile .profile-skeleton_author {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) minmax(0, 232px);
+  gap: 12px 24px;
+}
+
+.profile-skeleton_author .profile-skeleton__avatar {
+  grid-row: span 2;
+}
+
+.profile-skeleton__bio {
+  display: grid;
+  gap: 8px;
+  max-width: 454px;
+}
+
+.profile-skeleton__bio span {
+  height: 12px;
+  border-radius: 8px;
+}
+
+.profile-skeleton__bio span:nth-child(2) { width: 84%; }
+.profile-skeleton__bio span:nth-child(3) { width: 64%; }
+.profile-skeleton__bio span:nth-child(4) { width: 47%; }
+
+.profile-skeleton__actions {
+  grid-area: 1 / 3 / 3;
+  display: grid;
+  gap: 12px;
+}
+
+.profile-skeleton__actions span {
+  height: 44px;
+  border-radius: 16px;
+}
+
 .profile__summary-public .profile__avatar {
   width: 112px;
   height: 112px;
@@ -418,6 +497,54 @@
 }
 
 @media (max-width: 720px) {
+  .profile .profile-skeleton {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .profile_public .profile-skeleton {
+    padding-inline: 20px;
+  }
+
+  .profile-skeleton__avatar {
+    flex-basis: 60px;
+    height: 60px;
+  }
+
+  .profile-skeleton__identity {
+    width: min(156px, 100%);
+  }
+
+  .profile-skeleton__identity span + span {
+    width: min(96px, 70%);
+  }
+
+  .profile .profile-skeleton_author {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+
+  .profile-skeleton_author .profile-skeleton__avatar {
+    grid-row: auto;
+  }
+
+  .profile-skeleton__bio,
+  .profile-skeleton__actions {
+    grid-area: auto / 1 / auto / -1;
+  }
+
+  .profile-skeleton__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-skeleton__bio span:nth-child(n + 3),
+  .profile-skeleton__actions span:nth-child(n + 3) {
+    display: block;
+  }
+
+  .profile-skeleton_own .profile-skeleton__actions span:first-child {
+    grid-column: 1 / -1;
+  }
+
   .profile {
     padding: 16px;
   }

@@ -45,7 +45,9 @@ export function bindLinks(container: HTMLElement, navigate: Navigate): () => voi
     }
 
     event.preventDefault();
-    navigate(url.search ? `${url.pathname}?${url.search.slice(1)}` : url.pathname);
+    navigate(url.search ? `${url.pathname}?${url.search.slice(1)}` : url.pathname, {
+      authorProfile: link.hasAttribute('data-author-profile'),
+    });
   };
 
   container.addEventListener('click', handleClick);

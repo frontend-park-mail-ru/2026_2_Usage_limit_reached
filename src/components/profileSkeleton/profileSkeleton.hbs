@@ -1,0 +1,8 @@
+<div class="profile__summary profile-skeleton{{#if author}} profile-skeleton_author{{/if}}{{#if own}} profile-skeleton_own{{/if}}" aria-hidden="true">
+  <span class="profile-skeleton__avatar"></span>
+  <div class="profile-skeleton__identity"><span></span><span></span></div>
+  {{#if author}}
+    <div class="profile-skeleton__bio"><span></span><span></span><span></span><span></span></div>
+    <div class="profile-skeleton__actions"><span></span><span></span>{{#if own}}<span></span>{{/if}}</div>
+  {{/if}}
+</div>

@@ -108,6 +108,43 @@
   gap: 16px;
 }
 
+.become-author__skeleton .become-author__identity-text span {
+  width: 128px;
+  height: 15px;
+  border-radius: 6px;
+}
+
+.become-author__skeleton .become-author__identity-text span + span {
+  width: 84px;
+}
+
+.become-author__skeleton .settings__skeleton-field {
+  gap: 7px;
+}
+
+.become-author__skeleton .settings__skeleton-field span:first-child {
+  height: 19px;
+}
+
+.become-author__skeleton .settings__skeleton-field_tall span:nth-child(2) {
+  height: 75px;
+}
+
+.become-author__skeleton .settings__skeleton-field_tall span:nth-child(n + 3) {
+  width: 102px;
+  height: 10px;
+}
+
+.become-author__skeleton .settings__skeleton-field_tall span:last-child {
+  align-self: end;
+}
+
+.become-author__skeleton span.become-author__button {
+  box-sizing: border-box;
+  height: 44px;
+  border-radius: 16px;
+}
+
 .become-author__bio {
   min-height: 75px;
   resize: vertical;

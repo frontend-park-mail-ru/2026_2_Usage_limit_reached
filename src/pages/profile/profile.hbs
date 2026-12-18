@@ -1,5 +1,17 @@
-{{#if message}}
-  <section class="profile" aria-label="Профиль"{{#if loading}} data-profile-loading{{/if}}>
+{{#if loading}}
+  <section class="profile" aria-label="Профиль" aria-busy="true" data-profile-loading>
+    {{> profileSkeleton author=hasAuthor own=true}}
+    {{#if skeletonCards}}
+      <div class="profile__posts" aria-hidden="true">
+        <div class="profile__toolbar" inert>
+          {{> tabs id="profile-tabs-preview" panelId="profile-preview-posts" label="Публикации" items=tabs className="profile__tabs"}}
+        </div>
+        <div id="profile-preview-posts">{{> postsList skeletonCards=skeletonCards hideSkeletonAuthor=true}}</div>
+      </div>
+    {{/if}}
+  </section>
+{{else if message}}
+  <section class="profile" aria-label="Профиль">
     <div class="profile__summary">
       <p class="{{#if isError}}profile__error{{else}}profile__username{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
     </div>
@@ -53,13 +65,13 @@
         <h2 class="profile__title">Посты</h2>
         <div data-public-sort></div>
       </div>
-      <div data-public-posts></div>
+      <div data-public-posts data-profile-posts></div>
       {{else}}
         <p class="profile__username">Нет сохранённых постов</p>
       {{/if}}
     {{else}}
       <div class="profile__toolbar">
-        {{> tabs id="profile-tabs" panelId="profile-panel" label="Публикации" items=tabs className="profile__tabs"}}
+        {{> tabs id="profile-tabs" panelId="profile-panel" label="Публикации" items=tabs className="profile__tabs" inert=skeletonCards}}
         <div class="profile__controls">
           <a class="button button_view_accent button_borderless profile__button profile__button-add" href="/posts/new" data-link data-create-post>
             <span class="profile__button-icon" aria-hidden="true"><img src="/assets/profile/plus.svg" alt="" /></span>
@@ -68,7 +80,9 @@
           <div class="profile__sort" data-profile-sort></div>
         </div>
       </div>
-      <div class="profile__panel" id="profile-panel" role="tabpanel" data-profile-panel></div>
+      <div class="profile__panel" id="profile-panel" role="tabpanel" data-profile-panel{{#if skeletonCards}} aria-busy="true"{{/if}}>
+        {{#if skeletonCards}}{{> postsList skeletonCards=skeletonCards hideSkeletonAuthor=true}}{{/if}}
+      </div>
       {{> confirmDialog id="draft-delete" title="Удалить черновик?" text="Черновик исчезнет из списка. Восстановить его не получится"
           errorTitle="Не удалось удалить" cancelLabel="Отмена" confirmLabel="Удалить черновик"}}
       {{> confirmDialog id="post-delete" title="Удалить пост?" text="Пост исчезнет из профиля. Восстановить его не получится"

@@ -49,7 +49,7 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.donations]: { title: 'Пожертвования', render: renderDonations, init: initDonations, layout: 'sidebar' },
   [ROUTES.postNew]: { title: 'Новый пост', render: renderPostEditor, init: initPostEditor, layout: 'sidebar' },
   [ROUTES.post]: { title: 'Публикация', render: renderPost, init: initPost, layout: 'sidebar' },
-  [ROUTES.postEdit]: { title: 'Редактирование поста', render: renderPostEditor, init: initPostEditor, layout: 'sidebar' },
+  [ROUTES.postEdit]: { title: 'Редактирование поста', render: () => renderPostEditor(true), init: initPostEditor, layout: 'sidebar' },
 };
 
 const notFoundRoute: Route = { title: 'Страница не найдена', render: renderNotFound };
@@ -185,7 +185,7 @@ function renderCurrentRoute(): void {
  * @param path
  * @param options
  */
-export function navigate(path: NavigationPath, { replace = false, force = false }: NavigateOptions = {}): void {
+export function navigate(path: NavigationPath, { replace = false, force = false, authorProfile = false }: NavigateOptions = {}): void {
   const url = new URL(path, window.location.href);
   const redirect = getAuthRedirect(url.pathname, url.searchParams);
   const nextPath = redirect ?? url.pathname + url.search;
@@ -194,13 +194,14 @@ export function navigate(path: NavigationPath, { replace = false, force = false 
   }
   const guard = leaveGuard;
   if (!force && guard?.hasChanges()) {
-    guard.confirm(() => navigate(path, { replace, force: true }));
+    guard.confirm(() => navigate(path, { replace, force: true, authorProfile }));
     return;
   }
+  const authorProfilePath = authorProfile && !redirect ? nextPath : undefined;
   if (replace || redirect) {
-    history.replaceState(history.state, '', nextPath);
+    history.replaceState({ ...history.state, authorProfilePath }, '', nextPath);
   } else {
-    history.pushState({ from: window.location.pathname + window.location.search }, '', nextPath);
+    history.pushState({ from: window.location.pathname + window.location.search, authorProfilePath }, '', nextPath);
   }
   renderCurrentRoute();
 }

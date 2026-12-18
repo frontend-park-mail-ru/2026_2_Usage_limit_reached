@@ -3,7 +3,7 @@
     <a class="post-card__link" href="{{href}}"{{#unless isDraft}} target="_blank" rel="noopener noreferrer"{{/unless}} data-link aria-labelledby="post-card-title-{{id}}"{{#if locked}} aria-describedby="post-card-access-{{id}}"{{/if}}></a>
   {{/if}}
   {{#if feedAuthor}}
-    <a class="post-card__author" href="{{feedAuthor.href}}" data-link>
+    <a class="post-card__author" href="{{feedAuthor.href}}" data-link data-author-profile>
       <img class="post-card__author-avatar" src="{{feedAuthor.avatarUrl}}" alt="" data-avatar>
       <span>{{feedAuthor.name}}</span>
     </a>
