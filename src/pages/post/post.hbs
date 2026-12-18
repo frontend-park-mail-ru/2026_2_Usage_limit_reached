@@ -61,6 +61,9 @@
         <a class="button button_view_primary post-page__access-action" href="{{accessHref}}" data-link>{{accessAction}}</a>
       {{/if}}
     </div>
+    {{#unless offline}}
+      <footer class="post-page__footer">{{> likeButton liked=liked count=likesCount}}</footer>
+    {{/unless}}
     {{else}}
     <div class="rich-text post-page__body" data-post-body></div>
     <footer class="post-page__footer">

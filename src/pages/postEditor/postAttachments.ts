@@ -1,6 +1,7 @@
 import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
 import { ConfirmDialog } from '@/components/confirmDialog/confirmDialog.ts';
 import type { RichEditor } from '@/components/richEditor/richEditor.ts';
+import type { AttachmentPosition } from '@/components/richEditor/richEditor.types.ts';
 import { uploadAttachment } from '@/modules/api/attachments.ts';
 import type { AttachmentType, PostAttachment } from '@/modules/api/attachments.ts';
 import { ApiError } from '@/modules/api/request.ts';
@@ -34,12 +35,12 @@ export function bindAttachments(
   const byId = new Map(attachments.map((attachment) => [attachment.id, attachment]));
   const abortUploads = new WeakMap<HTMLElement, () => void>();
   let restoreSelection: (() => void) | undefined;
-  let before: ChildNode | null = null;
+  let position: AttachmentPosition | null = null;
   let type: AttachmentType = 'image';
 
   const rememberPosition = () => {
     if (add.getAttribute('aria-expanded') === 'false') {
-      before = editor.getAttachmentPosition();
+      position = editor.getAttachmentPosition();
     }
   };
   add.addEventListener('pointerdown', rememberPosition, { signal });
@@ -95,16 +96,15 @@ export function bindAttachments(
     return card;
   }
 
-  function showReady(card: HTMLElement, id: string): void {
+  function showReady(card: HTMLElement, id: string, mount?: Parameters<typeof showAttachmentPreview>[2]): void | Promise<void> {
     const attachment = byId.get(id);
     card.dataset.attachmentId = id;
     requireElement(card, '[data-attachment-name]').textContent = attachment?.name ?? 'Вложение';
     const message = requireElement<HTMLElement>(card, '.post-editor__attachment-message');
     if (attachment) {
-      showAttachmentPreview(message, attachment);
-    } else {
-      message.textContent = 'Данные о файле недоступны';
+      return showAttachmentPreview(message, attachment, mount);
     }
+    message.textContent = 'Данные о файле недоступны';
   }
 
   input.addEventListener('cancel', () => {
@@ -124,7 +124,6 @@ export function bindAttachments(
     const message = requireElement<HTMLElement>(card, '.post-editor__attachment-message');
     const retry = requireElement<HTMLButtonElement>(card, '.post-editor__attachment-retry');
     name.textContent = selected.name;
-    editor.insertAttachment(card, before);
     const issue = validateAttachment(selected, type);
     let file = issue ? undefined : selected;
 
@@ -132,7 +131,9 @@ export function bindAttachments(
       message.textContent = text;
       message.classList.toggle('post-editor__attachment-message_error', error);
       retry.hidden = !canRetry;
-      onChange();
+      if (card.isConnected) {
+        onChange();
+      }
     };
 
     async function upload(selectedFile: File | undefined): Promise<void> {
@@ -143,13 +144,23 @@ export function bindAttachments(
       pending = attempt;
       const uploadSignal = AbortSignal.any([signal, attempt.signal]);
       show('Загружается');
+      const tracking = new AbortController();
+      const updatePreview = editor.trackAttachmentPreview(card, AbortSignal.any([uploadSignal, tracking.signal]));
       try {
         const attachment = await runSessionRequest(context, () => uploadAttachment(selectedFile, uploadSignal));
         if (attachment && card.isConnected && !uploadSignal.aborted) {
           byId.set(attachment.id, attachment);
           file = undefined;
-          showReady(card, attachment.id);
+          const preview = showReady(card, attachment.id, async (media) => {
+            if (media instanceof HTMLImageElement) {
+              await media.decode().catch(() => {});
+            }
+            if (card.isConnected && !uploadSignal.aborted && isSessionCurrent(context)) {
+              updatePreview(() => message.before(media));
+            }
+          });
           onChange();
+          await preview;
         }
       } catch (error) {
         if (card.isConnected && !uploadSignal.aborted && isSessionCurrent(context)) {
@@ -157,6 +168,7 @@ export function bindAttachments(
           show(rejected ? error.text : 'Не удалось загрузить файл', true, !rejected);
         }
       } finally {
+        tracking.abort();
         pending = undefined;
       }
     }
@@ -176,6 +188,12 @@ export function bindAttachments(
       const limit = ATTACHMENT_OPTIONS[type].maxMiB;
       show(issue === 'size' ? `Файл слишком большой. Выберите файл размером до ${limit} МиБ`
         : 'Этот формат файла не подходит. Выберите другой', true);
+    } else {
+      show('Загружается');
+    }
+    editor.insertAttachment(card, position);
+    if (issue) {
+      onChange();
     }
     void upload(file);
   }, { signal });
