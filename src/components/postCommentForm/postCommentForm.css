@@ -41,6 +41,18 @@
   line-height: 42px;
 }
 
+.post-comment-form:not([data-comment-editing]) .post-comment-form__save-label,
+.post-comment-form[data-comment-editing] .post-comment-form__send-icon { display: none; }
+.post-comment-form[data-comment-editing] .post-comment-form__send { display: grid; place-items: center; border-radius: 22px; }
+.post-comment-form[data-comment-editing] .post-comment-form__text { field-sizing: content; }
+.post-comment-form[data-comment-editing] [data-reply-cancel] {
+  flex: 0 0 44px;
+  padding: 0;
+  border: 0;
+  font-size: 0;
+  background: url('/assets/modal/close.svg') center / 24px no-repeat;
+}
+
 .post-comment-form__error { margin: 8px 0 0; overflow-wrap: anywhere; }
 
 .post-comment-form__guest {

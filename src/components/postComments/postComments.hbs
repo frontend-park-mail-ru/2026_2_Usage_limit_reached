@@ -29,4 +29,10 @@
     </div>
     <button class="button button_view_secondary" type="button" data-comments-more hidden>Показать ещё</button>
   </div>
+  {{#if canComment}}
+    {{> confirmDialog id="post-comment-delete" title="Удалить комментарий?"
+        text="При наличии ответов ветка останется доступной." hideSubject=true
+        errorTitle="Не удалось удалить комментарий" cancelLabel="Отмена" confirmLabel="Удалить"
+        errorCancelLabel="Закрыть" errorConfirmLabel="Повторить удаление"}}
+  {{/if}}
 </section>

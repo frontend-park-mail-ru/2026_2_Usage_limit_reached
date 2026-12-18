@@ -1,7 +1,9 @@
 import template from './postComments.hbs';
 import commentRows from './commentRows.hbs';
 import { bindCommentThreads, repliesLabel } from './postCommentThreads.ts';
-import { SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
+import { bindPostCommentActions } from './postCommentActions.ts';
+import type { CommentRow, PostCommentActions } from './postCommentActions.types.ts';
+import { COMMENT_DELETE_ACTION, COMMENT_EDIT_ACTION, SKELETON_ROWS, SORT_OPTIONS } from './postComments.constants.ts';
 import { getPostComments } from '@/modules/api/posts.ts';
 import type { PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
@@ -16,7 +18,7 @@ export function bindPostComments(
   root: HTMLElement,
   postId: string,
   canComment: boolean,
-  sendComment: (text: string, parentId?: string) => Promise<PostComment | undefined>,
+  actions: PostCommentActions,
 ): () => void {
   const mount = requireElement<HTMLElement>(root, '[data-post-comments]');
   const loginHref = `${ROUTES.login}?${new URLSearchParams({ comment_post: postId })}`;
@@ -36,14 +38,20 @@ export function bindPostComments(
 
   let sort: PostCommentsSort = SORT_OPTIONS[0].value;
   let cursor: string | null = null;
+  let loadedPages = 0;
   let currentRequest: AbortController | undefined;
 
   let countRequest: AbortController | undefined;
-  const renderRows = (items: PostComment[], replyTo?: string) => commentRows({
+  const renderRows = (items: CommentRow[], replyTo?: string) => commentRows({
     canComment,
     comments: items.map((item) => ({
       ...item,
       replyTo, repliesLabel: repliesLabel(item.replies_count),
+      menuId: `comment-menu-${item.id}`,
+      menuItems: canComment ? [
+        ...(item.can_edit === true ? [COMMENT_EDIT_ACTION] : []),
+        ...(item.can_delete === true ? [COMMENT_DELETE_ACTION] : []),
+      ] : [],
       avatarUrl: item.author?.avatar_url ?? AVATAR_PLACEHOLDER,
       dateLabel: formatPostDate(item.created_at),
     })),
@@ -61,6 +69,15 @@ export function bindPostComments(
     for (const row of previews) {
       const confirmed = appended.find((item) => item.getAttribute('data-comment-id') === row.dataset.commentId);
       if (confirmed) {
+        const header = confirmed.querySelector(':scope > .post-comments__comment > .post-comments__comment-header');
+        if (!header) {
+          if (row.querySelector('[data-post-comment-form]')) {
+            commentForm?.reset();
+          }
+          row.remove();
+          continue;
+        }
+        row.querySelector(':scope > .post-comments__comment > .post-comments__comment-header')?.replaceWith(header);
         row.removeAttribute('data-comment-preview');
         confirmed.replaceWith(row);
       } else {
@@ -73,7 +90,7 @@ export function bindPostComments(
     requireElement(target, ':scope > li:last-child').setAttribute('data-comment-preview', '');
   };
 
-  const load = async () => {
+  const load = async (remaining = 1) => {
     currentRequest?.abort();
     const request = new AbortController();
     const countAtStart = countRequest;
@@ -102,6 +119,10 @@ export function bindPostComments(
       count.hidden = sorter.hidden = !hasRows;
       empty.hidden = hasRows || cursor !== null;
       more.hidden = cursor === null;
+      loadedPages += 1;
+      if (cursor && remaining > 1) {
+        void load(remaining - 1);
+      }
     } catch {
       if (!request.signal.aborted) {
         error.hidden = false;
@@ -116,13 +137,14 @@ export function bindPostComments(
     }
   };
 
-  const reload = () => {
+  const reload = (pages = 1) => {
     cursor = null;
+    loadedPages = 0;
     countRequest?.abort();
     threads.reset();
     commentForm?.reset();
     list.replaceChildren(...list.querySelectorAll(':scope > [data-comment-preview]'));
-    void load();
+    void load(pages);
   };
   const menu = new SortMenu(requireElement(mount, '.sort-menu'), (selected) => {
     const option = SORT_OPTIONS.find(({ value }) => value === selected);
@@ -141,6 +163,9 @@ export function bindPostComments(
       return;
     }
     threads.add(parent, comment);
+    refreshCount();
+  };
+  const refreshCount = () => {
     countRequest?.abort();
     const request = new AbortController();
     countRequest = request;
@@ -151,8 +176,25 @@ export function bindPostComments(
     }).catch(() => undefined);
   };
   const commentForm = canComment
-    ? bindPostCommentForm(requireElement(mount, '[data-comment-form-home]'), sorter, sendComment, onPosted)
+    ? bindPostCommentForm(requireElement(mount, '[data-comment-form-home]'), sorter, actions, onPosted)
     : undefined;
+  const refreshAfterDelete = (row: HTMLElement) => {
+    const parent = row.parentElement?.closest<HTMLElement>('[data-comment-id]');
+    row.removeAttribute('data-comment-preview');
+    if (parent) {
+      if (row.parentElement?.querySelector('[data-post-comment-form]')) {
+        commentForm?.reset();
+      }
+      if (threads.reload(parent, row) || parent.querySelector(':scope > .post-comments__comment')) {
+        refreshCount();
+      } else {
+        refreshAfterDelete(parent);
+      }
+    } else {
+      reload(loadedPages);
+    }
+  };
+  const stopActions = commentForm && bindPostCommentActions(mount, actions.remove, commentForm.edit, refreshAfterDelete);
   more.onclick = retry.onclick = () => { void load(); };
   void load();
   return () => {
@@ -160,6 +202,7 @@ export function bindPostComments(
     countRequest?.abort();
     threads.destroy();
     menu.destroy();
+    stopActions?.();
     commentForm?.destroy();
     more.onclick = retry.onclick = null;
   };

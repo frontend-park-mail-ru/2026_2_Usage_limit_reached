@@ -16,18 +16,21 @@ export function bindCommentThreads(
   getSort: () => PostCommentsSort,
   onReply: (parent: HTMLElement) => void,
 ) {
-  const cursors = new WeakMap<HTMLElement, string | null>();
-  let request = new AbortController();
+  const cursors = new WeakMap<HTMLElement, { cursor: string | null; pages: number }>();
+  const panelRequests = new Map<HTMLElement, AbortController>();
 
-  const load = async (parent: HTMLElement, panel: HTMLElement) => {
+  const load = async (parent: HTMLElement, panel: HTMLElement, remaining = 1) => {
     const loading = requireElement<HTMLElement>(panel, ':scope > [data-replies-loading]');
     if (!loading.hidden) {
       return;
     }
     const error = requireElement<HTMLElement>(panel, ':scope > [data-replies-error]');
     const more = requireElement<HTMLButtonElement>(panel, ':scope > [data-replies-more]');
-    const cursor = cursors.get(panel) ?? null;
-    const { signal } = request;
+    const loaded = cursors.get(panel);
+    const cursor = loaded?.cursor ?? null;
+    const current = new AbortController();
+    panelRequests.set(panel, current);
+    const { signal } = current;
     loading.hidden = false;
     error.hidden = more.hidden = true;
     try {
@@ -40,16 +43,23 @@ export function bindCommentThreads(
         throw new Error('Invalid replies page');
       }
       rows.renderPage(requireElement(panel, ':scope > [data-replies-list]'), page.items, parent.dataset.commentAuthor);
-      cursors.set(panel, page.next_cursor);
+      cursors.set(panel, { cursor: page.next_cursor, pages: (loaded?.pages ?? 0) + 1 });
       more.hidden = page.next_cursor === null;
+      if (page.next_cursor && remaining > 1) {
+        loading.hidden = true;
+        void load(parent, panel, remaining - 1);
+      }
     } catch {
       error.hidden = signal.aborted;
     } finally {
-      loading.hidden = true;
+      if (panelRequests.get(panel) === current) {
+        panelRequests.delete(panel);
+        loading.hidden = true;
+      }
     }
   };
 
-  const toggle = (parent: HTMLElement, show: boolean, comment?: PostComment) => {
+  const toggle = (parent: HTMLElement, show: boolean, comment?: PostComment, pages = 1) => {
     const panel = requireElement<HTMLElement>(parent, ':scope > [data-replies-branch]');
     const button = requireElement<HTMLButtonElement>(parent, ':scope > [data-replies-toggle]');
     panel.hidden = !show;
@@ -62,10 +72,11 @@ export function bindCommentThreads(
     }
     button.textContent = repliesLabel(Number(parent.dataset.repliesCount), show);
     if (show && !cursors.has(panel)) {
-      void load(parent, panel);
+      void load(parent, panel, pages);
     }
   };
 
+  const reset = () => panelRequests.forEach((current) => current.abort());
   mount.onclick = (event) => {
     const button = (event.target as Element).closest('button');
     const parent = button?.closest<HTMLElement>('[data-comment-id]');
@@ -82,12 +93,25 @@ export function bindCommentThreads(
   };
   return {
     add: (parent: HTMLElement, comment: PostComment) => toggle(parent, true, comment),
-    reset() {
-      request.abort();
-      request = new AbortController();
+    reload(parent: HTMLElement, removed: HTMLElement) {
+      const panel = requireElement<HTMLElement>(parent, ':scope > [data-replies-branch]');
+      const list = requireElement(panel, ':scope > [data-replies-list]');
+      panelRequests.get(panel)?.abort();
+      const pages = cursors.get(panel)?.pages ?? 1;
+      cursors.delete(panel);
+      requireElement<HTMLElement>(panel, ':scope > [data-replies-loading]').hidden = true;
+      list.replaceChildren(...list.querySelectorAll(':scope > [data-comment-preview]'));
+      if (Number(removed.dataset.repliesCount) === 0) {
+        parent.dataset.repliesCount = String(Math.max(0, Number(parent.dataset.repliesCount) - 1));
+      }
+      const hasReplies = Number(parent.dataset.repliesCount) > 0;
+      requireElement<HTMLButtonElement>(parent, ':scope > [data-replies-toggle]').hidden = !hasReplies;
+      toggle(parent, hasReplies, undefined, pages);
+      return hasReplies;
     },
+    reset,
     destroy() {
-      request.abort();
+      reset();
       mount.onclick = null;
     },
   };

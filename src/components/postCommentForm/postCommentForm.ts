@@ -2,13 +2,14 @@ import { ApiError } from '@/modules/api/request.ts';
 import type { PostComment } from '@/modules/api/posts.types.ts';
 import { bindValidation, setFieldError, setFormError } from '@/modules/validation/bindForm.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
-import { COMMENT_ACCESS_CHANGED, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
+import type { PostCommentActions } from '@/components/postComments/postCommentActions.types.ts';
+import { COMMENT_ACCESS_CHANGED, COMMENT_EDIT_CONFLICT, COMMENT_EDIT_ERROR, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
 import './postCommentForm.css';
 
 export function bindPostCommentForm(
   home: HTMLElement,
   sorter: HTMLElement,
-  send: (text: string, parentId?: string) => Promise<PostComment | undefined>,
+  actions: PostCommentActions,
   onPosted: (comment: PostComment, parent?: HTMLElement) => void,
 ) {
   const form = requireElement<HTMLFormElement>(home, '[data-post-comment-form]');
@@ -19,18 +20,30 @@ export function bindPostCommentForm(
   const cancel = requireElement<HTMLButtonElement>(context, '[data-reply-cancel]');
   let active = true;
   let parent: HTMLElement | undefined;
+  let edited: HTMLElement | undefined;
   let rootDraft = '';
 
-  const setParent = (target?: HTMLElement) => {
-    if (parent === target) {
+  const setParent = (target?: HTMLElement, commentText?: HTMLElement) => {
+    if (parent === target && edited === commentText) {
       return;
     }
     rootDraft = parent ? rootDraft : input.value;
+    if (edited) {
+      edited.hidden = false;
+    }
     parent = target;
+    edited = commentText;
     (parent ?? home).append(form);
+    form.toggleAttribute('data-comment-editing', !!edited);
+    const [anchor, position] = edited ? [input, 'beforebegin'] as const : [label, 'afterend'] as const;
+    anchor.insertAdjacentElement(position, cancel);
+    button.setAttribute('aria-label', edited ? 'Сохранить комментарий' : 'Отправить комментарий');
     context.hidden = !parent;
-    label.textContent = parent ? `Ответ для ${parent.dataset.commentAuthor}` : '';
-    input.value = parent ? '' : rootDraft;
+    label.textContent = edited ? 'Редактирование комментария' : parent ? `Ответ для ${parent.dataset.commentAuthor}` : '';
+    input.value = edited?.textContent ?? (parent ? '' : rootDraft);
+    if (edited) {
+      edited.hidden = true;
+    }
     setFieldError(form, 'text', null);
     setFormError(form, null);
     input.focus();
@@ -44,13 +57,28 @@ export function bindPostCommentForm(
     sorter.inert = cancel.disabled = button.disabled = true;
     form.setAttribute('aria-busy', 'true');
     setFormError(form, null);
+    input.readOnly = !!edited;
+    const fallback = edited ? COMMENT_EDIT_ERROR : COMMENT_SEND_ERROR;
     try {
-      const posted = await send(text, parent?.dataset.commentId);
+      if (edited && parent) {
+        const updated = await actions.update(parent.dataset.commentId ?? '', {
+          text, last_updated_at: parent.dataset.commentUpdatedAt ?? '',
+        });
+        if (active && updated) {
+          edited.textContent = updated.text;
+          parent.dataset.commentUpdatedAt = updated.updated_at;
+          setParent();
+        } else if (active) {
+          setFormError(form, fallback);
+        }
+        return;
+      }
+      const posted = await actions.send(text, parent?.dataset.commentId);
       if (!active) {
         return;
       }
       if (!posted) {
-        setFormError(form, COMMENT_SEND_ERROR);
+        setFormError(form, fallback);
         return;
       }
       if (input.value === text) {
@@ -65,12 +93,14 @@ export function bindPostCommentForm(
           return;
         }
         const isDataError = apiError?.status === 400;
+        const isVersionConflict = apiError?.status === 409 && apiError.code === 'version_conflict';
         const message = apiError && (isDataError || apiError.isCsrfError || apiError.isMutationTimeout)
-          ? apiError.text : COMMENT_SEND_ERROR;
+          ? apiError.text : edited && isVersionConflict ? COMMENT_EDIT_CONFLICT : fallback;
         setFormError(form, message, isDataError ? 'data' : 'server');
       }
     } finally {
       if (active) {
+        input.readOnly = false;
         sorter.inert = cancel.disabled = button.disabled = false;
         form.setAttribute('aria-busy', 'false');
       }
@@ -86,7 +116,12 @@ export function bindPostCommentForm(
         setParent(target);
       }
     },
-    reset: setParent,
+    edit(target: HTMLElement) {
+      if (!button.disabled) {
+        setParent(target, requireElement(target, ':scope > .post-comments__comment > [data-comment-text]'));
+      }
+    },
+    reset: () => setParent(),
     destroy: () => { active = false; },
   };
 }

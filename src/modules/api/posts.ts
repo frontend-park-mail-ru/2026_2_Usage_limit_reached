@@ -1,7 +1,7 @@
 import { request } from './request.ts';
 import type {
-  CreatedPost, CreatedPostComment, FeedQuery, Post, PostCommentInput, PostCommentListPage,
-  PostCommentsPage, PostCommentsSort, PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
+  CreatedPost, FeedQuery, Post, PostCommentInput, PostCommentListPage, PostCommentMutationResult,
+  PostCommentsPage, PostCommentsSort, PostCommentUpdate, PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
 } from './posts.types.ts';
 
 /**
@@ -21,6 +21,7 @@ const buildPostsQuery = ({ sort, cursor }: PostsQuery): URLSearchParams => {
  * @param id
  */
 const postPath = (id: string): string => `/posts/${encodeURIComponent(id)}`;
+const commentPath = (id: string): string => `/comments/${encodeURIComponent(id)}`;
 
 /**
  * Получает страницу опубликованных постов текущего пользователя.
@@ -94,7 +95,15 @@ export const getPostCommentReplies = (
 
 /** @throws {ApiError} */
 export const createPostComment = (id: string, data: PostCommentInput) =>
-  request<CreatedPostComment>(`${postPath(id)}/comments`, { method: 'POST', data });
+  request<PostCommentMutationResult>(`${postPath(id)}/comments`, { method: 'POST', data });
+
+/** @throws {ApiError} */
+export const updatePostComment = (id: string, data: PostCommentUpdate) =>
+  request<PostCommentMutationResult>(commentPath(id), { method: 'PUT', data });
+
+/** @throws {ApiError} */
+export const deletePostComment = (id: string) =>
+  request<void>(commentPath(id), { method: 'DELETE', responseType: 'empty' });
 
 /**
  * Создаёт пост.

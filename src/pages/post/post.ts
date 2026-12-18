@@ -18,8 +18,9 @@ import { bindOfflineRecovery, watchOfflineExpiry } from '@/modules/offline/offli
 import { getOfflineDeadline } from '@/modules/offline/offline.deadline.ts';
 import { expireOfflinePublications } from '@/modules/offline/offline.storage.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
-import { createPostComment, deletePost, getPost } from '@/modules/api/posts.ts';
-import type { Post, PostComment } from '@/modules/api/posts.types.ts';
+import { createPostComment, deletePost, deletePostComment, getPost, updatePostComment } from '@/modules/api/posts.ts';
+import type { ListedPostComment, Post } from '@/modules/api/posts.types.ts';
+import type { PostCommentActions } from '@/components/postComments/postCommentActions.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
 import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
@@ -428,19 +429,32 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         return;
       }
       const unbindAttachments = bindPostAttachments(body, post.attachments ?? []);
-      const sendComment = async (text: string, parentId?: string): Promise<PostComment | undefined> => {
+      const withCommentSession = <T>(action: () => Promise<T>) => {
         const session = getSessionContext();
+        return isCurrent() && !offline && session && session.userId === context?.userId
+          ? runSessionRequest(session, action)
+          : Promise.resolve(undefined);
+      };
+      const sendComment = (text: string, parentId?: string) => withCommentSession<ListedPostComment | undefined>(async () => {
         const author = authStore.getState().user;
-        if (!isCurrent() || offline || !session || session.userId !== context?.userId || author?.id !== session.userId) {
+        if (!author?.id || author.id !== context?.userId) {
           return undefined;
         }
-        const comment = await runSessionRequest(session, () => createPostComment(post.id, { text, parent_id: parentId }));
-        return comment && {
-          ...comment, author: { ...author, id: session.userId }, deleted: false, has_replies: false, replies_count: 0,
+        const comment = await createPostComment(post.id, { text, parent_id: parentId });
+        return { ...comment, author: { ...author, id: author.id }, deleted: false, has_replies: false, replies_count: 0,
+          can_edit: true, can_delete: true,
         };
+      });
+      const commentActions: PostCommentActions = {
+        send: sendComment,
+        update: (id, data) => withCommentSession(() => updatePostComment(id, data)),
+        remove: (id) => withCommentSession(async () => {
+          await deletePostComment(id);
+          return true;
+        }),
       };
       const unbindComments = showComments
-        ? bindPostComments(root, post.id, !!context, sendComment)
+        ? bindPostComments(root, post.id, !!context, commentActions)
         : undefined;
       disposeBody = () => {
         unbindAttachments();
