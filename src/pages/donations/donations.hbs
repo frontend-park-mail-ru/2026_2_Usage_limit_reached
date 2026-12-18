@@ -3,13 +3,26 @@
   <div class="donations__container">
     <div class="donations__heading">
       <h1 class="donations__title" id="donations-title">Пожертвования</h1>
-      <p class="donations__subtitle" data-donations-subtitle></p>
+      <p class="donations__subtitle" data-donations-subtitle>{{subtitle}}</p>
     </div>
-    <div class="donations__toolbar" data-donations-toolbar hidden>
+    <div class="donations__toolbar" data-donations-toolbar inert{{#unless isAuthor}} hidden{{/unless}}>
       {{> tabs id="donations-tabs" panelId="donations-panel" label="Пожертвования" items=tabs}}
     </div>
     <div class="donations__panel" id="donations-panel" data-donations-panel>
-      <div class="donations__list" data-donations-list></div>
+      <p class="donations__loading-status" data-donations-loading-status role="status">{{loadingMessage}}</p>
+      <div data-donations-results aria-busy="true">
+        <div class="donations__list" data-donations-skeleton aria-hidden="true">
+          {{#each skeletonCards}}
+            <div class="donation-card donation-card_skeleton">
+              <div class="donation-card__header">
+                <div class="donation-card__meta"><span></span><span></span></div><span></span>
+              </div>
+              <span></span>{{#if @first}}<span></span>{{/if}}
+            </div>
+          {{/each}}
+        </div>
+        <div class="donations__list" data-donations-list></div>
+      </div>
       <div class="donations__empty" data-donations-empty hidden>
         <h2 class="donations__empty-title" data-donations-empty-title></h2>
         <p class="donations__empty-text" data-donations-empty-text></p>

@@ -18,7 +18,7 @@ import { bindPublicationEnd } from './publicationEnd.ts';
 import { Modal } from '@/components/modal/modal.ts';
 import { setAlert } from '@/components/alert/alert.ts';
 import { showToast } from '@/components/toast/toast.ts';
-import { getPostReturnPath, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
+import { getPostReturnPath, getUnavailableBackLink, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import { setLeaveGuard } from '@/app/router.ts';
 import { ROUTES, postEditRoute, postRoute } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
@@ -252,8 +252,27 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
   const saveButton = requireElement<HTMLButtonElement>(root, '[data-intent="save"]');
   const resizeTitle = bindTitleInput(titleInput, saveButton, signal);
   const publishSettings = bindPublishSettings(root, saveButton, resizeTitle, signal);
+  const toTop = requireElement<HTMLButtonElement>(root, '[data-editor-to-top]');
+  const heading = requireElement<HTMLElement>(root, '#post-editor-heading');
+  const editorRoot = requireElement<HTMLElement>(form, '.rich-editor');
+  const controls = requireElement<HTMLElement>(editorRoot, '.rich-editor__controls');
+  const viewport = window.visualViewport;
+  const updateToTop = () => {
+    const height = viewport?.height ?? window.innerHeight;
+    const stickyTop = parseFloat(getComputedStyle(controls).top) || 0;
+    toTop.hidden = editorRoot.getBoundingClientRect().top >= stickyTop || height < window.innerHeight * 0.75;
+  };
+  window.addEventListener('scroll', updateToTop, { passive: true, signal });
+  window.addEventListener('resize', updateToTop, { signal });
+  viewport?.addEventListener('resize', updateToTop, { signal });
+  toTop.addEventListener('click', () => {
+    heading.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    updateToTop();
+  }, { signal });
+  updateToTop();
   const linkDialog = new LinkDialog(requireElement<HTMLDialogElement>(root, '.link-dialog'));
-  const editor = new RichEditor(requireElement<HTMLElement>(form, '.rich-editor'), linkDialog);
+  const editor = new RichEditor(editorRoot, linkDialog, requireElement(root, '.post-editor__actions'));
   const cover = bindPostCover(form, loaded?.cover_url ?? null, context, signal, () => updateStatus());
   const access = bindPostAccess(form, loaded, context, signal);
   const publicationEnd = bindPublicationEnd(form, loaded?.publication_ends_at ?? null, signal);
@@ -520,8 +539,8 @@ async function loadEditor(root: HTMLElement, navigate: Navigate, params: RoutePa
         || (err instanceof ApiError && err.isUnauthorized)) {
         return;
       }
-      if (err instanceof ApiError && (err.status === 400 || err.status === 404)) {
-        root.innerHTML = postEditorTemplate({ unavailable: true });
+      if (context && params.id && err instanceof ApiError && [400, 403, 404].includes(err.status)) {
+        root.innerHTML = postEditorTemplate({ unavailable: true, restricted: err.status === 403, back: getUnavailableBackLink() });
         return;
       }
       const message = err instanceof ApiError && err.status === 0 ? err.text : LOAD_ERROR;
@@ -535,7 +554,7 @@ async function loadEditor(root: HTMLElement, navigate: Navigate, params: RoutePa
       return;
     }
     if (post && post.author.id !== context.userId) {
-      root.innerHTML = postEditorTemplate({ unavailable: true });
+      root.innerHTML = postEditorTemplate({ unavailable: true, restricted: true, back: getUnavailableBackLink() });
       return;
     }
     root.innerHTML = postEditorTemplate(buildViewModel(post));

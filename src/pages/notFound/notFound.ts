@@ -1,7 +1,7 @@
 import notFoundTemplate from './notFound.hbs';
-import { ROUTES } from '@/app/paths.ts';
+import { getUnavailableBackLink } from '@/utils/helpers/postNavigation.ts';
 
 /** Возвращает HTML страницы 404. */
 export function renderNotFound(): string {
-  return notFoundTemplate({ homePath: ROUTES.home });
+  return notFoundTemplate({ back: getUnavailableBackLink() });
 }

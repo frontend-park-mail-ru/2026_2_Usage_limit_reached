@@ -3,6 +3,8 @@ import { tierEditRoute } from '@/app/paths.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import subscriptionTiersTemplate from './subscriptionTiers.hbs';
 
+export const TIER_SKELETON_CARDS = [1, 2, 3, 4];
+
 /** Загружает уровни и подключает повторный запрос в пределах списка. */
 export function bindSubscriptionTiers(
   panel: HTMLElement,
@@ -19,7 +21,9 @@ export function bindSubscriptionTiers(
       return;
     }
     busy = true;
-    panel.innerHTML = subscriptionTiersTemplate({ message: 'Загружаем уровни подписки…' });
+    if (!panel.querySelector('[data-tiers-loading]')) {
+      panel.innerHTML = subscriptionTiersTemplate({ skeletonCards: TIER_SKELETON_CARDS });
+    }
     try {
       const tiers = await fetchTiers(lifecycle.signal);
       if (tiers && current()) {
@@ -38,6 +42,9 @@ export function bindSubscriptionTiers(
         panel.innerHTML = subscriptionTiersTemplate({ error: true });
       }
     } finally {
+      if (current()) {
+        panel.querySelector('[data-tiers-loading]')?.remove();
+      }
       busy = false;
     }
   }
