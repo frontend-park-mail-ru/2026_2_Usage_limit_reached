@@ -7,6 +7,7 @@ import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
 import { Tabs } from '@/components/tabs/tabs.ts';
 import { getNotifications, markNotificationRead, markNotificationsReadAll } from '@/modules/api/notifications.ts';
 import { ApiError } from '@/modules/api/request.ts';
+import { refreshNotificationUnreadCount } from '@/modules/notifications/notifications.stream.ts';
 import { showToast } from '@/components/toast/toast.ts';
 import notificationRowsTemplate from '@/components/notificationRows/notificationRows.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
@@ -263,6 +264,9 @@ export function initNotifications(root: HTMLElement): () => void {
     reads.set(id, read);
     try {
       const result = await read;
+      if (result && isSessionCurrent(context)) {
+        refreshNotificationUnreadCount();
+      }
       if (!result || !isCurrent()) {
         return;
       }
@@ -309,6 +313,9 @@ export function initNotifications(root: HTMLElement): () => void {
     syncMarkControls();
     try {
       const result = await mark;
+      if (result && isSessionCurrent(context)) {
+        refreshNotificationUnreadCount();
+      }
       if (!result || !isCurrent()) {
         return;
       }

@@ -45,6 +45,10 @@ export interface NotificationsPage {
   unread_count: number;
 }
 
+export interface NotificationUnreadCount {
+  unread_count: number;
+}
+
 export interface NotificationReadResult {
   read_at: string;
   unread_count: number;
