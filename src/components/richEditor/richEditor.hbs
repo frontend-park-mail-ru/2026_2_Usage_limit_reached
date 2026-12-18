@@ -17,10 +17,11 @@
       <button class="rich-editor__tool rich-editor__tool-list-bullet" type="button" aria-label="Маркированный список" aria-pressed="false" data-command="insertUnorderedList"></button>
       <button class="rich-editor__tool rich-editor__tool-list-numbered" type="button" aria-label="Нумерованный список" aria-pressed="false" data-command="insertOrderedList"></button>
       <span class="rich-editor__separator" aria-hidden="true"></span>
-      <button class="rich-editor__tool rich-editor__tool-link" type="button" aria-label="Добавить ссылку" data-link-button></button>
+      <button class="rich-editor__tool rich-editor__tool-link" type="button" aria-label="Добавить ссылку" aria-pressed="false" data-link-button></button>
     </div>
     {{> @partial-block}}
   </div>
+  <p class="rich-editor__link-status" role="status" data-link-selection-status></p>
   <div
     class="rich-text rich-editor__content"
     id="{{id}}"
