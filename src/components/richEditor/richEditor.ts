@@ -28,6 +28,8 @@ export class RichEditor {
   private readonly onChange: () => void;
   private readonly onFocus: () => void;
   private readonly onInput: () => void;
+  private readonly onFormattingShortcut: (event: KeyboardEvent) => void;
+  private formattingFrame = 0;
   private readonly onPaste: (event: ClipboardEvent) => void;
   private readonly onDrop: (event: DragEvent) => void;
   private readonly onToolbarPointerDown: (event: PointerEvent) => void;
@@ -65,6 +67,7 @@ export class RichEditor {
 
     this.onFocus = this.ensureParagraph.bind(this);
     this.onInput = this.handleInput.bind(this);
+    this.onFormattingShortcut = this.handleFormattingShortcut.bind(this);
     this.onPaste = this.handlePaste.bind(this);
     this.onDrop = (event) => event.preventDefault();
     this.onToolbarPointerDown = (event) => event.preventDefault();
@@ -75,6 +78,7 @@ export class RichEditor {
     document.execCommand('defaultParagraphSeparator', false, 'p');
     this.content.addEventListener('focus', this.onFocus);
     this.content.addEventListener('input', this.onInput);
+    this.content.addEventListener('keydown', this.onFormattingShortcut);
     this.content.addEventListener('paste', this.onPaste);
     this.content.addEventListener('drop', this.onDrop);
     this.toolbar.addEventListener('pointerdown', this.onToolbarPointerDown);
@@ -330,6 +334,8 @@ export class RichEditor {
     this.blockMenu.destroy();
     this.content.removeEventListener('focus', this.onFocus);
     this.content.removeEventListener('input', this.onInput);
+    this.content.removeEventListener('keydown', this.onFormattingShortcut);
+    cancelAnimationFrame(this.formattingFrame);
     this.content.removeEventListener('paste', this.onPaste);
     this.content.removeEventListener('drop', this.onDrop);
     this.toolbar.removeEventListener('pointerdown', this.onToolbarPointerDown);
@@ -445,6 +451,20 @@ export class RichEditor {
   private getVisibleTextTop(lineTop: number, lineBottom: number, viewportTop: number): number {
     const panel = this.controls.getBoundingClientRect();
     return panel.top < lineBottom && panel.bottom > lineTop ? Math.max(viewportTop, panel.bottom) : viewportTop;
+  }
+
+  /** Считывает состояние панели после обработки сочетания браузером. */
+  private handleFormattingShortcut(event: KeyboardEvent): void {
+    if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey
+      || event.isComposing || !['KeyB', 'KeyI', 'KeyU'].includes(event.code)) {
+      return;
+    }
+    cancelAnimationFrame(this.formattingFrame);
+    this.formattingFrame = requestAnimationFrame(() => {
+      if (document.activeElement === this.content) {
+        this.updateToolbar();
+      }
+    });
   }
 
   /** Показывает, какое оформление стоит под курсором. */
