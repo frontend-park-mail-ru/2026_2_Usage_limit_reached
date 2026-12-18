@@ -2,9 +2,15 @@
   <div class="donation-card__header">
     <div class="donation-card__meta">
       <p class="donation-card__name">{{name}}</p>
-      {{#if createdAt}}
-        <time class="donation-card__date" datetime="{{createdAt}}">{{dateLabel}}</time>
-      {{/if}}
+      <div class="donation-card__details">
+        {{#if createdAt}}
+          <time class="donation-card__date" datetime="{{createdAt}}">{{dateLabel}}</time>
+        {{/if}}
+        {{#if statusLabel}}
+          {{#if createdAt}}<span aria-hidden="true">·</span>{{/if}}
+          <span class="donation-card__status{{#if isFailed}} donation-card__status_error{{/if}}">{{statusLabel}}</span>
+        {{/if}}
+      </div>
     </div>
     <p class="donation-card__amount">{{amountLabel}}</p>
   </div>

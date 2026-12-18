@@ -18,6 +18,8 @@ import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import {
   DEFAULT_AMOUNT,
   DONATE_ERROR,
+  DONATE_ERROR_TITLE,
+  DONATE_CONFLICT_TITLE,
   DONATE_ERROR_MESSAGES,
   DONATE_TITLES,
   PAYMENT_FAILED_ERROR,
@@ -47,6 +49,7 @@ export class DonateDialog {
   private sendLabel = '';
   private hasSubmitted = false;
   private isSending = false;
+  private needsCheck = false;
   private context: SessionContext | undefined;
   private readonly unsubscribeAuth: () => void;
   private destroyed = false;
@@ -100,7 +103,9 @@ export class DonateDialog {
     this.author = author;
     setFieldError(this.form, 'amount', null);
     setFieldError(this.form, 'message', null);
-    setAlert(this.error, null);
+    setAlert(this.error, this.needsCheck ? DONATE_ERROR_MESSAGES[409] : null,
+      this.needsCheck ? DONATE_CONFLICT_TITLE : DONATE_ERROR_TITLE);
+    this.setSending(false);
     this.fillAuthor(author);
     this.updatePresets();
     this.modal.open();
@@ -129,6 +134,7 @@ export class DonateDialog {
 
   /** Очищает ввод после успеха, смены получателя или сессии. */
   private resetForm(): void {
+    this.needsCheck = false;
     this.requestKey = null;
     this.hasSubmitted = false;
     this.form.reset();
@@ -165,7 +171,8 @@ export class DonateDialog {
       element.hidden = element.dataset.donateStep !== step;
     });
     this.title.textContent = DONATE_TITLES[step];
-    requireElement<HTMLElement>(this.dialog, `[data-donate-step="${step}"] [data-donate-focus]`).focus();
+    const focus = this.needsCheck ? '[data-donate-check]' : `[data-donate-step="${step}"] [data-donate-focus]`;
+    requireElement<HTMLElement>(this.dialog, focus).focus();
   }
 
   /** Подсвечивает кнопку суммы, равной введённой. */
@@ -191,7 +198,7 @@ export class DonateDialog {
    * @param event
    */
   private handleClick(event: MouseEvent): void {
-    if (!(event.target instanceof Element)) {
+    if (!(event.target instanceof Element) || this.needsCheck || this.isSending) {
       return;
     }
     const preset = event.target.closest<HTMLButtonElement>('[data-amount]');
@@ -207,6 +214,9 @@ export class DonateDialog {
 
   /** Новый ключ и свежие ошибки после правки формы */
   private handleInput(): void {
+    if (this.needsCheck || this.isSending) {
+      return;
+    }
     this.requestKey = null;
     this.updatePresets();
     if (this.hasSubmitted) {
@@ -220,6 +230,9 @@ export class DonateDialog {
    */
   private handleSubmit(event: SubmitEvent): void {
     event.preventDefault();
+    if (this.needsCheck || this.isSending) {
+      return;
+    }
     this.hasSubmitted = true;
     if (!this.checkForm()) {
       this.form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -242,19 +255,24 @@ export class DonateDialog {
    */
   private setSending(isSending: boolean): void {
     this.isSending = isSending;
-    this.sendButton.disabled = isSending || this.readOnly;
+    this.sendButton.disabled = isSending || this.readOnly || this.needsCheck;
     this.backButton.disabled = isSending;
     this.dialog.querySelectorAll<HTMLButtonElement>('[data-modal-close]').forEach((button) => {
       button.disabled = isSending;
     });
     this.sendButton.textContent = isSending ? SENDING_LABEL : this.sendLabel;
+    this.form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('input, textarea, button')
+      .forEach((element) => { element.disabled = isSending || this.needsCheck; });
+    requireElement<HTMLElement>(this.form, '[data-donate-continue]').hidden = this.needsCheck;
+    requireElement<HTMLElement>(this.form, '[data-donate-check]').hidden = !this.needsCheck;
   }
 
   /** Отправляет пожертвование и показывает итог. */
   private async send(): Promise<void> {
     const context = this.context;
     const author = this.author;
-    if (!author || !context || !isSessionCurrent(context) || this.isSending || this.readOnly || this.destroyed || !this.isSessionValid()) {
+    if (!author || !context || !isSessionCurrent(context) || this.isSending || this.readOnly
+      || this.needsCheck || this.destroyed || !this.isSessionValid()) {
       return;
     }
     const { amount, message } = this.values();
@@ -283,9 +301,13 @@ export class DonateDialog {
       if (result.status === 'paid') {
         this.resetForm();
         this.showSuccess(author, amountMinor, !!message);
-      } else {
+      } else if (result.status === 'failed' || result.status === 'canceled') {
         this.requestKey = null;
         this.showError(PAYMENT_FAILED_ERROR);
+      } else {
+        this.needsCheck = true;
+        this.setSending(false);
+        this.showError(DONATE_ERROR_MESSAGES[409]);
       }
     } catch (err) {
       if (this.destroyed || this.context !== context || !isSessionCurrent(context)) {
@@ -298,7 +320,8 @@ export class DonateDialog {
         return;
       }
       if (!err.isCsrfError && err.status === 409) {
-        this.requestKey = null;
+        this.needsCheck = true;
+        this.setSending(false);
       }
       this.showError(err.isCsrfError || err.isMutationTimeout ? err.text : DONATE_ERROR_MESSAGES[err.status] ?? DONATE_ERROR);
     } finally {
@@ -311,7 +334,7 @@ export class DonateDialog {
    * @param text
    */
   private showError(text: string): void {
-    setAlert(this.error, text);
+    setAlert(this.error, text, this.needsCheck ? DONATE_CONFLICT_TITLE : DONATE_ERROR_TITLE);
     this.showStep('form');
   }
 
