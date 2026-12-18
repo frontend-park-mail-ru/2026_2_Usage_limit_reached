@@ -43,7 +43,6 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     reveal: () => void;
   }>();
   let activeStage: ReturnType<typeof stageEditors.get>;
-  let stageTimer: number | undefined;
   const addStage = requireElement<HTMLButtonElement>(schedule, '[data-stage-add]');
   const zone = requireElement(schedule, '[data-stage-zone]');
   const now = new Date();
@@ -78,25 +77,18 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   }
   const currentSchedule = () => [...stageEditors.values()].map((stage) => stage.value()).sort(compareStages);
   function syncActiveStage(): void {
-    window.clearTimeout(stageTimer);
     const now = Date.now();
     let activeStart = -Infinity;
-    let nextStart = Infinity;
     let active: typeof activeStage;
     for (const stage of stageEditors.values()) {
       const start = Date.parse(stage.value().starts_at);
       if (start <= now && start > activeStart) {
         active = stage;
         activeStart = start;
-      } else if (start > now) {
-        nextStart = Math.min(nextStart, start);
       }
     }
     activeStage = active;
     renderOptions();
-    if (Number.isFinite(nextStart)) {
-      stageTimer = window.setTimeout(syncActiveStage, Math.min(nextStart - now, 2_147_483_647));
-    }
   }
   const hasUnfinishedStages = () => [...stageEditors.values()].some((stage) => stage.unfinished());
   function scheduleChange(): PostAccessStage[] | undefined {
@@ -254,7 +246,6 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   }, { signal });
   document.addEventListener('visibilitychange', syncActiveStage, { signal });
   signal.addEventListener('abort', () => {
-    window.clearTimeout(stageTimer);
     select?.destroy();
   }, { once: true });
 
