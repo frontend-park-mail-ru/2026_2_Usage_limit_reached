@@ -15,6 +15,13 @@ import type { SubscriptionConfirmation } from './subscriptionOptions.ts';
 import subscriptionTemplate from './subscription.hbs';
 
 const CHOOSE = 'Выберите уровень';
+const SUBSCRIBE = 'Оформление подписки';
+const UPGRADE = 'Повышение уровня';
+const confirmationHint = (upgrade: boolean) => upgrade
+  ? 'При повышении текущий период завершится и начнётся новый на 30 дней.'
+  : 'Подписка действует 30 дней с момента оформления.';
+const replacementText = (name: string) => `Новый уровень заменит «${name}»`;
+let nextConfirmation: { href: string; replacement?: string } | undefined;
 const subscriptionEndFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
 const pendingKeys = new Map<string, {
   conditions: string;
@@ -30,13 +37,24 @@ export function renderSubscription(): string {
   const search = new URLSearchParams(window.location.search);
   const postId = search.get('post_id') || undefined;
   const username = matchRoute(window.location.pathname)?.params.username;
-  const backHref = search.get('step') === 'confirm' ? undefined
-    : postId ? postRoute(postId) : username && publicProfileRoute(username);
+  if (search.get('step') === 'confirm') {
+    const hint = nextConfirmation?.href === window.location.pathname + window.location.search ? nextConfirmation : undefined;
+    nextConfirmation = undefined;
+    return subscriptionTemplate({
+      heading: hint ? (hint.replacement ? UPGRADE : SUBSCRIBE) : 'Подтверждение',
+      headingPlaceholder: hint ? undefined : SUBSCRIBE,
+      confirmationLoading: true,
+      replacement: hint?.replacement,
+      confirmationHint: confirmationHint(!hint || !!hint.replacement),
+    });
+  }
+  const backHref = postId ? postRoute(postId) : username && publicProfileRoute(username);
   return subscriptionTemplate({ heading: CHOOSE, backHref, postId, skeletonCards: TIER_SKELETON_CARDS });
 }
 
 /** Загружает профиль и показывает варианты подписки. */
 export function initSubscription(root: HTMLElement, navigate: Navigate, { username }: RouteParams): () => void {
+  const directConfirmation = !!root.querySelector('[data-confirmation-reserve]');
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
   const search = new URLSearchParams(window.location.search);
@@ -52,6 +70,7 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
   let confirm: (() => Promise<void>) | undefined;
   let notice = '';
   let request = 0;
+  let replacement: string | undefined;
 
   async function load(reconciling = false): Promise<void> {
     const id = ++request;
@@ -87,6 +106,7 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         return;
       }
       const subscription = options?.current_subscription;
+      replacement = subscription ? replacementText(subscription.tier.name) : undefined;
       const uncertain = pendingKeys.get(target)?.uncertain;
       let uncertainNotice = '';
       if (uncertain && subscription?.tier.id === uncertain.tier_id) {
@@ -118,8 +138,10 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         ? [{ current: true, name: subscription.tier.name, price: formatMoney(subscription.price_minor, subscription.currency) }, ...items]
         : items;
       root.innerHTML = subscriptionTemplate({
-        heading: confirmation ? (subscription ? 'Повышение уровня' : 'Оформление подписки')
+        heading: confirmation ? (subscription ? UPGRADE : SUBSCRIBE)
           : (subscription ? 'Выберите новый уровень' : CHOOSE),
+        headingPlaceholder: confirmation && directConfirmation ? SUBSCRIBE : undefined,
+        reservedHint: confirmation && directConfirmation ? confirmationHint(true) : undefined,
         upgrade: !!subscription,
         backHref: confirmation ? choiceHref(confirmation.id) : backHref,
         postId,
@@ -129,7 +151,8 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         sessionUnknown: authStore.getState().status === 'unknown',
         loginHref: authStore.getState().status === 'guest'
           ? `${ROUTES.login}?${new URLSearchParams({ ...contextQuery, subscribe_to: username })}` : undefined,
-        currentName: subscription?.tier.name,
+        replacement,
+        confirmationHint: confirmationHint(!!subscription),
         currentEnd: subscription && subscriptionEndFormat.format(new Date(subscription.period_ends_at)),
         author: { name: user.nickname, avatar: user.avatar_url ?? AVATAR_PLACEHOLDER },
         postTitle: post?.title,
@@ -255,7 +278,10 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
     const id = button && button.dataset.tierId;
     if (id) {
       history.replaceState(history.state, '', choiceHref(id));
-      navigate(choiceHref(id, true));
+      const href = choiceHref(id, true);
+      nextConfirmation = { href, replacement };
+      navigate(href);
+      nextConfirmation = undefined;
     }
   }, { capture: true, signal });
   const session = authStore.getState().status === 'unknown' ? verifySession() : undefined;

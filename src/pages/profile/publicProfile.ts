@@ -110,6 +110,10 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
       if (!isCurrent()) {
         return;
       }
+      if (getSessionContext()?.userId === user.id) {
+        navigate(ROUTES.profile, { replace: true });
+        return;
+      }
       offline = savedAt !== undefined || !navigator.onLine;
       needsRetry = offline;
       document.title = user.nickname;
@@ -186,7 +190,7 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
         }
       }
     } finally {
-      if (id === request) {
+      if (active && id === request) {
         busy = false;
         if (needsRetry) {
           setRefreshNotice({ pending: false }, () => { void load(true); });

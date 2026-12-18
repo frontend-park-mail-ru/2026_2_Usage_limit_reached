@@ -35,12 +35,15 @@ export function renderDonations(): string {
  * Данные карточки пожертвования.
  * @param donation
  */
-function buildCard(donation: Donation) {
+function buildCard(donation: Donation & { created_or_paid_at?: unknown }) {
+  const createdAt = [donation.created_at, donation.created_or_paid_at].find(
+    (value): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value)),
+  );
   return {
     id: donation.id,
     name: donation.is_anonymous || !donation.user ? ANONYMOUS_DONOR : donation.user.nickname,
-    paidAt: donation.created_or_paid_at,
-    dateLabel: formatPostDate(donation.created_or_paid_at),
+    createdAt,
+    dateLabel: createdAt ? formatPostDate(createdAt) : '',
     amountLabel: formatMoney(donation.amount_minor, donation.currency),
     message: donation.message ?? '',
   };
@@ -91,7 +94,8 @@ function bindMessageDialog(root: HTMLElement, list: HTMLElement, donations: Map<
     const card = buildCard(donation);
     requireElement(dialog, '[data-message-name]').textContent = card.name;
     const date = requireElement<HTMLTimeElement>(dialog, '[data-message-date]');
-    date.dateTime = card.paidAt;
+    date.hidden = !card.createdAt;
+    date.dateTime = card.createdAt ?? '';
     date.textContent = card.dateLabel;
     requireElement(dialog, '[data-message-amount]').textContent = card.amountLabel;
     requireElement(dialog, '[data-message-text]').textContent = card.message;
