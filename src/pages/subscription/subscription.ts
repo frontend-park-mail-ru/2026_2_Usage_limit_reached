@@ -4,14 +4,14 @@ import type { RouteParams } from '@/app/router.types.ts';
 import { getPost } from '@/modules/api/posts.ts';
 import { getPublicProfile } from '@/modules/api/profile.ts';
 import { ApiError } from '@/modules/api/request.ts';
+import { confirmSubscription, loadSubscriptionOptions } from '@/modules/api/subscriptions.ts';
+import type { SubscriptionConfirmation } from '@/modules/api/subscriptions.types.ts';
 import { checkSession, getSessionContext, runSessionMutation } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { TIER_SKELETON_CARDS } from '@/components/subscriptionTiers/subscriptionTiers.ts';
-import { confirmSubscription, loadSubscriptionOptions } from './subscriptionOptions.ts';
-import type { SubscriptionConfirmation } from './subscriptionOptions.ts';
 import subscriptionTemplate from './subscription.hbs';
 
 const CHOOSE = 'Выберите уровень';

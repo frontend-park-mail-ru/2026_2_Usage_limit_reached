@@ -4,7 +4,7 @@ import { showToast } from '@/components/toast/toast.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { ROUTES } from '@/app/paths.ts';
 import type { RoutePath } from '@/app/paths.ts';
-import { getPaymentConfirmationUrl, paymentReturnUrl, savePaymentReturnContext } from '@/modules/payment/paymentFlow.ts';
+import { openPayment } from '@/modules/payment/paymentFlow.ts';
 import type { DonationInput } from '@/modules/api/donations.types.ts';
 import type { PendingPayment } from '@/modules/payment/paymentFlow.types.ts';
 import { createUuid } from '@/utils/helpers/uuid.ts';
@@ -348,8 +348,7 @@ export class DonateDialog {
       } else if (result.status === 'failed' || result.status === 'canceled') {
         this.showError(PAYMENT_FAILED_ERROR);
       } else {
-        savePaymentReturnContext(context.userId, result.id, pending.context);
-        window.location.assign(getPaymentConfirmationUrl(result.confirmation_url) ?? paymentReturnUrl(result.id));
+        openPayment(context.userId, result.id, pending.context, result.confirmation_url);
       }
     } catch (err) {
       if (this.destroyed || this.context !== context || !isSessionCurrent(context)) {

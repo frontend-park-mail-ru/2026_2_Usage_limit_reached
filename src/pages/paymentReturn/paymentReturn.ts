@@ -4,6 +4,8 @@ import { getPaymentConfirmationUrl, readPaymentReturnContext } from '@/modules/p
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { getPayment } from '@/modules/api/payments.ts';
 import { ApiError } from '@/modules/api/request.ts';
+import { loadSubscriptionOptions } from '@/modules/api/subscriptions.ts';
+import type { PaymentReturnContext } from '@/modules/payment/paymentFlow.types.ts';
 import { checkSession, expireSession } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
@@ -30,10 +32,12 @@ export function initPaymentReturn(root: HTMLElement): () => void {
   let timer: ReturnType<typeof setTimeout>;
   let confirmation: string | undefined;
 
-  function show(state: keyof typeof PAYMENT_MESSAGES): void {
-    const [heading, description] = PAYMENT_MESSAGES[state];
+  function show(
+    state: keyof typeof PAYMENT_MESSAGES,
+    [heading, description]: readonly [string, string] = PAYMENT_MESSAGES[state],
+  ): void {
     statusBox.dataset.state = state;
-    title.textContent = state === 'paid' && !summary.hidden ? 'Пожертвование отправлено' : heading;
+    title.textContent = heading;
     detail.textContent = description;
     detail.hidden = !description;
     retry.hidden = state !== 'timeout' && state !== 'error';
@@ -56,6 +60,23 @@ export function initPaymentReturn(root: HTMLElement): () => void {
     }, Math.max(0, Math.min(delay, deadline - performance.now())));
   }
 
+  async function showPaidSubscription(
+    subscription: NonNullable<PaymentReturnContext['subscription']>, userId: string,
+  ): Promise<void> {
+    const { authorId, postId } = subscription;
+    const options = await loadSubscriptionOptions(authorId, controller.signal, postId).catch(() => null);
+    if (controller.signal.aborted || authStore.getState().user?.id !== userId) {
+      return;
+    }
+    const current = options?.current_subscription;
+    if (!current) {
+      show('paid', ['Оплата прошла', 'Не удалось получить срок подписки']);
+      return;
+    }
+    const end = new Date(current.period_ends_at).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
+    show('paid', ['Подписка оформлена', `Уровень «${current.tier.name}». Подписка до ${end}`]);
+  }
+
   async function check(): Promise<void> {
     try {
       const payment = await getPayment(orderId, controller.signal);
@@ -74,6 +95,15 @@ export function initPaymentReturn(root: HTMLElement): () => void {
           link.href = context.path;
           link.textContent = context.label;
         });
+      }
+      if (status === 'paid' && context && userId) {
+        if (context.subscription) {
+          show('paid');
+          await showPaidSubscription(context.subscription, userId);
+        } else {
+          show('paid', ['Пожертвование отправлено', '']);
+        }
+        return;
       }
       show(Object.hasOwn(PAYMENT_MESSAGES, status) ? status : 'error');
       if (waiting) {

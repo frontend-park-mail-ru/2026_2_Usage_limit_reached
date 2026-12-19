@@ -5,6 +5,7 @@ export interface PaymentReturnContext {
   label: string;
   authorName: string;
   amountMinor: number;
+  subscription?: { authorId: string; postId?: string };
 }
 
 export interface PendingPayment<T> {
