@@ -1,14 +1,8 @@
-export interface SubscriptionOption {
-  id: string;
-  name: string;
-  description: string;
-  price_minor: number;
-  currency: string;
-}
+import type { SubscriptionTier } from './tiers.ts';
 
 export interface CurrentSubscription {
   id: string;
-  tier: { id: string; name: string; status: 'open' | 'archived' };
+  tier: Pick<SubscriptionTier, 'id' | 'name' | 'status'>;
   price_minor: number;
   currency: string;
   period_ends_at: string;
@@ -16,7 +10,7 @@ export interface CurrentSubscription {
 
 export interface SubscriptionOptions {
   current_subscription?: CurrentSubscription | null;
-  items: SubscriptionOption[];
+  items: Omit<SubscriptionTier, 'status'>[];
 }
 
 interface SubscriptionPurchase {

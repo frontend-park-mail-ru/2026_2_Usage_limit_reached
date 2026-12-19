@@ -10,8 +10,7 @@ export function readPendingSubscription(userId: string, authorId: string): Pendi
     return pendingPayments.get(key) ?? null;
   }
   try {
-    const saved = sessionStorage.getItem(key);
-    const pending = saved ? JSON.parse(saved) as PendingPayment<NewSubscriptionInput> : null;
+    const pending = JSON.parse(sessionStorage.getItem(key) ?? 'null') as PendingPayment<NewSubscriptionInput> | null;
     const body = pending?.body;
     return pending?.context?.subscription?.authorId === authorId && body?.action === 'subscribe'
       && typeof body.tier_id === 'string' && typeof body.request_key === 'string'
@@ -29,11 +28,7 @@ export function writePendingSubscription(
   const key = pendingKey(userId, authorId);
   pendingPayments.set(key, payment);
   try {
-    if (payment) {
-      sessionStorage.setItem(key, JSON.stringify(payment));
-    } else {
-      sessionStorage.removeItem(key);
-    }
+    sessionStorage.setItem(key, JSON.stringify(payment));
   } catch {
     return;
   }

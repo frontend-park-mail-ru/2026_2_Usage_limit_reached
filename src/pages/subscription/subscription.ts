@@ -20,7 +20,7 @@ import subscriptionTemplate from './subscription.hbs';
 import { readPendingSubscription, writePendingSubscription } from './subscription.pending.ts';
 
 const CHOOSE = 'Выберите уровень';
-const SUBSCRIBE = 'Оформление подписки';
+const SUBSCRIBE = 'Оплата';
 const UPGRADE = 'Повышение уровня';
 const confirmationHint = (upgrade: boolean) => upgrade
   ? 'При повышении текущий период завершится и начнётся новый на 30 дней.'
@@ -147,23 +147,20 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
       const upgrade = !!subscription && !pending;
       const ownAuthor = viewerId === user.id;
       if (confirmation && !ownAuthor && !pending?.conflicted) {
+        const purchase = { tier_id: confirmation.id, expected_price_minor: confirmation.price_minor, ...contextQuery };
         confirm = subscription && !pending
           ? () => submit(user.id, {
             action: 'upgrade',
-            tier_id: confirmation.id,
+            ...purchase,
             expected_subscription_id: subscription.id,
             expected_current_tier_id: subscription.tier.id,
-            expected_price_minor: confirmation.price_minor,
-            ...(postId ? { post_id: postId } : {}),
           })
-          : () => pay(user.id, (savePaymentMethod) => ({
+          : () => pay(viewerId, user.id, (savePaymentMethod) => ({
             body: {
               action: 'subscribe',
-              tier_id: confirmation.id,
-              expected_price_minor: confirmation.price_minor,
+              ...purchase,
               request_key: createUuid(),
               save_payment_method: savePaymentMethod,
-              ...(postId ? { post_id: postId } : {}),
             },
             context: {
               path: backHref,
@@ -181,11 +178,11 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         heading: confirmation ? (upgrade ? UPGRADE : SUBSCRIBE)
           : (subscription ? 'Выберите новый уровень' : CHOOSE),
         headingPlaceholder: confirmation && directConfirmation ? SUBSCRIBE : undefined,
-        reservedHint: confirmation && directConfirmation ? confirmationHint(true) : undefined,
+        reservedHint: confirmation && directConfirmation && upgrade ? confirmationHint(true) : undefined,
+        paymentLayout: !!confirmation && !upgrade,
         upgrade,
         paymentConsent: !!confirm && !upgrade && !!viewerId,
-        paymentPending: !!pending,
-        savePaymentMethod: pending?.body.save_payment_method,
+        pending,
         backHref: confirmation ? choiceHref(confirmation.id) : backHref,
         postId,
         confirmation,
@@ -222,25 +219,21 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
   }
 
   async function pay(
-    authorId: string, createPending: (save: boolean) => PendingPayment<NewSubscriptionInput>,
+    userId: string | undefined, authorId: string, createPending: (save: boolean) => PendingPayment<NewSubscriptionInput>,
   ): Promise<void> {
-    const viewerId = authStore.getState().user?.id;
     const sessionContext = getSessionContext() ?? await verifySession().then(getSessionContext);
-    if (!sessionContext || sessionContext.userId !== viewerId || viewerId === authorId || signal.aborted) {
+    if (!userId || sessionContext?.userId !== userId || userId === authorId || signal.aborted) {
       return;
     }
-    const { userId } = sessionContext;
     const target = subscriptionTarget(userId, authorId);
-    if (submissions.has(target)) {
+    const saved = readPendingSubscription(userId, authorId);
+    if (submissions.has(target) || saved?.conflicted) {
       return;
     }
     const consent = requireElement<HTMLInputElement>(root, '[data-save-payment-method]');
     const button = requireElement<HTMLButtonElement>(root, '[data-subscription-confirm]');
     const message = requireElement<HTMLElement>(root, '[data-subscription-notice]');
-    const pending = readPendingSubscription(userId, authorId) ?? createPending(consent.checked);
-    if (pending.conflicted) {
-      return;
-    }
+    const pending = saved ?? createPending(consent.checked);
     let complete!: () => void;
     submissions.set(target, new Promise<void>((resolve) => { complete = resolve; }));
     writePendingSubscription(userId, authorId, pending);
@@ -260,23 +253,16 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
       }
     } catch (error) {
       const failure = error instanceof ApiError ? error : undefined;
-      if (failure?.code === 'request_key_conflict') {
-        pending.conflicted = true;
-        writePendingSubscription(userId, authorId, pending);
-      }
+      pending.conflicted = failure?.code === 'request_key_conflict';
       const rejected = failure && !failure.isCsrfError && !pending.conflicted && [400, 403, 404, 409].includes(failure.status);
-      if (rejected) {
-        writePendingSubscription(userId, authorId, null);
-      }
+      writePendingSubscription(userId, authorId, rejected ? null : pending);
       if (signal.aborted || authStore.getState().user?.id !== userId) {
         return;
       }
       if (rejected && postId && (failure.status === 404 || failure.code === 'post_access_changed')) {
         finish();
       } else if (rejected) {
-        notice = failure.status === 409
-          ? 'Не удалось начать оплату. Проверьте доступные уровни и цены.'
-          : 'Не удалось оформить подписку. Проверьте доступные уровни.';
+        notice = 'Не удалось начать оплату. Проверьте доступные уровни и цены.';
         await load(true);
       } else if (pending.conflicted) {
         message.textContent = 'Не удалось сверить предыдущий платёж. Проверьте текущую подписку.';

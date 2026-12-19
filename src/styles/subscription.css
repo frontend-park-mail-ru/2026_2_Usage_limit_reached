@@ -16,6 +16,7 @@
   flex-direction: row;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   padding: 24px;
   overflow-wrap: anywhere;
 }
@@ -27,7 +28,10 @@
 }
 
 .subscription__post-context {
-  display: none;
+  display: grid;
+  flex-basis: 100%;
+  gap: 4px;
+  min-width: 0;
 }
 
 .subscription .subscription__options {
@@ -52,6 +56,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
+}
+
+.subscription .payment-return__card {
+  gap: 12px;
+}
+
+.subscription__payment-price {
+  display: block;
+  font-size: 24px;
+  line-height: 29px;
 }
 
 .subscription__consent {
@@ -180,7 +194,6 @@
   }
 
   .subscription .subscription__author:has(.subscription__post-context) {
-    flex-wrap: wrap;
     row-gap: 12px;
   }
 
@@ -189,13 +202,6 @@
     min-width: 0;
     font-weight: 500;
     line-height: 19px;
-  }
-
-  .subscription__post-context {
-    display: grid;
-    flex-basis: 100%;
-    gap: 4px;
-    min-width: 0;
   }
 
   .subscription__post-title {
