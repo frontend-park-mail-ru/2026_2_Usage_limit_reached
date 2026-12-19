@@ -3,7 +3,7 @@ import { setAlert } from '@/components/alert/alert.ts';
 import { showToast } from '@/components/toast/toast.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { createUuid } from '@/utils/helpers/uuid.ts';
-import { formatMoney, toMinor } from '@/utils/helpers/money.ts';
+import { formatMoney, parseMoneyMinor } from '@/utils/helpers/money.ts';
 import { validate } from '@/modules/validation/validate.ts';
 import { donationSchema } from '@/modules/validation/schemas.ts';
 import { setFieldError } from '@/modules/validation/bindForm.ts';
@@ -16,7 +16,7 @@ import { getSessionContext, isSessionCurrent } from '@/modules/auth/auth.actions
 import { authStore } from '@/modules/auth/auth.store.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import {
-  DEFAULT_AMOUNT,
+  DONATION_FEE_PERCENT,
   DONATE_ERROR,
   DONATE_ERROR_TITLE,
   DONATE_CONFLICT_TITLE,
@@ -36,9 +36,11 @@ export class DonateDialog {
   private readonly form: HTMLFormElement;
   private readonly amountInput: HTMLInputElement;
   private readonly messageInput: HTMLTextAreaElement;
+  private readonly anonymousInput: HTMLInputElement;
   private readonly error: HTMLElement;
   private readonly backButton: HTMLButtonElement;
   private readonly sendButton: HTMLButtonElement;
+  private readonly continueButton: HTMLButtonElement;
   private readonly onClick: (event: MouseEvent) => void;
   private readonly onInput: () => void;
   private readonly onSubmit: (event: SubmitEvent) => void;
@@ -68,9 +70,11 @@ export class DonateDialog {
     this.form = requireElement<HTMLFormElement>(dialog, '.donate-dialog__form');
     this.amountInput = requireElement<HTMLInputElement>(this.form, '[name="amount"]');
     this.messageInput = requireElement<HTMLTextAreaElement>(this.form, '[name="message"]');
+    this.anonymousInput = requireElement<HTMLInputElement>(this.form, '[name="anonymous"]');
     this.error = requireElement<HTMLElement>(dialog, '.donate-dialog__error');
     this.backButton = requireElement<HTMLButtonElement>(dialog, '[data-donate-back]');
     this.sendButton = requireElement<HTMLButtonElement>(dialog, '[data-donate-send]');
+    this.continueButton = requireElement<HTMLButtonElement>(this.form, '[data-donate-continue]');
     this.onClick = this.handleClick.bind(this);
     this.onInput = this.handleInput.bind(this);
     this.onSubmit = this.handleSubmit.bind(this);
@@ -138,7 +142,6 @@ export class DonateDialog {
     this.requestKey = null;
     this.hasSubmitted = false;
     this.form.reset();
-    this.amountInput.value = DEFAULT_AMOUNT;
   }
 
   /** Значения формы без пробелов по краям. */
@@ -219,6 +222,7 @@ export class DonateDialog {
     }
     this.requestKey = null;
     this.updatePresets();
+    this.continueButton.disabled = !this.amountInput.value.trim();
     if (this.hasSubmitted) {
       this.checkForm();
     }
@@ -239,8 +243,16 @@ export class DonateDialog {
       return;
     }
     const { amount, message } = this.values();
-    const label = formatMoney(toMinor(Number(amount)));
+    const amountMinor = parseMoneyMinor(amount);
+    if (amountMinor === null) {
+      return;
+    }
+    const feeMinor = Math.round(amountMinor * DONATION_FEE_PERCENT / 100);
+    const label = formatMoney(amountMinor);
     requireElement<HTMLElement>(this.dialog, '[data-donate-amount]').textContent = label;
+    requireElement<HTMLElement>(this.dialog, '[data-donate-fee]').textContent = formatMoney(feeMinor);
+    requireElement<HTMLElement>(this.dialog, '[data-donate-author-amount]').textContent = formatMoney(amountMinor - feeMinor);
+    requireElement<HTMLElement>(this.dialog, '[data-donate-anonymous]').hidden = !this.anonymousInput.checked;
     requireElement<HTMLElement>(this.dialog, '[data-donate-message]').textContent = message;
     requireElement<HTMLElement>(this.dialog, '[data-donate-message-box]').hidden = !message;
     this.sendLabel = `Отправить ${label}`;
@@ -263,7 +275,8 @@ export class DonateDialog {
     this.sendButton.textContent = isSending ? SENDING_LABEL : this.sendLabel;
     this.form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('input, textarea, button')
       .forEach((element) => { element.disabled = isSending || this.needsCheck; });
-    requireElement<HTMLElement>(this.form, '[data-donate-continue]').hidden = this.needsCheck;
+    this.continueButton.hidden = this.needsCheck;
+    this.continueButton.disabled = isSending || this.needsCheck || !this.amountInput.value.trim();
     requireElement<HTMLElement>(this.form, '[data-donate-check]').hidden = !this.needsCheck;
   }
 
@@ -276,7 +289,10 @@ export class DonateDialog {
       return;
     }
     const { amount, message } = this.values();
-    const amountMinor = toMinor(Number(amount));
+    const amountMinor = parseMoneyMinor(amount);
+    if (amountMinor === null) {
+      return;
+    }
     const requestKey = this.requestKey ?? createUuid();
     this.requestKey = requestKey;
     this.setSending(true);
@@ -286,7 +302,7 @@ export class DonateDialog {
         amount_minor: amountMinor,
         currency: 'RUB',
         message: message || null,
-        is_anonymous: false,
+        is_anonymous: this.anonymousInput.checked,
       });
       if (this.destroyed || this.context !== context || !isSessionCurrent(context) || !this.isSessionValid()) {
         return;

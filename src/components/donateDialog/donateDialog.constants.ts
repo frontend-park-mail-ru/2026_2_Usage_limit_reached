@@ -1,6 +1,6 @@
 import type { DonateStep } from './donateDialog.types.ts';
 
-export const DEFAULT_AMOUNT = '500';
+export const DONATION_FEE_PERCENT = 3;
 
 export const DONATE_TITLES: Record<DonateStep, string> = {
   form: 'Пожертвовать',
