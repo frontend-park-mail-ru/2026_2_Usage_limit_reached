@@ -9,6 +9,27 @@
   line-height: 19px;
 }
 
+.like-access__line {
+  display: block;
+  height: 12px;
+  margin-block: 4px 10px;
+  border-radius: 6px;
+  background-color: rgb(61 64 91 / 12%);
+}
+
+.like-access__line:last-child {
+  width: 65%;
+  margin-bottom: 0;
+}
+
+.like-access__actions[aria-busy="true"]::after {
+  display: block;
+  height: 44px;
+  border-radius: 16px;
+  background-color: rgb(61 64 91 / 12%);
+  content: '';
+}
+
 .like-access__actions {
   display: grid;
   grid-template-columns: minmax(0, 152px) minmax(0, 1fr);
@@ -62,7 +83,7 @@
     display: none;
   }
 
-  .like-access__actions:has(a[hidden]) {
+  .like-access__actions:not([aria-busy]):has(a[hidden]) {
     display: none;
   }
 }

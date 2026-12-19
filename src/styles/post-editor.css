@@ -73,15 +73,6 @@
   color: var(--color-error);
 }
 
-.post-editor__skeleton-status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .post-editor__skeleton-title {
   display: grid;
   align-content: center;
@@ -427,6 +418,12 @@
   border-radius: 16px;
   font-size: 14px;
   text-overflow: ellipsis;
+}
+
+.post-access .select[aria-busy="true"] .select__input {
+  border: 0;
+  background-color: rgb(61 64 91 / 12%);
+  color: transparent;
 }
 
 .post-access__option-detail {
