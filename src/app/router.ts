@@ -14,6 +14,7 @@ import { renderPostEditor, initPostEditor } from '@/pages/postEditor/postEditor.
 import { renderPost, initPost } from '@/pages/post/post.ts';
 import { renderDonations, initDonations } from '@/pages/donations/donations.ts';
 import { renderPaymentReturn, initPaymentReturn } from '@/pages/paymentReturn/paymentReturn.ts';
+import { PAYMENT_ORDER_ID, PAYMENT_ORDER_PARAM } from '@/pages/paymentReturn/paymentReturn.constants.ts';
 import { renderNotFound } from '@/pages/notFound/notFound.ts';
 import {
   renderSidebar,
@@ -86,6 +87,10 @@ function getAuthRedirect(path: string, search: URLSearchParams): NavigationPath 
   const { status } = authStore.getState();
   const isAuthPage = path === ROUTES.login || path === ROUTES.register;
   if (status === 'authenticated' && isAuthPage) {
+    const orderId = path === ROUTES.login ? search.get(PAYMENT_ORDER_PARAM) : null;
+    if (orderId && PAYMENT_ORDER_ID.test(orderId)) {
+      return `${ROUTES.paymentReturn}?${new URLSearchParams({ [PAYMENT_ORDER_PARAM]: orderId })}`;
+    }
     const author = path === ROUTES.login && search.get('subscribe_to');
     if (author && author !== '.' && author !== '..') {
       const target = subscriptionRoute(author);
@@ -247,7 +252,8 @@ export function initRouter(updateRefreshNotice: SetRefreshNotice): () => void {
     if (!active) {
       return;
     }
-    if (viewerChanged && matchRoute(window.location.pathname)?.pattern === ROUTES.subscription) {
+    const currentPattern = matchRoute(window.location.pathname)?.pattern;
+    if (viewerChanged && (currentPattern === ROUTES.subscription || currentPattern === ROUTES.paymentReturn)) {
       renderCurrentRoute();
     } else if (isLoggedOut) {
       navigate(ROUTES.login, { replace: true, force: true });

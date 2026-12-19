@@ -2,10 +2,12 @@ import template from './paymentReturn.hbs';
 import { ROUTES } from '@/app/paths.ts';
 import { getPayment } from '@/modules/api/payments.ts';
 import { ApiError } from '@/modules/api/request.ts';
+import { checkSession, expireSession } from '@/modules/auth/auth.actions.ts';
+import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import {
   PAYMENT_CHECK_INTERVAL, PAYMENT_CHECK_LIMIT, PAYMENT_HOSTS, PAYMENT_MESSAGES,
-  PAYMENT_NETWORK_INTERVAL, PAYMENT_ORDER_ID, PAYMENT_ORDER_PARAM,
+  PAYMENT_CONTINUE_TEXT, PAYMENT_LOGIN_TEXT, PAYMENT_NETWORK_INTERVAL, PAYMENT_ORDER_ID, PAYMENT_ORDER_PARAM,
 } from './paymentReturn.constants.ts';
 
 export function renderPaymentReturn(): string {
@@ -31,8 +33,13 @@ export function initPaymentReturn(root: HTMLElement): () => void {
     detail.textContent = description;
     detail.hidden = !description;
     retry.hidden = state !== 'timeout' && state !== 'error';
-    continueLink.hidden = !confirmation;
-    continueLink.href = confirmation ?? '#';
+    const needsLogin = state === 'unauthorized';
+    continueLink.hidden = !needsLogin && !confirmation;
+    continueLink.toggleAttribute('data-link', needsLogin);
+    continueLink.textContent = needsLogin ? PAYMENT_LOGIN_TEXT : PAYMENT_CONTINUE_TEXT;
+    continueLink.href = needsLogin
+      ? `${ROUTES.login}?${new URLSearchParams({ [PAYMENT_ORDER_PARAM]: orderId })}`
+      : confirmation ?? '#';
   }
 
   function schedule(delay: number): void {
@@ -70,19 +77,43 @@ export function initPaymentReturn(root: HTMLElement): () => void {
         return;
       }
       confirmation = undefined;
+      if (status === 401 && authStore.getState().status === 'authenticated') {
+        const expired = await expireSession().catch(() => false);
+        if (!controller.signal.aborted) {
+          show(expired ? 'unauthorized' : 'error');
+        }
+        return;
+      }
       show(status === 401 ? 'unauthorized' : status === 404 ? 'unavailable' : 'error');
     }
   }
 
-  function start(): void {
-    deadline = performance.now() + PAYMENT_CHECK_LIMIT;
+  async function start(): Promise<void> {
     show('loading');
-    void check();
+    if (authStore.getState().status === 'unknown') {
+      try {
+        await checkSession();
+      } catch {
+        if (!controller.signal.aborted) {
+          show('error');
+        }
+        return;
+      }
+    }
+    if (controller.signal.aborted) {
+      return;
+    }
+    if (authStore.getState().status === 'guest') {
+      show('unauthorized');
+      return;
+    }
+    deadline = performance.now() + PAYMENT_CHECK_LIMIT;
+    await check();
   }
 
   if (PAYMENT_ORDER_ID.test(orderId)) {
-    retry.addEventListener('click', start, { signal: controller.signal });
-    start();
+    retry.addEventListener('click', () => void start(), { signal: controller.signal });
+    void start();
   } else {
     show('invalid');
   }

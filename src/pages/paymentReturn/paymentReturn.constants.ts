@@ -4,6 +4,8 @@ export const PAYMENT_CHECK_INTERVAL = 4000;
 export const PAYMENT_NETWORK_INTERVAL = 8000;
 export const PAYMENT_CHECK_LIMIT = 90000;
 export const PAYMENT_HOSTS = new Set(['yookassa.ru', 'yoomoney.ru']);
+export const PAYMENT_LOGIN_TEXT = 'Войти';
+export const PAYMENT_CONTINUE_TEXT = 'Продолжить оплату';
 
 export const PAYMENT_MESSAGES = {
   loading: ['Загрузка…', ''],
