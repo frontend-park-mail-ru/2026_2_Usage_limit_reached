@@ -1,12 +1,14 @@
 import template from './paymentReturn.hbs';
 import { ROUTES } from '@/app/paths.ts';
+import { getPaymentConfirmationUrl, readPaymentReturnContext } from '@/modules/payment/paymentFlow.ts';
+import { formatMoney } from '@/utils/helpers/money.ts';
 import { getPayment } from '@/modules/api/payments.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { checkSession, expireSession } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import {
-  PAYMENT_CHECK_INTERVAL, PAYMENT_CHECK_LIMIT, PAYMENT_HOSTS, PAYMENT_MESSAGES,
+  PAYMENT_CHECK_INTERVAL, PAYMENT_CHECK_LIMIT, PAYMENT_MESSAGES,
   PAYMENT_CONTINUE_TEXT, PAYMENT_LOGIN_TEXT, PAYMENT_NETWORK_INTERVAL, PAYMENT_ORDER_ID, PAYMENT_ORDER_PARAM,
 } from './paymentReturn.constants.ts';
 
@@ -21,6 +23,8 @@ export function initPaymentReturn(root: HTMLElement): () => void {
   const detail = requireElement<HTMLElement>(statusBox, '[data-payment-detail]');
   const retry = requireElement<HTMLButtonElement>(root, '[data-payment-retry]');
   const continueLink = requireElement<HTMLAnchorElement>(root, '[data-payment-continue]');
+  const summary = requireElement<HTMLElement>(root, '[data-payment-summary]');
+  const backLinks = root.querySelectorAll<HTMLAnchorElement>('[data-payment-back]');
   const controller = new AbortController();
   let deadline = 0;
   let timer: ReturnType<typeof setTimeout>;
@@ -29,7 +33,7 @@ export function initPaymentReturn(root: HTMLElement): () => void {
   function show(state: keyof typeof PAYMENT_MESSAGES): void {
     const [heading, description] = PAYMENT_MESSAGES[state];
     statusBox.dataset.state = state;
-    title.textContent = heading;
+    title.textContent = state === 'paid' && !summary.hidden ? 'Пожертвование отправлено' : heading;
     detail.textContent = description;
     detail.hidden = !description;
     retry.hidden = state !== 'timeout' && state !== 'error';
@@ -60,9 +64,17 @@ export function initPaymentReturn(root: HTMLElement): () => void {
       }
       const { status, confirmation_url: url } = payment;
       const waiting = status === 'pending' || status === 'processing';
-      const link = waiting && url && URL.canParse(url) ? new URL(url) : null;
-      confirmation = link?.protocol === 'https:' && PAYMENT_HOSTS.has(link.host) && !link.username && !link.password
-        ? link.href : undefined;
+      confirmation = waiting ? getPaymentConfirmationUrl(url) : undefined;
+      const userId = authStore.getState().user?.id;
+      const context = userId ? readPaymentReturnContext(userId, orderId) : null;
+      if (context && summary.hidden) {
+        summary.textContent = `${context.authorName} · ${formatMoney(context.amountMinor)}`;
+        summary.hidden = false;
+        backLinks.forEach((link) => {
+          link.href = context.path;
+          link.textContent = context.label;
+        });
+      }
       show(Object.hasOwn(PAYMENT_MESSAGES, status) ? status : 'error');
       if (waiting) {
         schedule(PAYMENT_CHECK_INTERVAL);

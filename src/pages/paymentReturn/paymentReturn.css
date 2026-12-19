@@ -22,6 +22,11 @@
   background: var(--color-white);
 }
 
+.payment-return__summary {
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
 .payment-return__status {
   padding: 12px;
   border-radius: 12px;

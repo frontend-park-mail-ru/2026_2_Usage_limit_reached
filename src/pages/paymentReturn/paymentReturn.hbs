@@ -1,9 +1,10 @@
 <section class="payment-return" aria-labelledby="payment-return-title">
   <header class="payment-return__header">
-    <a class="payment-return__back" href="{{feed}}" data-link>← В ленту</a>
+    <a class="payment-return__back" href="{{feed}}" data-link data-payment-back>← В ленту</a>
   </header>
   <h1 class="payment-return__title" id="payment-return-title">Оплата</h1>
   <div class="payment-return__card">
+    <p class="payment-return__summary" data-payment-summary hidden></p>
     <div class="payment-return__status" role="status" aria-atomic="true" data-payment-status>
       <p class="payment-return__heading" data-payment-title>{{loading}}</p>
       <p class="payment-return__detail" data-payment-detail hidden></p>
@@ -11,7 +12,7 @@
     <div class="payment-return__actions">
       <button class="button button_view_primary" type="button" data-payment-retry hidden>Проверить ещё раз</button>
       <a class="button button_view_primary" data-payment-continue hidden>Продолжить оплату</a>
-      <a class="button button_view_secondary" href="{{feed}}" data-link>Вернуться в ленту</a>
+      <a class="button button_view_secondary" href="{{feed}}" data-link data-payment-back>Вернуться в ленту</a>
     </div>
   </div>
 </section>
