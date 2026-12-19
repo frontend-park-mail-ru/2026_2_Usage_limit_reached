@@ -13,6 +13,7 @@ import { renderNewTier, initNewTier, renderEditTier, initEditTier } from '@/page
 import { renderPostEditor, initPostEditor } from '@/pages/postEditor/postEditor.ts';
 import { renderPost, initPost } from '@/pages/post/post.ts';
 import { renderDonations, initDonations } from '@/pages/donations/donations.ts';
+import { renderPaymentReturn, initPaymentReturn } from '@/pages/paymentReturn/paymentReturn.ts';
 import { renderNotFound } from '@/pages/notFound/notFound.ts';
 import {
   renderSidebar,
@@ -47,6 +48,7 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.settingsTierNew]: { title: 'Новый уровень', render: renderNewTier, init: initNewTier, layout: 'sidebar' },
   [ROUTES.settingsTierEdit]: { title: 'Редактировать уровень', render: renderEditTier, init: initEditTier, layout: 'sidebar' },
   [ROUTES.donations]: { title: 'Пожертвования', render: renderDonations, init: initDonations, layout: 'sidebar' },
+  [ROUTES.paymentReturn]: { title: 'Оплата', render: renderPaymentReturn, init: initPaymentReturn, layout: 'sidebar' },
   [ROUTES.postNew]: { title: 'Новый пост', render: renderPostEditor, init: initPostEditor, layout: 'sidebar' },
   [ROUTES.post]: { title: 'Публикация', render: renderPost, init: initPost, layout: 'sidebar' },
   [ROUTES.postEdit]: { title: 'Редактирование поста', render: () => renderPostEditor(true), init: initPostEditor, layout: 'sidebar' },
@@ -60,6 +62,7 @@ const PRIVATE_ROUTES: readonly RoutePattern[] = [
 ];
 
 const MOBILE_PLAIN_ROUTES: readonly RoutePattern[] = [
+  ROUTES.paymentReturn,
   ROUTES.postNew, ROUTES.postEdit, ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit,
 ];
 

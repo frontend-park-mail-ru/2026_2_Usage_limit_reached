@@ -1,0 +1,94 @@
+import template from './paymentReturn.hbs';
+import { ROUTES } from '@/app/paths.ts';
+import { getPayment } from '@/modules/api/payments.ts';
+import { ApiError } from '@/modules/api/request.ts';
+import { requireElement } from '@/utils/helpers/dom.ts';
+import {
+  PAYMENT_CHECK_INTERVAL, PAYMENT_CHECK_LIMIT, PAYMENT_HOSTS, PAYMENT_MESSAGES,
+  PAYMENT_NETWORK_INTERVAL, PAYMENT_ORDER_ID, PAYMENT_ORDER_PARAM,
+} from './paymentReturn.constants.ts';
+
+export function renderPaymentReturn(): string {
+  return template({ feed: ROUTES.feed, loading: PAYMENT_MESSAGES.loading[0] });
+}
+
+export function initPaymentReturn(root: HTMLElement): () => void {
+  const orderId = new URLSearchParams(window.location.search).get(PAYMENT_ORDER_PARAM) ?? '';
+  const statusBox = requireElement<HTMLElement>(root, '[data-payment-status]');
+  const title = requireElement<HTMLElement>(statusBox, '[data-payment-title]');
+  const detail = requireElement<HTMLElement>(statusBox, '[data-payment-detail]');
+  const retry = requireElement<HTMLButtonElement>(root, '[data-payment-retry]');
+  const continueLink = requireElement<HTMLAnchorElement>(root, '[data-payment-continue]');
+  const controller = new AbortController();
+  let deadline = 0;
+  let timer: ReturnType<typeof setTimeout>;
+  let confirmation: string | undefined;
+
+  function show(state: keyof typeof PAYMENT_MESSAGES): void {
+    const [heading, description] = PAYMENT_MESSAGES[state];
+    statusBox.dataset.state = state;
+    title.textContent = heading;
+    detail.textContent = description;
+    detail.hidden = !description;
+    retry.hidden = state !== 'timeout' && state !== 'error';
+    continueLink.hidden = !confirmation;
+    continueLink.href = confirmation ?? '#';
+  }
+
+  function schedule(delay: number): void {
+    timer = setTimeout(() => {
+      if (performance.now() >= deadline) {
+        show('timeout');
+      } else {
+        void check();
+      }
+    }, Math.max(0, Math.min(delay, deadline - performance.now())));
+  }
+
+  async function check(): Promise<void> {
+    try {
+      const payment = await getPayment(orderId, controller.signal);
+      if (controller.signal.aborted) {
+        return;
+      }
+      const { status, confirmation_url: url } = payment;
+      const waiting = status === 'pending' || status === 'processing';
+      const link = waiting && url && URL.canParse(url) ? new URL(url) : null;
+      confirmation = link?.protocol === 'https:' && PAYMENT_HOSTS.has(link.host) && !link.username && !link.password
+        ? link.href : undefined;
+      show(Object.hasOwn(PAYMENT_MESSAGES, status) ? status : 'error');
+      if (waiting) {
+        schedule(PAYMENT_CHECK_INTERVAL);
+      }
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return;
+      }
+      const status = error instanceof ApiError ? error.status : undefined;
+      if (status === 0) {
+        schedule(PAYMENT_NETWORK_INTERVAL);
+        return;
+      }
+      confirmation = undefined;
+      show(status === 401 ? 'unauthorized' : status === 404 ? 'unavailable' : 'error');
+    }
+  }
+
+  function start(): void {
+    deadline = performance.now() + PAYMENT_CHECK_LIMIT;
+    show('loading');
+    void check();
+  }
+
+  if (PAYMENT_ORDER_ID.test(orderId)) {
+    retry.addEventListener('click', start, { signal: controller.signal });
+    start();
+  } else {
+    show('invalid');
+  }
+
+  return () => {
+    controller.abort();
+    clearTimeout(timer);
+  };
+}
