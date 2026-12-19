@@ -1,4 +1,3 @@
-import { startLoading } from '@/utils/helpers/delayedLoading.ts';
 import postEditorTemplate from './postEditor.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { checkSession, getSessionContext, isSessionCurrent, runSessionRequest, runSessionMutation } from '@/modules/auth/auth.actions.ts';
@@ -43,9 +42,9 @@ import {
 } from './postEditor.constants.ts';
 import type { EditorIntent, EditorMode, EditorSnapshot } from './postEditor.types.ts';
 
-/** Показывает скелетон при открытии существующей публикации. */
+/** Показывает скелетон создания или редактирования поста. */
 export function renderPostEditor(editing = false): string {
-  return postEditorTemplate({ message: LOADING_MESSAGE, loading: true, editing });
+  return postEditorTemplate({ message: LOADING_MESSAGE, loading: true, editing, saveLabel: EDITOR_MODES.create.saveLabel });
 }
 
 /**
@@ -519,46 +518,41 @@ export function initPostEditor(root: HTMLElement, navigate: Navigate, params: Ro
 }
 
 async function loadEditor(root: HTMLElement, navigate: Navigate, params: RouteParams, signal: AbortSignal): Promise<void> {
-  const stopLoading = params.id ? undefined : startLoading(root);
+  const loadingPage = root.firstElementChild;
+  let post: Post | null = null;
+  let context: SessionContext | undefined;
   try {
-    const loadingPage = root.firstElementChild;
-    let post: Post | null = null;
-    let context: SessionContext | undefined;
-    try {
-      const profile = await checkSession();
-      if (!profile) {
-        return;
-      }
-      context = getSessionContext();
-      if (params.id) {
-        post = await getPost(params.id);
-      }
-    } catch (err) {
-      if (signal.aborted || root.firstElementChild !== loadingPage || (context && !isSessionCurrent(context))
-        || (err instanceof ApiError && err.isUnauthorized)) {
-        return;
-      }
-      if (context && params.id && err instanceof ApiError && [400, 403, 404].includes(err.status)) {
-        root.innerHTML = postEditorTemplate({ unavailable: true, restricted: err.status === 403, back: getUnavailableBackLink() });
-        return;
-      }
-      const message = err instanceof ApiError && err.status === 0 ? err.text : LOAD_ERROR;
-      root.innerHTML = postEditorTemplate({ message, isError: true });
+    const profile = await checkSession();
+    if (!profile) {
       return;
     }
-    if (signal.aborted || root.firstElementChild !== loadingPage) {
+    context = getSessionContext();
+    if (params.id) {
+      post = await getPost(params.id);
+    }
+  } catch (err) {
+    if (signal.aborted || root.firstElementChild !== loadingPage || (context && !isSessionCurrent(context))
+      || (err instanceof ApiError && err.isUnauthorized)) {
       return;
     }
-    if (!context || !isSessionCurrent(context)) {
+    if (context && params.id && err instanceof ApiError && [400, 403, 404].includes(err.status)) {
+      root.innerHTML = postEditorTemplate({ unavailable: true, restricted: err.status === 403, back: getUnavailableBackLink() });
       return;
     }
-    if (post && post.author.id !== context.userId) {
-      root.innerHTML = postEditorTemplate({ unavailable: true, restricted: true, back: getUnavailableBackLink() });
-      return;
-    }
-    root.innerHTML = postEditorTemplate(buildViewModel(post));
-    bindEditor(root, post, navigate, context, signal);
-  } finally {
-    stopLoading?.();
+    const message = err instanceof ApiError && err.status === 0 ? err.text : LOAD_ERROR;
+    root.innerHTML = postEditorTemplate({ message, isError: true });
+    return;
   }
+  if (signal.aborted || root.firstElementChild !== loadingPage) {
+    return;
+  }
+  if (!context || !isSessionCurrent(context)) {
+    return;
+  }
+  if (post && post.author.id !== context.userId) {
+    root.innerHTML = postEditorTemplate({ unavailable: true, restricted: true, back: getUnavailableBackLink() });
+    return;
+  }
+  root.innerHTML = postEditorTemplate(buildViewModel(post));
+  bindEditor(root, post, navigate, context, signal);
 }
