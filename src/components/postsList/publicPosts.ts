@@ -1,4 +1,4 @@
-import { setLoadingText, startLoading, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
+import { setLoadingText, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import postsListTemplate from '@/components/postsList/postsList.hbs';
 import postCardTemplate from '@/components/postCard/postCard.hbs';
 import sortMenuTemplate from '@/components/sortMenu/sortMenu.hbs';
@@ -13,7 +13,8 @@ import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { buildPostCard, postToPreview } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
-import { FEED_SKELETON_CARDS, LIST_LOADING_MESSAGE, POST_SORT_OPTIONS } from './postsList.constants.ts';
+import { LIST_LOADING_MESSAGE, POST_SORT_OPTIONS } from './postsList.constants.ts';
+import { bindPostsListSkeleton } from './postsListSkeleton.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
 
 /**
@@ -58,7 +59,7 @@ export function bindPublicPosts(
   let unavailable = false;
   let recoverAfterLoad = false;
   let retryAction: (() => void) | undefined;
-  let stopFeedLoading: (() => void) | undefined;
+  const skeleton = bindPostsListSkeleton(panel, !feed);
   const expiry = watchOfflineExpiry(() => {
     if (!offline) {
       return undefined;
@@ -93,24 +94,29 @@ export function bindPublicPosts(
     }
     const id = ++request;
     const next = append ? cursor : null;
-    const keepCards = (feedStatus || (profilePosts && mode === 'offline'))
-      && mode !== 'replace' && !!panel.querySelector('[data-posts-grid] > *');
+    const keepCards = mode !== 'replace' && !!panel.querySelector('[data-posts-grid] > *');
     busy = true;
     observer.disconnect();
-    if (retryAction) {
+    if (retryAction && mode === 'refresh') {
+      retryAction = undefined;
+      setRefreshNotice(null);
+    } else if (retryAction) {
       setRefreshNotice({ pending: true }, retryAction);
     }
     if (!append) {
-      stopFeedLoading?.();
       cancelLoading(panel);
       panel.querySelector('[data-posts-grid][aria-busy]')?.removeAttribute('aria-busy');
       cursor = null;
       if (!keepCards) {
         offline = readOnly;
-        if (!panel.querySelector('.posts-list__skeletons')) {
-          panel.innerHTML = postsListTemplate(feedStatus || profilePosts
-            ? { skeletonCards: FEED_SKELETON_CARDS, hideSkeletonAuthor: profilePosts } : { message: LIST_LOADING_MESSAGE });
-        }
+      }
+      if (mode === 'offline' && keepCards) {
+        skeleton.cancel();
+      } else {
+        skeleton.show(mode === 'refresh');
+      }
+      if (feedStatus) {
+        feedStatus.textContent = mode === 'refresh' || keepCards ? 'Обновляем ленту…' : LIST_LOADING_MESSAGE;
       }
     }
     const moreText = append ? panel.querySelector<HTMLElement>('[data-posts-more-text]') : null;
@@ -120,20 +126,7 @@ export function bindPublicPosts(
     }
     const busyRegion = append ? panel.querySelector('[data-posts-grid]') : panel;
     busyRegion?.setAttribute('aria-busy', 'true');
-    let stopLoading: () => void;
-    if (moreText) {
-      stopLoading = setLoadingText(moreText, LIST_LOADING_MESSAGE);
-    } else if (feedStatus && keepCards) {
-      stopLoading = setLoadingText(feedStatus, 'Обновляем ленту…');
-    } else if (feedStatus) {
-      feedStatus.textContent = LIST_LOADING_MESSAGE;
-      stopLoading = () => { feedStatus.textContent = ''; };
-    } else {
-      stopLoading = startLoading(panel);
-    }
-    if (feedStatus && !append) {
-      stopFeedLoading = stopLoading;
-    }
+    const stopLoading = moreText ? setLoadingText(moreText, LIST_LOADING_MESSAGE) : undefined;
     try {
       const page = await loadPage({ sort, cursor: next }, () => active && id === request);
       if (!active || id !== request) {
@@ -241,11 +234,12 @@ export function bindPublicPosts(
       }
       retryAction = button ? undefined : retry;
     } finally {
-      if (!feedStatus || append || id === request) {
-        stopLoading();
-      }
+      stopLoading?.();
       if (active && id === request) {
-        stopFeedLoading = undefined;
+        skeleton.cancel();
+        if (feedStatus) {
+          feedStatus.textContent = '';
+        }
         busyRegion?.setAttribute('aria-busy', 'false');
         busy = false;
         setRefreshNotice(retryAction ? { pending: false } : null, retryAction);
@@ -294,9 +288,9 @@ export function bindPublicPosts(
   }
   void load(false, retainedOffline ? 'offline' : 'replace');
   return {
-    reload: (keepCards = false) => { void load(false, keepCards ? 'refresh' : 'replace'); },
+    reload: (refresh = false) => { void load(false, refresh ? 'refresh' : 'replace'); },
     destroy: () => {
-      stopFeedLoading?.();
+      skeleton.cancel();
       cancelLoading(panel);
       active = false;
       setRefreshNotice(null);

@@ -11,6 +11,7 @@ import { profileStore } from '@/modules/profile/profile.store.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import postsListTemplate from '@/components/postsList/postsList.hbs';
 import { FEED_SKELETON_CARDS } from '@/components/postsList/postsList.constants.ts';
+import { bindPostsListSkeleton } from '@/components/postsList/postsListSkeleton.ts';
 import postCardTemplate from '@/components/postCard/postCard.hbs';
 import sortMenuTemplate from '@/components/sortMenu/sortMenu.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
@@ -130,6 +131,7 @@ function bindPosts(
   setRefreshNotice: SetRefreshNotice
 ): () => void {
   const panel = requireElement<HTMLElement>(root, '[data-profile-panel]');
+  const skeleton = bindPostsListSkeleton(panel, true);
   const sortRoot = requireElement<HTMLElement>(root, '[data-profile-sort]');
   const createButton = requireElement<HTMLElement>(root, '[data-create-post]');
   const dialog = new ConfirmDialog(requireElement<HTMLDialogElement>(root, '#draft-delete-dialog'), true);
@@ -204,7 +206,7 @@ function bindPosts(
       context = current;
       showToast(isDraft ? DRAFT_DELETED_MESSAGE : POST_DELETED_MESSAGE);
       if (listVersion !== request || !card.isConnected) {
-        await load(true);
+        await load('replace');
       } else {
         card.remove();
         if (!panel.querySelector('.post-card')) {
@@ -368,7 +370,8 @@ function bindPosts(
     watchMore();
   };
 
-  async function load(reset = false): Promise<void> {
+  async function load(mode: 'replace' | 'refresh' | 'retry' = 'retry'): Promise<void> {
+    const reset = mode !== 'retry';
     if (!isActive() || (busy && !reset)) {
       return;
     }
@@ -378,12 +381,12 @@ function bindPosts(
       cancelLoading(panel);
       clearList();
       cursor = null;
-    }
-    if (retryAction) {
+      setRetry();
+    } else if (retryAction) {
       setRefreshNotice({ pending: true }, retryAction);
     }
     if (reset || !panel.querySelector('[data-posts-grid], .posts-list__empty')) {
-      panel.innerHTML = postsListTemplate({ skeletonCards: FEED_SKELETON_CARDS, hideSkeletonAuthor: true });
+      skeleton.show(mode === 'refresh');
     }
     panel.setAttribute('aria-busy', 'true');
     try {
@@ -406,6 +409,7 @@ function bindPosts(
       setRetry(() => { void load(); });
     } finally {
       if (isActive() && id === request) {
+        skeleton.cancel();
         panel.removeAttribute('aria-busy');
         busy = false;
         if (retryAction) {
@@ -424,7 +428,7 @@ function bindPosts(
       const selected = options.find((option) => option.value === value);
       if (isActive() && selected) {
         sort = selected.value;
-        void load(true);
+        void load('refresh');
       }
     });
   };
@@ -437,7 +441,7 @@ function bindPosts(
     panel.setAttribute('aria-labelledby', `profile-tabs-tab-${tab}`);
     createButton.hidden = false;
     renderSort();
-    void load(true);
+    void load('replace');
   });
   const unbindRecovery = bindOfflineRecovery(() => retryAction?.(), () => isActive() && !!retryAction && !busy);
   const unbindCovers = bindPostCardCovers(panel);
@@ -449,6 +453,7 @@ function bindPosts(
     setRetry(() => { void load(); });
   }
   return () => {
+    skeleton.cancel();
     cancelLoading(root);
     active = false;
     request += 1;

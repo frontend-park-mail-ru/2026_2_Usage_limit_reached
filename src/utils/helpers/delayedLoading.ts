@@ -1,4 +1,4 @@
-const DELAY = 200;
+export const LOADING_DELAY = 200;
 interface LoadingState {
   text: string;
   node: ChildNode | null;
@@ -30,7 +30,7 @@ export function setLoadingText(element: HTMLElement, text: string, keepLabel = f
           element.setAttribute('data-loading-visible', '');
         }
       }
-    }, DELAY);
+    }, LOADING_DELAY);
     current.cancel = () => {
       clearTimeout(timer);
       if (active.get(element) !== current) {
