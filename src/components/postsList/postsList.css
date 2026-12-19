@@ -197,6 +197,5 @@
 
   .posts-list__empty-posts {
     flex-direction: column;
-    align-items: flex-start;
   }
 }
