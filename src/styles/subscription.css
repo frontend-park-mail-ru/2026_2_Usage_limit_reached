@@ -54,6 +54,13 @@
   gap: 16px;
 }
 
+.subscription__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+}
+
 .subscription__confirmation {
   line-height: 19px;
   overflow-wrap: anywhere;
