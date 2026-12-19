@@ -213,6 +213,7 @@ export function navigate(path: NavigationPath, { replace = false, force = false,
   } else {
     history.pushState({ from: window.location.pathname + window.location.search, authorProfilePath }, '', nextPath);
   }
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   renderCurrentRoute();
 }
 
@@ -224,8 +225,15 @@ function handlePopState(): void {
     return;
   }
   const target = (window.location.pathname + window.location.search) as NavigationPath;
+  const top = window.scrollY;
   history.pushState({}, '', currentPath);
   guard.confirm(() => navigate(target, { force: true }));
+  // После popstate браузер восстанавливает позицию целевой страницы даже под диалогом.
+  requestAnimationFrame(() => {
+    if (leaveGuard === guard && window.scrollY !== top) {
+      window.scrollTo({ top, behavior: 'instant' });
+    }
+  });
 }
 
 /**
