@@ -1,4 +1,28 @@
 export const LOADING_DELAY = 200;
+
+/** Добавляет две временные строки в конец списка при медленной подгрузке. */
+export function bindPaginationSkeleton(list: HTMLElement, card: Element) {
+  const rows = Array.from({ length: 2 }, () => {
+    const row = document.importNode(card, true);
+    row.setAttribute('aria-hidden', 'true');
+    row.setAttribute('data-loading-more', '');
+    return row;
+  });
+  let timer: number | undefined;
+
+  function cancel(): void {
+    window.clearTimeout(timer);
+    rows.forEach((row) => row.remove());
+  }
+
+  function show(): void {
+    cancel();
+    timer = window.setTimeout(() => list.append(...rows), LOADING_DELAY);
+  }
+
+  return { show, cancel };
+}
+
 interface LoadingState {
   text: string;
   node: ChildNode | null;

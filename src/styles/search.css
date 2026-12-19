@@ -142,6 +142,10 @@
   cursor: pointer;
 }
 
+.author-search__status {
+  overflow-anchor: none;
+}
+
 .author-search__status:not(:empty) {
   margin-top: 16px;
 }
@@ -193,13 +197,16 @@
   object-fit: cover;
 }
 
-.author-search__results:has(.author-search__skeleton) {
+.author-search__results:has(> [aria-hidden="true"]:not([data-loading-more])) {
   padding-inline: 0;
 }
 
 .author-search__skeleton {
   min-height: 119px;
   box-sizing: border-box;
+}
+
+.author-search__result:not([data-loading-more]) .author-search__skeleton {
   padding-inline: 24px;
 }
 
@@ -226,7 +233,7 @@
 .author-search__lines span:nth-child(2) { --skeleton-line-width: 112px; }
 .author-search__lines span:nth-child(3) { --skeleton-line-width: 370px; }
 
-.author-search__results:has(.author-search__skeleton) + .author-search__status {
+.author-search__results[aria-busy="true"] + .author-search__status {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -258,7 +265,7 @@
     min-height: 138px;
   }
 
-  .author-search__result[aria-hidden='true']:nth-child(n + 5) {
+  .author-search__result[aria-hidden='true']:not([data-loading-more]):nth-child(n + 5) {
     display: none;
   }
 

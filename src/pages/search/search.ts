@@ -8,6 +8,7 @@ import { authStore } from '@/modules/auth/auth.store.ts';
 import { setFieldError } from '@/modules/validation/bindForm.ts';
 import { PROFILE_CATEGORIES } from '@/pages/settings/settings.constants.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { bindPaginationSkeleton } from '@/utils/helpers/delayedLoading.ts';
 
 const MAX_CATEGORIES = 5;
 
@@ -23,6 +24,7 @@ export function initSearch(root: HTMLElement): () => void {
   const status = requireElement<HTMLElement>(root, '[data-search-status]');
   const results = requireElement<HTMLUListElement>(root, '[data-search-results]');
   const skeleton = requireElement<HTMLTemplateElement>(root, '[data-search-skeleton]');
+  const pagination = bindPaginationSkeleton(results, requireElement(skeleton.content, '.author-search__result'));
   const retry = requireElement<HTMLElement>(root, '[data-search-retry]');
   const events = new AbortController();
   const { signal } = events;
@@ -144,6 +146,7 @@ export function initSearch(root: HTMLElement): () => void {
   async function load(next: string | null): Promise<void> {
     const submitted = version;
     observer.disconnect();
+    pagination.cancel();
     cursor = null;
     retry.hidden = true;
     if (!q && tags.length === 0) {
@@ -156,8 +159,10 @@ export function initSearch(root: HTMLElement): () => void {
     results.setAttribute('aria-busy', 'true');
     if (next === null) {
       results.replaceChildren(...Array.from({ length: 7 }, () => skeleton.content.cloneNode(true)));
-      results.hidden = false;
+    } else {
+      pagination.show();
     }
+    results.hidden = false;
     status.textContent = next === null ? 'Ищем авторов…' : 'Загружаем ещё авторов…';
 
     try {
@@ -165,6 +170,7 @@ export function initSearch(root: HTMLElement): () => void {
       if (version !== submitted) {
         return;
       }
+      pagination.cancel();
       if (next === null) {
         results.replaceChildren();
       }
@@ -182,6 +188,7 @@ export function initSearch(root: HTMLElement): () => void {
       }
     } catch {
       if (version === submitted) {
+        pagination.cancel();
         if (next === null) {
           results.replaceChildren();
           results.hidden = true;
@@ -212,6 +219,7 @@ export function initSearch(root: HTMLElement): () => void {
   }
   return () => {
     version += 1;
+    pagination.cancel();
     observer.disconnect();
     events.abort();
   };

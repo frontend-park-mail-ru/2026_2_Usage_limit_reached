@@ -118,6 +118,7 @@
 }
 
 .donations__more {
+  overflow-anchor: none;
   display: flex;
   flex-direction: column;
   align-items: center;
