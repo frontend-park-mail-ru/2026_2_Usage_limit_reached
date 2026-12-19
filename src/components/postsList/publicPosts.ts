@@ -1,4 +1,3 @@
-import { setLoadingText, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import postsListTemplate from '@/components/postsList/postsList.hbs';
 import postCardTemplate from '@/components/postCard/postCard.hbs';
 import sortMenuTemplate from '@/components/sortMenu/sortMenu.hbs';
@@ -104,7 +103,6 @@ export function bindPublicPosts(
       setRefreshNotice({ pending: true }, retryAction);
     }
     if (!append) {
-      cancelLoading(panel);
       panel.querySelector('[data-posts-grid][aria-busy]')?.removeAttribute('aria-busy');
       cursor = null;
       if (!keepCards) {
@@ -126,7 +124,9 @@ export function bindPublicPosts(
     }
     const busyRegion = append ? panel.querySelector('[data-posts-grid]') : panel;
     busyRegion?.setAttribute('aria-busy', 'true');
-    const stopLoading = moreText ? setLoadingText(moreText, LIST_LOADING_MESSAGE) : undefined;
+    if (moreText) {
+      skeleton.showMore(moreText);
+    }
     try {
       const page = await loadPage({ sort, cursor: next }, () => active && id === request);
       if (!active || id !== request) {
@@ -158,9 +158,6 @@ export function bindPublicPosts(
         grid.insertAdjacentHTML(
           'beforeend', cards.map((card) => postCardTemplate(card)).join('')
         );
-        if (moreText) {
-          moreText.textContent = '';
-        }
       } else {
         const isEmpty = cards.length === 0 && cursor === null;
         const filteredEmpty = isEmpty && onlineOnly();
@@ -234,7 +231,6 @@ export function bindPublicPosts(
       }
       retryAction = button ? undefined : retry;
     } finally {
-      stopLoading?.();
       if (active && id === request) {
         skeleton.cancel();
         if (feedStatus) {
@@ -291,7 +287,6 @@ export function bindPublicPosts(
     reload: (refresh = false) => { void load(false, refresh ? 'refresh' : 'replace'); },
     destroy: () => {
       skeleton.cancel();
-      cancelLoading(panel);
       active = false;
       setRefreshNotice(null);
       window.removeEventListener('offline', handleOffline);

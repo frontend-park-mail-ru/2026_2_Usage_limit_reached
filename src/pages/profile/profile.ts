@@ -1,4 +1,4 @@
-import { setLoadingText, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
+import { cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import { buildPostCard, postToPreview } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
 import profileTemplate from './profile.hbs';
@@ -52,7 +52,6 @@ import {
   DRAFT_DELETED_MESSAGE,
   DRAFT_DELETE_ERROR,
   LIST_ERROR,
-  LIST_LOADING_MESSAGE,
   LOADING_MESSAGE,
   PROFILE_TABS,
   SORT_OPTIONS,
@@ -298,7 +297,8 @@ function bindPosts(
     if (retryAction) {
       setRefreshNotice({ pending: true }, retryAction);
     }
-    const stopLoading = setLoadingText(text, LIST_LOADING_MESSAGE);
+    observer?.unobserve(more);
+    skeleton.showMore(text);
     try {
       const page = await fetchPage(cursor, id);
       if (!page) {
@@ -313,9 +313,7 @@ function bindPosts(
       holder.innerHTML = page.items.map((item) => postCardTemplate(buildCard(item))).join('');
       bindCards(holder, page.items);
       grid.append(...holder.children);
-      text.textContent = '';
       more.hidden = !cursor;
-      observer?.unobserve(more);
       if (cursor) {
         observer?.observe(more);
       }
@@ -333,9 +331,9 @@ function bindPosts(
       }
       setRetry(() => { void (cursor ? loadMore() : load()); });
     } finally {
-      stopLoading();
       grid.removeAttribute('aria-busy');
       if (isActive() && id === request) {
+        skeleton.cancel();
         busy = false;
         if (retryAction) {
           setRefreshNotice({ pending: false }, retryAction);
@@ -378,7 +376,6 @@ function bindPosts(
     const id = ++request;
     busy = true;
     if (reset) {
-      cancelLoading(panel);
       clearList();
       cursor = null;
       setRetry();
