@@ -115,7 +115,9 @@
 }
 
 .subscribers-chart__plot,
-.subscribers-chart__plot > g > svg { overflow: visible; }
+.subscribers-chart__plot > g > svg {
+  overflow: visible;
+}
 
 .subscribers-chart__grid {
   stroke: color-mix(in srgb, var(--color-text) 12%, transparent);
@@ -130,8 +132,13 @@
   stroke-linejoin: round;
 }
 
-.subscribers-chart__dot { fill: currentColor; }
-.subscribers-chart__area { fill: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+.subscribers-chart__dot {
+  fill: currentColor;
+}
+
+.subscribers-chart__area {
+  fill: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
 
 .subscribers-chart_tiers .subscribers-chart__dot { r: 2.4px; }
 .subscribers-chart_tiers.subscribers-chart_dense .subscribers-chart__line { stroke-width: 1.5px; opacity: 0.65; }
@@ -154,8 +161,15 @@
   line-height: 17px;
 }
 
-.subscribers-chart__dates > span { position: absolute; visibility: hidden; white-space: nowrap; }
-.subscribers-chart__dates > [data-shown] { visibility: visible; }
+.subscribers-chart__dates > span {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.subscribers-chart__dates > [data-shown] {
+  visibility: visible;
+}
 
 .subscribers-chart__data {
   position: absolute;
