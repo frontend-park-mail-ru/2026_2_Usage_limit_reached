@@ -117,10 +117,27 @@
 }
 
 @media (max-width: 720px) {
-  .notifications { padding: 16px 16px 24px; }
-  .notifications > .page__title { margin-bottom: 16px; font-size: 24px; }
-  .notifications__list { padding: 12px 12px 8px; }
-  .notifications__row { grid-template-columns: 8px 44px minmax(0, 1fr); gap: 4px 10px; padding: 12px 8px; }
-  .notifications__marker, .notifications__identity { grid-row: span 2; }
-  .notifications__time { grid-column: 3; padding-top: 0; text-align: left; }
+  .notifications {
+    padding: 16px 16px 24px;
+  }
+  .notifications > .page__title {
+    margin-bottom: 16px;
+    font-size: 24px;
+  }
+  .notifications__list {
+    padding: 12px 12px 8px;
+  }
+  .notifications__row {
+    grid-template-columns: 8px 44px minmax(0, 1fr);
+    gap: 4px 10px;
+    padding: 12px 8px;
+  }
+  .notifications__marker, .notifications__identity {
+    grid-row: span 2;
+  }
+  .notifications__time {
+    grid-column: 3;
+    padding-top: 0;
+    text-align: left;
+  }
 }
