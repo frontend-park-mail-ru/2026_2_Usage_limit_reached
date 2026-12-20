@@ -277,13 +277,6 @@
   height: 1px;
 }
 
-.statistics-posts__heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 [data-posts-skeleton-rows] td .statistics-skeleton {
   width: min(80%, 106px);
 }
@@ -322,6 +315,13 @@
 
 [data-posts-skeleton-cards][data-loading-more] {
   margin-top: 0;
+}
+
+.statistics-posts__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .statistics-posts .statistics-posts__sort-trigger {
