@@ -5,9 +5,11 @@ import type { StatisticsPeriodQuery } from '@/modules/api/statistics.types.ts';
 import { checkSession, getSessionContext, getSessionVersion } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { bindActiveSubscribers } from './statisticsActiveSubscribers.ts';
 import { bindStatisticsIncome } from './statisticsIncome.ts';
 import { bindStatisticsPeriod, DEFAULT_STATISTICS_PERIOD, STATISTICS_PERIOD_MENU } from './statisticsPeriod.ts';
 import { bindStatisticsPosts } from './statisticsPosts.ts';
+import { bindStatisticsSubscribers } from './statisticsSubscribers.ts';
 import statisticsTemplate from './statistics.hbs';
 
 const STATISTICS_TABS = [
@@ -31,6 +33,7 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
   let disposeIncome: (() => void) | undefined;
   let disposePeriod: (() => void) | undefined;
   let disposePosts: (() => void) | undefined;
+  let disposeSubscribers: (() => void) | undefined;
 
   async function checkAccess(): Promise<void> {
     const id = ++checkId;
@@ -42,6 +45,8 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     disposePeriod = undefined;
     disposePosts?.();
     disposePosts = undefined;
+    disposeSubscribers?.();
+    disposeSubscribers = undefined;
     root.innerHTML = renderStatistics();
     const profile = await checkSession().catch(() => undefined);
     if (lifecycle.signal.aborted || id !== checkId) {
@@ -62,17 +67,27 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
       };
       const income = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, onAccessDenied);
       const posts = bindStatisticsPosts(requireElement(root, '#statistics-panel-posts'), context, onAccessDenied);
+      const subscriberPanel = requireElement(root, '#statistics-panel-subscribers');
+      subscriberPanel.innerHTML = '<div data-subscribers-trends tabindex="-1"></div><div data-active-subscribers tabindex="-1"></div>';
+      const subscribers = bindStatisticsSubscribers(requireElement(subscriberPanel, '[data-subscribers-trends]'), context, onAccessDenied);
+      const activeSubscribers = bindActiveSubscribers(requireElement(subscriberPanel, '[data-active-subscribers]'), context, onAccessDenied);
       const updatePanels = () => {
         income.update(period, activeTab === 'income');
         posts.update(period, activeTab === 'posts');
+        subscribers.update(period, activeTab === 'subscribers');
       };
       tabs = new Tabs(requireElement(root, '.statistics__tabs'), (value) => {
         activeTab = value;
         panels.forEach((panel) => { panel.hidden = panel.dataset.statisticsPanel !== value; });
         updatePanels();
+        activeSubscribers.update(activeTab === 'subscribers');
       });
       disposeIncome = income.destroy;
       disposePosts = posts.destroy;
+      disposeSubscribers = () => {
+        subscribers.destroy();
+        activeSubscribers.destroy();
+      };
       disposePeriod = bindStatisticsPeriod(requireElement(root, '.statistics__period-menu'), (value) => {
         period = value;
         updatePanels();
@@ -106,5 +121,6 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     disposeIncome?.();
     disposePeriod?.();
     disposePosts?.();
+    disposeSubscribers?.();
   };
 }

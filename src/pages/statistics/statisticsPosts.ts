@@ -7,6 +7,7 @@ import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { bindStatisticsPostsList } from './statisticsList.ts';
+import { bindStatisticsListSkeleton } from './statisticsListSkeleton.ts';
 import template from './statisticsPosts.hbs';
 import cardsTemplate from './statisticsPostsCards.hbs';
 import rowsTemplate from './statisticsPostsRows.hbs';
@@ -66,7 +67,9 @@ function preparePost(post: StatisticsPost, currency: string) {
 
 /** Подключает выдачу постов к панели статистики автора. */
 export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, onAccessDenied: () => void) {
-  root.innerHTML = template({ columns: COLUMNS, sortOptions: SORT_OPTIONS });
+  root.innerHTML = template({
+    columns: COLUMNS, sortOptions: SORT_OPTIONS, skeletonRows: Array(9).fill(null), skeletonCards: Array(3).fill(null),
+  });
   const loading = requireElement<HTMLElement>(root, '[data-posts-loading]');
   const error = requireElement<HTMLElement>(root, '[data-posts-error]');
   const empty = requireElement<HTMLElement>(root, '[data-posts-empty]');
@@ -76,10 +79,13 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   const table = requireElement<HTMLElement>(root, '.statistics-posts__table');
   const rows = requireElement(root, 'tbody');
   const cards = requireElement<HTMLElement>(root, '.statistics-posts__cards');
+  const skeletonRows = requireElement<HTMLElement>(root, '[data-posts-skeleton-rows]');
+  const skeletonCards = requireElement<HTMLElement>(root, '[data-posts-skeleton-cards]');
   const sentinel = requireElement<HTMLElement>(root, '[data-posts-next]');
   const errorText = requireElement(error, '[role="alert"]');
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
+  const skeleton = bindStatisticsListSkeleton(signal, skeletonRows, skeletonCards);
   let period: StatisticsPeriodQuery = {};
   let visible = false;
   let q: string | undefined;
@@ -121,6 +127,7 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
 
   const list = bindStatisticsPostsList({ context, onAccessDenied, onChange: ({ page, loading: phase, error: failure }) => {
     const hasRows = Boolean(page?.items.length);
+    skeleton.update(phase);
     rows.setAttribute('aria-busy', String(Boolean(phase)));
     cards.setAttribute('aria-busy', String(Boolean(phase)));
     loading.hidden = !phase;
@@ -130,7 +137,7 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
     const isEmpty = !hasRows && page?.next_cursor === null && !failure && !phase;
     empty.hidden = !isEmpty || Boolean(q);
     searchEmpty.hidden = !isEmpty || !q;
-    const showTable = hasRows || (phase === 'initial' && !table.hidden);
+    const showTable = hasRows || phase === 'initial';
     if (!showTable && table.contains(document.activeElement)) {
       input.focus({ preventScroll: true });
     }
@@ -233,6 +240,7 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
     update(value: StatisticsPeriodQuery, isVisible: boolean): void {
       period = value;
       visible = isVisible;
+      skeleton.setVisible(isVisible);
       if (!visible && sortSheet.open) {
         sortModal.close();
       }
