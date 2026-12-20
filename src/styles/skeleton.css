@@ -4,6 +4,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .statistics-skeleton,
   .post-skeleton :is(span, .post-skeleton__cover),
   .profile-skeleton__avatar,
   .profile-skeleton :is(.profile-skeleton__identity, .profile-skeleton__bio, .profile-skeleton__actions) span,

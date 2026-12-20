@@ -248,9 +248,6 @@ export function bindPostComments(
     }
     void load(true);
   };
-  const commentForm = canComment
-    ? bindPostCommentForms(formHome, sorter, actions, onPosted)
-    : undefined;
   const refreshAfterDelete = (row: HTMLElement) => {
     if (mount.contains(row) && row.parentElement) {
       const root = branchRoot(row);
@@ -279,6 +276,19 @@ export function bindPostComments(
     }
     void load(true);
   };
+  const onParentDeleted = (parent: HTMLElement, text: string) => {
+    const source = requireElement<HTMLTemplateElement>(mount, '[data-comment-recovery-template]');
+    const recovered = requireElement<HTMLElement>(source.content, '[data-comment-recovery-draft]').cloneNode(true) as HTMLElement;
+    const input = requireElement<HTMLTextAreaElement>(recovered, 'textarea');
+    input.value = text;
+    requireElement<HTMLButtonElement>(recovered, '[data-comment-recovery-close]').onclick = () => recovered.remove();
+    requireElement(mount, '[data-comment-recovery]').append(recovered);
+    refreshAfterDelete(parent);
+    input.focus();
+  };
+  const commentForm = canComment
+    ? bindPostCommentForms(formHome, sorter, actions, onPosted, onParentDeleted)
+    : undefined;
   const stopActions = commentForm && bindPostCommentActions(mount, actions.remove, commentForm.edit, refreshAfterDelete);
   const likes = bindPostCommentLikes(mount, actions.like);
   more.onclick = () => { void load(); };
