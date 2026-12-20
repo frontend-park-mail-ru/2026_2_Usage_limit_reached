@@ -229,9 +229,17 @@
   border-radius: 6px;
 }
 
-.author-search__lines span:nth-child(1) { --skeleton-line-width: 190px; }
-.author-search__lines span:nth-child(2) { --skeleton-line-width: 112px; }
-.author-search__lines span:nth-child(3) { --skeleton-line-width: 370px; }
+.author-search__lines span:nth-child(1) {
+  --skeleton-line-width: 190px;
+}
+
+.author-search__lines span:nth-child(2) {
+  --skeleton-line-width: 112px;
+}
+
+.author-search__lines span:nth-child(3) {
+  --skeleton-line-width: 370px;
+}
 
 .author-search__results[aria-busy="true"] + .author-search__status {
   position: absolute;
@@ -269,9 +277,17 @@
     display: none;
   }
 
-  .author-search__lines span:nth-child(1) { --skeleton-line-width: 148px; }
-  .author-search__lines span:nth-child(2) { --skeleton-line-width: 93px; }
-  .author-search__lines span:nth-child(3) { --skeleton-line-width: 198px; }
+  .author-search__lines span:nth-child(1) {
+    --skeleton-line-width: 148px;
+  }
+
+  .author-search__lines span:nth-child(2) {
+    --skeleton-line-width: 93px;
+  }
+
+  .author-search__lines span:nth-child(3) {
+    --skeleton-line-width: 198px;
+  }
 
   .author-search {
     padding: 24px 16px;

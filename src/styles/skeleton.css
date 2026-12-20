@@ -8,8 +8,13 @@
 }
 
 @keyframes skeleton-shimmer {
-  from { background-position: 115% 0; }
-  71.4286%, to { background-position: -15% 0; }
+  from {
+    background-position: 115% 0;
+  }
+
+  71.4286%, to {
+    background-position: -15% 0;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -41,8 +41,13 @@
   border-radius: 6px;
 }
 
-.post-page__skeleton-meta span:first-child { width: min(100%, 144px); }
-.post-page__skeleton-meta span:last-child { width: min(100%, 90px); }
+.post-page__skeleton-meta span:first-child {
+  width: min(100%, 144px);
+}
+
+.post-page__skeleton-meta span:last-child {
+  width: min(100%, 90px);
+}
 
 .post-page__skeleton-title {
   min-height: 40px;

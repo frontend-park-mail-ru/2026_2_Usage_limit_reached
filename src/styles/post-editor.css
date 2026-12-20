@@ -102,7 +102,11 @@
 
 .post-editor__skeleton-title div { width: min(100%, 490px); height: 25px; }
 .post-editor__skeleton-tools { opacity: 0.45; }
-.post-editor_editing .rich-editor__content { display: none; }
+
+.post-editor_editing .rich-editor__content {
+  display: none;
+}
+
 .post-editor__skeleton-lines { display: grid; gap: 12px; padding-block: 17px; }
 .post-editor__skeleton-lines span { height: 12px; }
 .post-editor__skeleton-lines span:nth-child(2) { width: 82%; }
@@ -129,8 +133,14 @@
   color: transparent;
 }
 
-.post-editor__skeleton-save { width: 208px; height: 44px; }
-.post-editor__skeleton-next { display: none; }
+.post-editor__skeleton-save {
+  width: 208px;
+  height: 44px;
+}
+
+.post-editor__skeleton-next {
+  display: none;
+}
 
 .post-editor__bar {
   display: grid;
@@ -698,16 +708,44 @@ audio.post-editor__attachment-preview {
     display: none;
   }
 
-  .post-editor_editing .post-editor__card { gap: 16px; }
-  .post-editor_editing .post-editor__skeleton-title { height: 58px; padding-top: 0; }
-  .post-editor__skeleton-title div { width: min(100%, 253px); height: 22px; }
-  .post-editor__skeleton-media { height: auto; aspect-ratio: 337 / 170; }
-  .post-editor__skeleton-lines { gap: 9px; padding-block: 11px; }
+  .post-editor_editing .post-editor__card {
+    gap: 16px;
+  }
+
+  .post-editor_editing .post-editor__skeleton-title {
+    height: 58px;
+    padding-top: 0;
+  }
+
+  .post-editor__skeleton-title div {
+    width: min(100%, 253px);
+    height: 22px;
+  }
+
+  .post-editor__skeleton-media {
+    height: auto;
+    aspect-ratio: 337 / 170;
+  }
+
+  .post-editor__skeleton-lines {
+    gap: 9px;
+    padding-block: 11px;
+  }
+
   .post-editor__skeleton-lines span:nth-child(n + 4),
   .post-editor__skeleton-settings { display: none; }
-  .post-editor__skeleton-save { width: 100%; }
-  .post-editor__skeleton-publish { display: none; }
-  .post-editor__skeleton-next { display: block; }
+
+  .post-editor__skeleton-save {
+    width: 100%;
+  }
+
+  .post-editor__skeleton-publish {
+    display: none;
+  }
+
+  .post-editor__skeleton-next {
+    display: block;
+  }
 
   .post-editor__back-profile {
     display: none;
@@ -909,7 +947,10 @@ audio.post-editor__attachment-preview {
 }
 
 @media (max-width: 720px) {
-  .post-editor__skeleton-title { height: 29px; padding-top: 0; }
+  .post-editor__skeleton-title {
+    height: 29px;
+    padding-top: 0;
+  }
 
   .post-editor_form[data-editor-step='content'] .post-editor__bar {
     grid-template-columns: minmax(72px, 1fr) minmax(0, 2fr) minmax(72px, 1fr);
@@ -961,7 +1002,9 @@ audio.post-editor__attachment-preview {
 }
 
 @media (max-width: 335px) {
-  .post-editor__skeleton-save { height: 58px; }
+  .post-editor__skeleton-save {
+    height: 58px;
+  }
 
   .post-access__stage-dates {
     grid-template-columns: minmax(0, 1fr);
