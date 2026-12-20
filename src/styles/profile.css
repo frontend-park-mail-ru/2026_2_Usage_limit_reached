@@ -381,6 +381,26 @@
   line-height: 17px;
 }
 
+.profile__balance-values:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.profile__balance-values > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.profile__balance-values dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .profile__payout-button {
   width: 284px;
   max-width: 100%;

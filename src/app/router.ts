@@ -264,7 +264,7 @@ export function initRouter(updateRefreshNotice: SetRefreshNotice): () => void {
       navigate(ROUTES.login, { replace: true, force: true });
     } else if ((status === 'unknown' && [ROUTES.profile, ROUTES.settings].some((path) => path === window.location.pathname))
       || ((status === 'unknown' || changedAccount)
-        && [ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit]
+        && [ROUTES.profile, ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit]
           .some((pattern) => pattern === matchRoute(window.location.pathname)?.pattern))) {
       renderCurrentRoute();
     } else {

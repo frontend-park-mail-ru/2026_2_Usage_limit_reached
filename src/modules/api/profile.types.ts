@@ -19,6 +19,12 @@ export interface Profile {
   author?: ProfileAuthor;
 }
 
+export interface ProfileBalance {
+  available_minor: number;
+  withdrawn_minor: number;
+  currency: string;
+}
+
 export interface PublicProfile {
   user: Omit<ProfileUser, 'email'>;
   author?: Pick<ProfileAuthor, 'bio' | 'category'>;

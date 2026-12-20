@@ -1,5 +1,5 @@
 import { request } from './request.ts';
-import type { AvatarResponse, AuthorCreationInput, CreatedAuthor, Profile, ProfilePosts, ProfilePostsQuery, ProfileUpdate, PublicProfile } from './profile.types.ts';
+import type { AvatarResponse, AuthorCreationInput, CreatedAuthor, Profile, ProfileBalance, ProfilePosts, ProfilePostsQuery, ProfileUpdate, PublicProfile } from './profile.types.ts';
 import { DEFAULT_PROFILE_POSTS_QUERY } from './profile.constants.ts';
 
 /**
@@ -7,6 +7,9 @@ import { DEFAULT_PROFILE_POSTS_QUERY } from './profile.constants.ts';
  * @throws {ApiError}
  */
 export const getProfile = () => request<Profile>('/profile/me');
+
+export const getProfileBalance = (signal: AbortSignal) =>
+  request<ProfileBalance>('/profile/me/balance', { signal });
 
 /** Получает публичный профиль по имени пользователя. */
 export const getPublicProfile = (username: string) =>
