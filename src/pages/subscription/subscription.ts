@@ -8,6 +8,7 @@ import { createSubscriptionPayment, loadSubscriptionOptions } from '@/modules/ap
 import type { SubscriptionPaymentInput } from '@/modules/api/subscriptions.types.ts';
 import { checkSession, getSessionContext, runSessionMutation } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
+import { listenForPaidUpgrade } from '@/modules/payment/paymentFlow.subscriptionSync.ts';
 import { openPayment } from '@/modules/payment/paymentFlow.ts';
 import type { PendingPayment } from '@/modules/payment/paymentFlow.types.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
@@ -71,6 +72,7 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
   let notice = '';
   let request = 0;
   let replacement: string | undefined;
+  let authorId: string | undefined;
 
   async function load(reconciling = false): Promise<void> {
     const id = ++request;
@@ -110,6 +112,7 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         navigate(`${route}?${query}`, { replace: true });
         return;
       }
+      authorId = user.id;
       const options = author ? await loadSubscriptionOptions(user.id, signal, postId) : null;
       if (!current()) {
         return;
@@ -328,9 +331,15 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
     }
   }, { capture: true, signal });
   const session = authStore.getState().status === 'unknown' ? verifySession() : undefined;
+  const stopUpgradeSync = search.get('step') !== 'confirm' ? listenForPaidUpgrade((notice) => {
+    if (notice.authorId === authorId && notice.userId === authStore.getState().user?.id) {
+      void load();
+    }
+  }) : undefined;
   void load();
   return () => {
     lifecycle.abort();
+    stopUpgradeSync?.();
     unbindAvatar();
   };
 }

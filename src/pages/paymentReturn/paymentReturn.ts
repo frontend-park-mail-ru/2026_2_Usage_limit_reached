@@ -1,5 +1,6 @@
 import template from './paymentReturn.hbs';
 import { ROUTES } from '@/app/paths.ts';
+import { notifyPaidUpgrade } from '@/modules/payment/paymentFlow.subscriptionSync.ts';
 import { getPaymentConfirmationUrl, readPaymentReturnContext } from '@/modules/payment/paymentFlow.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { getPost } from '@/modules/api/posts.ts';
@@ -128,6 +129,7 @@ export function initPaymentReturn(root: HTMLElement): () => void {
           show('paid');
           if (context.subscription.upgradeTierId) {
             summary.textContent = context.authorName;
+            notifyPaidUpgrade({ userId, authorId: context.subscription.authorId });
           }
           await showPaidSubscription(context.subscription, userId);
         } else {

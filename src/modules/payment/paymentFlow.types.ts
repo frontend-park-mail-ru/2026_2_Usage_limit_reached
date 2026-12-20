@@ -8,6 +8,11 @@ export interface PaymentReturnContext {
   subscription?: { authorId: string; postId?: string; upgradeTierId?: string };
 }
 
+export interface SubscriptionUpgradeNotice {
+  userId: string;
+  authorId: string;
+}
+
 export interface PendingPayment<T> {
   body: T;
   context: PaymentReturnContext;
