@@ -172,9 +172,16 @@
   background-size: contain;
 }
 
-.post-comments__row-actions[data-like-count="0"] .like-button__count { display: none; }
-.post-comments__like[role="img"] { cursor: default; background: transparent; }
-.post-comments__like[aria-disabled="true"] { cursor: wait; }
+.post-comments__row-actions[data-like-count="0"] .like-button__count {
+  display: none;
+}
+.post-comments__like[role="img"] {
+  cursor: default;
+  background: transparent;
+}
+.post-comments__like[aria-disabled="true"] {
+  cursor: wait;
+}
 
 @media (max-width: 720px) {
   .post-comments { margin-top: 16px; padding: 16px 12px; }
@@ -195,5 +202,7 @@
   }
   .post-comments__thread .post-comments__thread .post-comments__address { display: block; }
   .post-comments .post-comments__action { min-height: 44px; justify-self: start; }
-  .post-comments__like { height: 44px; }
+  .post-comments__like {
+    height: 44px;
+  }
 }
