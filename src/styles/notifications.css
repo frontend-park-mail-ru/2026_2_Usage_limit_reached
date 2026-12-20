@@ -260,9 +260,16 @@
   border-radius: 8px;
 }
 
-.notifications__link:hover { text-decoration: underline; }
-.notifications__link:focus-visible { outline: none; }
-.notifications__link:focus-visible::after { outline: 2px solid var(--color-text); outline-offset: -2px; }
+.notifications__link:hover {
+  text-decoration: underline;
+}
+.notifications__link:focus-visible {
+  outline: none;
+}
+.notifications__link:focus-visible::after {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
 
 .notifications__row_unread {
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
