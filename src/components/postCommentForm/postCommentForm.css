@@ -12,8 +12,12 @@
   border-radius: 16px;
 }
 
-.post-comment-form__control:focus-within { border-color: var(--color-primary); }
-.post-comment-form__control:has([aria-invalid='true']) { border-color: var(--color-error); }
+.post-comment-form__control:focus-within {
+  border-color: var(--color-primary);
+}
+.post-comment-form__control:has([aria-invalid='true']) {
+  border-color: var(--color-error);
+}
 
 .post-comment-form__text {
   flex: 1;
@@ -29,8 +33,12 @@
   resize: vertical;
 }
 
-.post-comment-form__text:focus { outline: none; }
-.post-comment-form__text::placeholder { color: var(--color-input-placeholder); }
+.post-comment-form__text:focus {
+  outline: none;
+}
+.post-comment-form__text::placeholder {
+  color: var(--color-input-placeholder);
+}
 
 .post-comment-form__send {
   flex: 0 0 44px;
@@ -53,7 +61,10 @@
   background: url('/assets/modal/close.svg') center / 24px no-repeat;
 }
 
-.post-comment-form__error { margin: 8px 0 0; overflow-wrap: anywhere; }
+.post-comment-form__error {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
 
 .post-comment-form__guest {
   display: flex;
@@ -66,7 +77,9 @@
   background: var(--color-toggle-hover-background);
 }
 
-.post-comment-form__guest p { margin: 0; }
+.post-comment-form__guest p {
+  margin: 0;
+}
 
 .post-comment-form__guest .button {
   width: auto;
@@ -75,7 +88,10 @@
   line-height: 42px;
 }
 
-.post-comments__row > .post-comment-form { grid-column: 2; min-width: 0; }
+.post-comments__row > .post-comment-form {
+  grid-column: 2;
+  min-width: 0;
+}
 
 .post-comment-form__reply:not([hidden]) {
   display: flex;
@@ -86,12 +102,25 @@
   overflow-wrap: anywhere;
 }
 
-.post-comment-form__reply .button { width: auto; height: 44px; line-height: 42px; }
+.post-comment-form__reply .button {
+  width: auto;
+  height: 44px;
+  line-height: 42px;
+}
 
 @media (max-width: 720px) {
   .post-comment-form,
-  .post-comment-form__guest { margin-bottom: 12px; }
-  .post-comment-form__text { resize: none; }
-  .post-comment-form__guest { padding: 10px; font-size: 14px; }
-  .post-comment-form__guest .button { min-width: 80px; }
+  .post-comment-form__guest {
+    margin-bottom: 12px;
+  }
+  .post-comment-form__text {
+    resize: none;
+  }
+  .post-comment-form__guest {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .post-comment-form__guest .button {
+    min-width: 80px;
+  }
 }
