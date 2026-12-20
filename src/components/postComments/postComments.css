@@ -156,6 +156,15 @@
 .post-comments :is(p, time) {
   margin: 0;
 }
+.post-comments [data-comment-context-message]:not(:empty) {
+  margin-bottom: 16px;
+}
+
+.post-comments [data-comment-scroll-target] {
+  scroll-margin-top: 16px;
+  scroll-margin-bottom: calc(var(--mobile-nav-height, 0px) + 16px);
+}
+
 .post-comments__author {
   font-weight: 600;
 }
