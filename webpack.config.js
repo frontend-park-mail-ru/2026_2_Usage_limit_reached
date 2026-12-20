@@ -5,6 +5,7 @@ import MinimizerPlugin from 'minimizer-webpack-plugin';
 import CopyWebpackPlugin from 'copy-webpack-plugin';
 import webpack from 'webpack';
 import { ServiceWorkerAssetsPlugin } from './webpack.service-worker.js';
+import { optimizeImage } from './webpack.images.js';
 import { SRC_DIR, DIST_DIR, COMPONENTS_DIR } from './webpack.constants.js';
 import { CONTENT_SECURITY_POLICY } from './webpack.csp.js';
 
@@ -79,7 +80,13 @@ export default (_env, argv) => ({
       },
     }),
     new MiniCssExtractPlugin({ filename: '[name].[contenthash].css' }),
-    new CopyWebpackPlugin({ patterns: [{ from: path.join(SRC_DIR, 'assets'), to: 'assets' }] }),
+    new CopyWebpackPlugin({
+      patterns: [{
+        from: path.join(SRC_DIR, 'assets'),
+        to: 'assets',
+        transform: argv.mode === 'production' ? optimizeImage : undefined,
+      }],
+    }),
     new ServiceWorkerAssetsPlugin(),
   ],
   devServer: {
