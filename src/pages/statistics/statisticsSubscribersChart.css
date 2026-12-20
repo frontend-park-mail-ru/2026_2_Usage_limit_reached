@@ -139,11 +139,21 @@
 }
 
 .subscribers-chart__cursor,
-.subscribers-chart__tooltip { pointer-events: none; }
+.subscribers-chart__tooltip {
+  pointer-events: none;
+}
 
-.subscribers-chart__cursor[hidden] { display: none; }
-.subscribers-chart__cursor line { stroke: color-mix(in srgb, var(--color-text) 19%, transparent); }
-.subscribers-chart__cursor circle { stroke: var(--color-white); }
+.subscribers-chart__cursor[hidden] {
+  display: none;
+}
+
+.subscribers-chart__cursor line {
+  stroke: color-mix(in srgb, var(--color-text) 19%, transparent);
+}
+
+.subscribers-chart__cursor circle {
+  stroke: var(--color-white);
+}
 
 .subscribers-chart__tooltip {
   position: absolute;
@@ -182,10 +192,14 @@
   break-inside: avoid;
 }
 
-.subscribers-chart__tooltip-list li > :last-child { text-align: end; }
+.subscribers-chart__tooltip-list li > :last-child {
+  text-align: end;
+}
 
 @media (hover: none) {
-  .subscribers-chart__tooltip[data-scrollable] { pointer-events: auto; }
+  .subscribers-chart__tooltip[data-scrollable] {
+    pointer-events: auto;
+  }
 }
 
 .subscribers-chart__grid {
@@ -279,8 +293,21 @@
     --subscribers-plot-height: 202px;
   }
 
-  .subscribers-chart__tooltip { width: min(264px, 100%); padding-inline: 8px; }
-  .subscribers-chart__tooltip-list { line-height: 18px; }
-  .subscribers-chart__tooltip-list_dense { columns: 2; column-gap: 8px; }
-  .subscribers-chart__tooltip-list li { gap: 4px; }
+  .subscribers-chart__tooltip {
+    width: min(264px, 100%);
+    padding-inline: 8px;
+  }
+
+  .subscribers-chart__tooltip-list {
+    line-height: 18px;
+  }
+
+  .subscribers-chart__tooltip-list_dense {
+    columns: 2;
+    column-gap: 8px;
+  }
+
+  .subscribers-chart__tooltip-list li {
+    gap: 4px;
+  }
 }
