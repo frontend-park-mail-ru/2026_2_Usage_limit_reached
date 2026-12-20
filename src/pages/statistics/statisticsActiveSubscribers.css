@@ -20,14 +20,14 @@
 .active-subscribers header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 264px;
+  align-items: center;
   gap: 12px;
 }
-
-.active-subscribers header > div > p {
-  margin-top: 4px;
+.active-subscribers .statistics-posts__search {
+  margin-top: 0;
 }
 
-.active-subscribers :is(header > div > p, thead, .active-subscribers__nick, .active-subscribers__archived) {
+.active-subscribers :is(thead, .active-subscribers__nick, .active-subscribers__archived) {
   font-size: 14px;
   line-height: 17px;
   color: color-mix(in srgb, var(--color-text) 80%, transparent);
@@ -136,6 +136,10 @@
   display: none;
 }
 
+[data-active-skeleton][data-loading-more] > :nth-child(n+4) {
+  display: none;
+}
+
 [data-active-skeleton] .statistics-skeleton {
   width: min(100%, 108px);
 }
@@ -156,6 +160,10 @@
 @container (width < 490px) {
   .active-subscribers header {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .active-subscribers > [data-active-search-empty] {
+    margin-top: 16px;
   }
 
   .active-subscribers .active-subscribers__sort-trigger:not([hidden]) {
