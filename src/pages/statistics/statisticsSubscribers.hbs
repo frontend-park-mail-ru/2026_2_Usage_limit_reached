@@ -1,5 +1,5 @@
 <section class="{{#if error}}statistics-income{{else if empty}}statistics-income{{else}}statistics-subscribers{{/if}}"
-  aria-label="Активные подписчики за период">
+  aria-label="Число подписчиков">
   {{#if error}}
     <div class="statistics-income__error">
       <span class="statistics-income__error-icon" aria-hidden="true">!</span>
@@ -11,7 +11,7 @@
     <p class="statistics-income__hint">Выберите другой период</p>
   {{else}}
     <header class="statistics-subscribers__header">
-      <h2 class="statistics-subscribers__title">Активные</h2>
+      <h2 class="statistics-subscribers__title">Число подписчиков</h2>
       {{> tabs id="subscribers-mode" label="Динамика подписчиков" items=modes className="statistics-subscribers__modes" inert=loading}}
     </header>
     {{#if loading}}
@@ -26,7 +26,7 @@
             </dd>
           </div>
           <div>
-            <dt>Новые подписки<span class="statistics-subscribers__period"> за период</span></dt>
+            <dt>Новые<span class="statistics-subscribers__period"> за период</span></dt>
             <dd><span class="statistics-skeleton statistics-skeleton_subscriber-total" aria-hidden="true"></span></dd>
           </div>
         </dl>
@@ -76,7 +76,7 @@
                 </dd>
               </div>
               <div>
-                <dt>Новые подписки<span class="statistics-subscribers__period"> за период</span></dt>
+                <dt>Новые<span class="statistics-subscribers__period"> за период</span></dt>
                 <dd><strong>{{added}}</strong></dd>
               </div>
             </dl>
@@ -84,7 +84,7 @@
         {{/if}}
         {{#with chart}}
           <div class="subscribers-chart{{#if ../byTier}} subscribers-chart_tiers{{/if}}{{#if ../../manyTiers}} subscribers-chart_dense{{/if}}"
-            tabindex="0" role="group" aria-label="{{#if ../byTier}}График подписчиков по уровням{{else}}График активных подписчиков{{/if}}. Стрелки меняют дату">
+            tabindex="0" role="group" aria-label="График числа подписчиков{{#if ../byTier}} по уровням{{/if}}. Стрелки меняют дату">
             <div class="subscribers-chart__scale" aria-hidden="true">
               {{#each ticks}}<span>{{label}}</span>{{/each}}
             </div>
@@ -115,7 +115,7 @@
           </div>
           <div class="subscribers-chart__data">
             <table>
-              <caption>Динамика активных подписчиков{{#if ../byTier}} по уровням{{/if}}</caption>
+              <caption>Динамика числа подписчиков{{#if ../byTier}} по уровням{{/if}}</caption>
               <thead>
                 <tr><th scope="col">Период</th>{{#each series}}<th scope="col">{{name}}</th>{{/each}}</tr>
               </thead>

@@ -36,7 +36,7 @@ function buildSeries(values: (number | null)[], xAt: (index: number) => number, 
 export function buildSubscribersChart({ points, group_by, period }: StatisticsSubscribers, tiers?: ChartTier[]) {
   const series: Series[] = tiers
     ? tiers.map(({ id, name, color }) => ({ id, name, color, values: points.map((point) => point.by_tier?.[id] ?? null) }))
-    : [{ name: 'Активные подписчики', color: 'var(--color-primary)', values: points.map((point) => point.active_count) }];
+    : [{ name: 'Подписчики', color: 'var(--color-primary)', values: points.map((point) => point.active_count) }];
   let minimum = Infinity;
   let maximum = 0;
   for (const { values } of series) {
