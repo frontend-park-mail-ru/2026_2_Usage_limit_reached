@@ -13,6 +13,7 @@ import { renderNewTier, initNewTier, renderEditTier, initEditTier } from '@/page
 import { renderPostEditor, initPostEditor } from '@/pages/postEditor/postEditor.ts';
 import { renderPost, initPost } from '@/pages/post/post.ts';
 import { renderDonations, initDonations } from '@/pages/donations/donations.ts';
+import { renderStatistics, initStatistics } from '@/pages/statistics/statistics.ts';
 import { renderNotFound } from '@/pages/notFound/notFound.ts';
 import {
   renderSidebar,
@@ -47,6 +48,7 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.settingsTierNew]: { title: 'Новый уровень', render: renderNewTier, init: initNewTier, layout: 'sidebar' },
   [ROUTES.settingsTierEdit]: { title: 'Редактировать уровень', render: renderEditTier, init: initEditTier, layout: 'sidebar' },
   [ROUTES.donations]: { title: 'Пожертвования', render: renderDonations, init: initDonations, layout: 'sidebar' },
+  [ROUTES.statistics]: { title: 'Статистика', render: renderStatistics, init: initStatistics, layout: 'sidebar' },
   [ROUTES.postNew]: { title: 'Новый пост', render: renderPostEditor, init: initPostEditor, layout: 'sidebar' },
   [ROUTES.post]: { title: 'Публикация', render: renderPost, init: initPost, layout: 'sidebar' },
   [ROUTES.postEdit]: { title: 'Редактирование поста', render: () => renderPostEditor(true), init: initPostEditor, layout: 'sidebar' },
@@ -56,7 +58,7 @@ const notFoundRoute: Route = { title: 'Страница не найдена', re
 
 const PRIVATE_ROUTES: readonly RoutePattern[] = [
   ROUTES.profile, ROUTES.becomeAuthor, ROUTES.settings, ROUTES.settingsTiers, ROUTES.donations, ROUTES.postNew, ROUTES.postEdit,
-  ROUTES.settingsTierNew, ROUTES.settingsTierEdit,
+  ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.statistics,
 ];
 
 const MOBILE_PLAIN_ROUTES: readonly RoutePattern[] = [
@@ -76,6 +78,10 @@ let leaveGuard: LeaveGuard | undefined;
  */
 export function setLeaveGuard(guard: LeaveGuard): void {
   leaveGuard = guard;
+}
+
+export function hasUnsavedChanges(): boolean {
+  return !!(leaveGuard?.hasChanges() || leaveGuard?.hasPendingInput?.());
 }
 
 /** Выбирает адрес перенаправления по состоянию сессии. */
