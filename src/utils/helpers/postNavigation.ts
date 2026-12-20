@@ -24,7 +24,7 @@ export function getPostListPath(value: unknown): NavigationPath | undefined {
   }
   const pattern = matchRoute(url.pathname)?.pattern;
   if (pattern !== ROUTES.home && pattern !== ROUTES.feed
-    && pattern !== ROUTES.profile && pattern !== ROUTES.publicProfile) {
+    && pattern !== ROUTES.profile && pattern !== ROUTES.publicProfile && pattern !== ROUTES.notifications) {
     return undefined;
   }
   return (url.pathname + url.search) as NavigationPath;
@@ -89,6 +89,9 @@ export function getUnavailableBackLink(): { href: NavigationPath; label: string 
 
   const match = matchRoute(source.pathname);
   const listPath = getPostListPath(source.pathname + source.search);
+  if (!hasSource && listPath && match?.pattern === ROUTES.notifications) {
+    return { href: listPath, label: 'К уведомлениям' };
+  }
   if (!hasSource && listPath && (match?.pattern === ROUTES.feed || match?.pattern === ROUTES.home)) {
     return { href: listPath, label: 'К ленте' };
   }

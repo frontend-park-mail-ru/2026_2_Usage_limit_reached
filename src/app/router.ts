@@ -2,6 +2,8 @@ import { cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import { renderLogin, initLogin } from '@/pages/login/login.ts';
 import { renderFeed, initFeed } from '@/pages/feed/feed.ts';
 import { renderSearch, initSearch } from '@/pages/search/search.ts';
+import { renderNotifications, initNotifications } from '@/pages/notifications/notifications.ts';
+import { initNotificationSettings, renderNotificationSettings } from '@/pages/notifications/notificationSettings.ts';
 import { renderRegister, initRegister } from '@/pages/register/register.ts';
 import { renderProfile, initProfile } from '@/pages/profile/profile.ts';
 import { renderBecomeAuthor, initBecomeAuthor } from '@/pages/becomeAuthor/becomeAuthor.ts';
@@ -13,6 +15,7 @@ import { renderNewTier, initNewTier, renderEditTier, initEditTier } from '@/page
 import { renderPostEditor, initPostEditor } from '@/pages/postEditor/postEditor.ts';
 import { renderPost, initPost } from '@/pages/post/post.ts';
 import { renderDonations, initDonations } from '@/pages/donations/donations.ts';
+import { renderStatistics, initStatistics } from '@/pages/statistics/statistics.ts';
 import { renderNotFound } from '@/pages/notFound/notFound.ts';
 import {
   renderSidebar,
@@ -36,6 +39,8 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.home]: feedRoute,
   [ROUTES.feed]: feedRoute,
   [ROUTES.search]: { title: 'Поиск авторов', render: renderSearch, init: initSearch, layout: 'sidebar' },
+  [ROUTES.notifications]: { title: 'Уведомления', render: renderNotifications, init: initNotifications, layout: 'sidebar' },
+  [ROUTES.notificationSettings]: { title: 'Настройки уведомлений', render: renderNotificationSettings, init: initNotificationSettings, layout: 'sidebar' },
   [ROUTES.login]: { title: 'Вход', render: renderLogin, init: initLogin },
   [ROUTES.register]: { title: 'Регистрация', render: renderRegister, init: initRegister },
   [ROUTES.profile]: { title: 'Мой профиль', render: renderProfile, init: initProfile, layout: 'sidebar' },
@@ -47,6 +52,7 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.settingsTierNew]: { title: 'Новый уровень', render: renderNewTier, init: initNewTier, layout: 'sidebar' },
   [ROUTES.settingsTierEdit]: { title: 'Редактировать уровень', render: renderEditTier, init: initEditTier, layout: 'sidebar' },
   [ROUTES.donations]: { title: 'Пожертвования', render: renderDonations, init: initDonations, layout: 'sidebar' },
+  [ROUTES.statistics]: { title: 'Статистика', render: renderStatistics, init: initStatistics, layout: 'sidebar' },
   [ROUTES.postNew]: { title: 'Новый пост', render: renderPostEditor, init: initPostEditor, layout: 'sidebar' },
   [ROUTES.post]: { title: 'Публикация', render: renderPost, init: initPost, layout: 'sidebar' },
   [ROUTES.postEdit]: { title: 'Редактирование поста', render: () => renderPostEditor(true), init: initPostEditor, layout: 'sidebar' },
@@ -56,7 +62,8 @@ const notFoundRoute: Route = { title: 'Страница не найдена', re
 
 const PRIVATE_ROUTES: readonly RoutePattern[] = [
   ROUTES.profile, ROUTES.becomeAuthor, ROUTES.settings, ROUTES.settingsTiers, ROUTES.donations, ROUTES.postNew, ROUTES.postEdit,
-  ROUTES.settingsTierNew, ROUTES.settingsTierEdit,
+  ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.statistics,
+  ROUTES.notifications, ROUTES.notificationSettings,
 ];
 
 const MOBILE_PLAIN_ROUTES: readonly RoutePattern[] = [
@@ -78,6 +85,10 @@ export function setLeaveGuard(guard: LeaveGuard): void {
   leaveGuard = guard;
 }
 
+export function hasUnsavedChanges(): boolean {
+  return !!(leaveGuard?.hasChanges() || leaveGuard?.hasPendingInput?.());
+}
+
 /** Выбирает адрес перенаправления по состоянию сессии. */
 function getAuthRedirect(path: string, search: URLSearchParams): NavigationPath | undefined {
   const { status } = authStore.getState();
@@ -93,9 +104,16 @@ function getAuthRedirect(path: string, search: URLSearchParams): NavigationPath 
     if (commentPost && commentPost !== '.' && commentPost !== '..') {
       return postRoute(commentPost);
     }
+    const returnTo = search.get('returnTo');
+    if (path === ROUTES.login && (returnTo === ROUTES.notifications || returnTo === ROUTES.notificationSettings)) {
+      return returnTo;
+    }
     return ROUTES.profile;
   }
   const pattern = matchRoute(path)?.pattern;
+  if (status === 'guest' && (pattern === ROUTES.notifications || pattern === ROUTES.notificationSettings)) {
+    return `${ROUTES.login}?${new URLSearchParams({ returnTo: pattern })}`;
+  }
   if (status === 'guest' && pattern && PRIVATE_ROUTES.includes(pattern)) {
     return ROUTES.login;
   }
@@ -254,7 +272,7 @@ export function initRouter(updateRefreshNotice: SetRefreshNotice): () => void {
       navigate(ROUTES.login, { replace: true, force: true });
     } else if ((status === 'unknown' && [ROUTES.profile, ROUTES.settings].some((path) => path === window.location.pathname))
       || ((status === 'unknown' || changedAccount)
-        && [ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit]
+        && [ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.notificationSettings]
           .some((pattern) => pattern === matchRoute(window.location.pathname)?.pattern))) {
       renderCurrentRoute();
     } else {

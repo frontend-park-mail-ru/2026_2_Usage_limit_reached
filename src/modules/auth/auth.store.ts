@@ -1,10 +1,10 @@
-import { authDispatcher } from './auth.dispatcher.ts';
+import { appDispatcher } from '@/modules/flux/appDispatcher.ts';
 import type { AuthState } from './auth.types.ts';
 
 let state: AuthState = Object.freeze({ status: 'unknown', user: null });
 const listeners = new Set<() => void>();
 
-authDispatcher.register((action) => {
+appDispatcher.register((action) => {
   if (action.type === 'auth/authenticated') {
     state = Object.freeze({
       status: 'authenticated',
@@ -16,8 +16,10 @@ authDispatcher.register((action) => {
         isAuthor: action.user.isAuthor,
       }),
     });
-  } else {
+  } else if (action.type === 'auth/guest' || action.type === 'auth/unknown') {
     state = Object.freeze({ status: action.type === 'auth/guest' ? 'guest' : 'unknown', user: null });
+  } else {
+    return;
   }
   for (const listener of listeners) {
     listener();
