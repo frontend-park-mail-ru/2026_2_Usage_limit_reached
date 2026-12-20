@@ -19,7 +19,9 @@
   line-height: 17px;
 }
 
-.income-chart__period-short { display: none; }
+.income-chart__period-short {
+  display: none;
+}
 
 .income-chart__body {
   display: grid;
@@ -62,8 +64,13 @@
   fill: var(--color-primary);
 }
 
-.income-chart__segment_subscriptions { fill: color-mix(in srgb, var(--color-text) 80%, transparent); }
-.income-chart__segment_top { clip-path: inset(0 round 3px 3px 0 0) fill-box; }
+.income-chart__segment_subscriptions {
+  fill: color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+
+.income-chart__segment_top {
+  clip-path: inset(0 round 3px 3px 0 0) fill-box;
+}
 
 .income-chart__dates {
   position: relative;
@@ -73,8 +80,15 @@
   line-height: 17px;
 }
 
-.income-chart__date { position: absolute; visibility: hidden; white-space: nowrap; }
-.income-chart__date[data-shown] { visibility: visible; }
+.income-chart__date {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.income-chart__date[data-shown] {
+  visibility: visible;
+}
 
 .income-chart__data {
   position: absolute;
@@ -86,7 +100,17 @@
 }
 
 @media (max-width: 720px) {
-  .income-chart { --income-plot-height: 198px; --income-axis-width: 48px; margin-top: 16px; }
-  .income-chart__currency, .income-chart__period-long { display: none; }
-  .income-chart__period-short { display: inline; }
+  .income-chart {
+    --income-plot-height: 198px;
+    --income-axis-width: 48px;
+    margin-top: 16px;
+  }
+
+  .income-chart__currency, .income-chart__period-long {
+    display: none;
+  }
+
+  .income-chart__period-short {
+    display: inline;
+  }
 }
