@@ -24,5 +24,6 @@ export interface RouteMatch {
 
 export interface LeaveGuard {
   hasChanges: () => boolean;
+  hasPendingInput?: () => boolean;
   confirm: (leave: () => void) => void;
 }
