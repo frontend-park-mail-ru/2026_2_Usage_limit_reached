@@ -1,0 +1,83 @@
+<section class="statistics-posts" aria-labelledby="statistics-posts-title">
+  <header class="statistics-posts__header">
+    <div>
+      <div class="statistics-posts__heading">
+        <h2 id="statistics-posts-title">Посты</h2>
+        <button class="button statistics-posts__sort-trigger" type="button" data-posts-sort-trigger
+          aria-haspopup="dialog" aria-controls="statistics-posts-sort" aria-expanded="false"></button>
+      </div>
+      <p class="statistics-posts__hint">Показатели за выбранный период</p>
+    </div>
+    <form class="statistics-posts__search" role="search" aria-label="Поиск по постам">
+      <div class="statistics-posts__search-field">
+        <button type="submit" aria-label="Найти посты"><img src="/assets/feed/search.svg" width="20" height="20" alt=""></button>
+        <input type="search" name="q" placeholder="Поиск по постам" aria-label="Поиск по постам" aria-describedby="statistics-posts-search-error">
+      </div>
+      <p id="statistics-posts-search-error" class="form-field__error" data-error-for="q" aria-live="polite"></p>
+    </form>
+  </header>
+  <div data-posts-empty role="status" hidden>
+    <p>За этот период данных нет</p>
+    <p class="statistics-posts__hint">Выберите другой период</p>
+  </div>
+  <div data-posts-search-empty hidden>
+    <p role="status">Посты не найдены</p>
+    <p class="statistics-posts__hint">Проверьте запрос или очистите поиск</p>
+    <button class="button" type="button" data-posts-clear>Очистить поиск</button>
+  </div>
+  <div class="statistics-posts__table" hidden>
+    <table aria-labelledby="statistics-posts-title">
+      <colgroup><col>{{#each columns}}<col data-posts-column="{{descending}}">{{/each}}</colgroup>
+      <thead><tr>
+        <th scope="col">Пост</th>
+        {{#each columns}}
+          <th scope="col" data-posts-sort="{{descending}}">
+            <button type="button">{{label}}<span class="statistics-posts__sort" aria-hidden="true"></span></button>
+          </th>
+        {{/each}}
+      </tr></thead>
+      <tbody></tbody>
+      <tbody data-posts-skeleton-rows aria-hidden="true" hidden>
+        {{#each skeletonRows}}
+          <tr>
+            <td><div class="statistics-posts__post">
+              <span class="statistics-skeleton statistics-skeleton_post-cover"></span>
+              <span class="statistics-skeleton statistics-skeleton_post-title"></span>
+            </div></td>
+            {{#each ../columns}}<td><span class="statistics-skeleton"></span></td>{{/each}}
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  <ul class="statistics-posts__cards" role="list" hidden></ul>
+  <ul class="statistics-posts__cards" data-posts-skeleton-cards aria-hidden="true" hidden>
+    {{#each skeletonCards}}
+      <li class="statistics-posts__card">
+        <span class="statistics-skeleton statistics-skeleton_post-cover"></span>
+        <div>
+          <span class="statistics-skeleton statistics-skeleton_post-title"></span>
+          {{#each ../columns}}<span class="statistics-skeleton"></span>{{/each}}
+        </div>
+      </li>
+    {{/each}}
+  </ul>
+  <div data-posts-next aria-hidden="true" hidden></div>
+  <p class="statistics__loading-status" data-posts-loading role="status" hidden></p>
+  <div data-posts-error hidden>
+    <div class="statistics-income__error">
+      <span class="statistics-income__error-icon" aria-hidden="true">!</span>
+      <p role="alert"></p>
+      <button class="button statistics-income__retry" type="button" data-posts-retry>Повторить</button>
+    </div>
+  </div>
+  <dialog class="statistics__sheet statistics-posts__sort-sheet" id="statistics-posts-sort" aria-labelledby="statistics-posts-sort-title">
+    <h2 id="statistics-posts-sort-title">Сортировка</h2>
+    {{#each sortOptions}}
+      <button class="action-menu__item" type="button" data-posts-sort-option="{{value}}">
+        {{label}}<span aria-hidden="true">✓</span>
+      </button>
+    {{/each}}
+    <button class="button button_view_secondary" type="button" data-modal-close>Закрыть</button>
+  </dialog>
+</section>

@@ -18,6 +18,8 @@ interface SavedPage<T> {
   page: T;
 }
 
+export class StalePostReadError extends Error {}
+
 const MAX_PAGES = 20;
 const MAX_PAGE_SIZE = 512 * 1024;
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
@@ -209,7 +211,7 @@ async function loadOfflinePage<T extends object>(
     };
   });
   if (accepted === false) {
-    throw new ApiError(0, 'offline_copy_missing');
+    throw new StalePostReadError();
   }
   return page;
 }
