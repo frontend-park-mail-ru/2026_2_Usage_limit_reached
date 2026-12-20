@@ -1,6 +1,8 @@
 import type { StatisticsDateRange, StatisticsIncome } from '@/modules/api/statistics.types.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { MINOR_IN_MAJOR } from '@/utils/helpers/money.constants.ts';
+import { formatSelectedDate } from './statisticsChartDates.ts';
+import type { ChartTooltipPoint } from './statisticsChartTooltip.ts';
 import './statisticsIncomeChart.css';
 
 const INTERVALS = 3;
@@ -13,6 +15,11 @@ const fullDay = dateFormat({ day: 'numeric', month: 'long', year: 'numeric' });
 function formatRange({ from, to }: StatisticsDateRange, format: Intl.DateTimeFormat): string {
   const start = format.format(date(from));
   return from === to ? start : `${start} — ${format.format(date(to))}`;
+}
+
+/** Выбирает группу по доле ширины графика от 0 до 1. */
+export function selectIncomeChartIndex(fraction: number, count: number): number {
+  return Math.min(count - 1, Math.floor(fraction * count));
 }
 
 /** Подготавливает шкалу и геометрию по точкам в порядке ответа API. */
@@ -40,9 +47,21 @@ export function buildIncomeChart({ points, group_by, period, currency }: Statist
     })),
     slot,
     bars: points.map((point, index) => {
-      const { from, subscriptions_minor, donations_minor } = point;
+      const { from, to, subscriptions_minor, donations_minor } = point;
       const subscriptions = percent(subscriptions_minor ?? 0);
       const donations = percent(donations_minor ?? 0);
+      const tooltipAmount = (minor: number | null) => amount(minor).replace(/[\u00A0\u202F](?=\d)/gu, ' ');
+      const known = subscriptions_minor !== null || donations_minor !== null;
+      const total = subscriptions_minor === null || donations_minor === null ? null : subscriptions_minor + donations_minor;
+      const tooltip: ChartTooltipPoint = {
+        x: (index + 0.5) * slot,
+        date: formatSelectedDate(date(from), date(to), group_by === 'month', acrossYears),
+        rows: known ? [
+          { name: 'Подписки', color: 'var(--income-subscriptions-color)', count: tooltipAmount(subscriptions_minor) },
+          { name: 'Пожертвования', color: 'var(--income-donations-color)', count: tooltipAmount(donations_minor) },
+        ] : [],
+        total: known ? tooltipAmount(total) : undefined,
+      };
       return {
         left: index * slot,
         subscriptions, donations,
@@ -52,49 +71,9 @@ export function buildIncomeChart({ points, group_by, period, currency }: Statist
         dates: formatRange(point, fullDay),
         subscriptionsAmount: amount(subscriptions_minor),
         donationsAmount: amount(donations_minor),
+        tooltip,
       };
     }),
   };
 }
 
-/** Подбирает подписи по ширине текста и удерживает их возле своих столбцов. */
-export function bindIncomeChartLabels(row: HTMLElement): () => void {
-  const labels = [...row.querySelectorAll<HTMLElement>('.income-chart__date')];
-  const mobile = window.matchMedia('(max-width: 720px)');
-  let active = true;
-
-  function layout(): void {
-    const width = row.getBoundingClientRect().width;
-    if (!active || width === 0) {
-      return;
-    }
-    const measured = labels.map((label, index) => {
-      const size = label.getBoundingClientRect().width;
-      const center = (index + 0.5) * width / labels.length;
-      const left = Math.max(0, Math.min(center - size / 2, width - size));
-      return { label, size, left };
-    });
-    labels.forEach((label) => { label.removeAttribute('data-shown'); });
-    const maxCount = Math.min(labels.length, mobile.matches ? 3 : 7);
-    for (let count = maxCount; count > 0; count -= 1) {
-      const shown = Array.from({ length: count }, (_, index) =>
-        measured[Math.round(index * (labels.length - 1) / Math.max(1, count - 1))]);
-      if (shown.every(({ left, size }, index) => size <= width
-        && (index === 0 || left >= shown[index - 1].left + shown[index - 1].size + 8))) {
-        shown.forEach(({ label, left }) => {
-          label.style.left = `${left}px`;
-          label.setAttribute('data-shown', '');
-        });
-        break;
-      }
-    }
-  }
-
-  const observer = new ResizeObserver(layout);
-  observer.observe(row);
-  void document.fonts.ready.then(layout);
-  return () => {
-    active = false;
-    observer.disconnect();
-  };
-}
