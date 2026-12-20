@@ -1,5 +1,5 @@
 import { request } from './request.ts';
-import type { AvatarResponse, AuthorCreationInput, CreatedAuthor, PayoutHistory, Profile, ProfileBalance, ProfilePosts, ProfilePostsQuery, ProfileUpdate, PublicProfile } from './profile.types.ts';
+import type { AvatarResponse, AuthorCreationInput, CreatedAuthor, PayoutHistory, PayoutMethodInput, PayoutSettings, Profile, ProfileBalance, ProfilePosts, ProfilePostsQuery, ProfileUpdate, PublicProfile } from './profile.types.ts';
 import { DEFAULT_PROFILE_POSTS_QUERY, PAYOUT_HISTORY_LIMIT } from './profile.constants.ts';
 
 /**
@@ -10,6 +10,15 @@ export const getProfile = () => request<Profile>('/profile/me');
 
 export const getProfileBalance = (signal: AbortSignal) =>
   request<ProfileBalance>('/profile/me/balance', { signal });
+
+export const getPayoutSettings = (signal: AbortSignal) =>
+  request<PayoutSettings>('/profile/me/payout-settings', { signal, cache: 'no-store' });
+
+export const bindPayoutMethod = (data: PayoutMethodInput, signal: AbortSignal) =>
+  request<void>('/profile/me/payout-method', { method: 'PUT', data, signal, responseType: 'empty' });
+
+export const revokePayoutMethod = (signal: AbortSignal) =>
+  request<void>('/profile/me/payout-method', { method: 'DELETE', signal, responseType: 'empty' });
 
 export const getPayoutHistory = (signal: AbortSignal) =>
   request<PayoutHistory>(`/profile/me/payouts?limit=${PAYOUT_HISTORY_LIMIT}`, { signal });

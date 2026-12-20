@@ -52,7 +52,7 @@
         </p>
         {{#if paymentConsent}}
           <label class="subscription__consent">
-            <input type="checkbox" data-save-payment-method {{#if pending.body.save_payment_method}}checked{{/if}} {{#if pending}}disabled{{/if}}>
+            <input class="checkbox" type="checkbox" data-save-payment-method {{#if pending.body.save_payment_method}}checked{{/if}} {{#if pending}}disabled{{/if}}>
             <span>Сохранить способ оплаты и продлевать подписку каждые 30 дней</span>
           </label>
         {{/if}}
