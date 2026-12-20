@@ -25,6 +25,7 @@ export function renderSidebar(): string {
     feedHref: ROUTES.feed,
     searchHref: ROUTES.search,
     notificationsHref: ROUTES.notifications,
+    statisticsHref: ROUTES.statistics,
   });
 }
 
@@ -53,7 +54,12 @@ function updateSidebarAvatar(): void {
 
 /** Показывает пункты меню для гостя или для вошедшего. */
 function updateSidebarMenu(): void {
-  const isGuest = authStore.getState().status === 'guest';
+  const { status, user } = authStore.getState();
+  const isGuest = status === 'guest';
+  const statistics = document.querySelector<HTMLElement>('#sidebar .sidebar__statistics');
+  if (statistics) {
+    statistics.hidden = status !== 'authenticated' || !user?.isAuthor;
+  }
   document.querySelectorAll<HTMLElement>('#sidebar [data-auth]').forEach((item) => {
     item.hidden = (item.dataset.auth === 'guest') !== isGuest;
   });
@@ -122,7 +128,7 @@ export function initSidebar(navigate: Navigate): void {
   window.addEventListener('resize', hideHints, { signal });
   document.addEventListener('scroll', hideHints, { signal, capture: true });
   profileMenu = new ProfileMenu(navigate);
-  unbindSidebarLinks = bindLinks(requireElement<HTMLElement>(document, '.sidebar__top'), navigate);
+  unbindSidebarLinks = bindLinks(sidebar, navigate);
   updateSidebarMenu();
   unsubscribeAvatar = authStore.subscribe(() => {
     updateSidebarAvatar();

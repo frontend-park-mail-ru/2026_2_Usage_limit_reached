@@ -71,6 +71,10 @@ export const getMyDrafts = (query: PostsQuery) => request<PostsPage>(`/profile/m
  */
 export const getPost = (id: string) => request<Post>(postPath(id));
 
+/** Записывает просмотр опубликованного поста текущим читателем. */
+export const recordPostView = (id: string, signal: AbortSignal) =>
+  request<void>(`${postPath(id)}/views`, { method: 'POST', responseType: 'empty', signal });
+
 /** @throws {ApiError} */
 export const getPostComments = (
   id: string,

@@ -119,7 +119,7 @@ export class ActionMenu {
    */
   private handleListClick(event: MouseEvent): void {
     const item = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[role^="menuitem"]') : null;
-    if (!item) {
+    if (!item || item.getAttribute('aria-disabled') === 'true') {
       return;
     }
     this.close(true);

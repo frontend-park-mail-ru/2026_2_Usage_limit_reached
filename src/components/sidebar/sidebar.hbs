@@ -29,6 +29,9 @@
     </div>
   </div>
   <div class="sidebar__bottom">
+    <a class="sidebar__item sidebar__item-link sidebar__statistics" href="{{statisticsHref}}" data-link aria-label="Статистика" hidden>
+      <span class="sidebar__icon sidebar__icon-statistics" aria-hidden="true"></span>
+    </a>
     <button class="sidebar__item sidebar__item-profile" type="button" aria-label="Профиль" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu">
       <img class="sidebar__profile-icon" src="/assets/sidebar/profile.svg" alt="" aria-hidden="true"{{#if avatarUrl}} hidden{{/if}}>
       <img class="sidebar__avatar"{{#if avatarUrl}} src="{{avatarUrl}}"{{/if}} alt="" aria-hidden="true"{{#unless avatarUrl}} hidden{{/unless}}>
