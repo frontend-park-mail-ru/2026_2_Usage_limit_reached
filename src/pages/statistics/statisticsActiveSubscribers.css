@@ -23,7 +23,10 @@
   align-items: center;
   gap: 12px;
 }
-.active-subscribers .statistics-posts__search { margin-top: 0; }
+.active-subscribers .statistics-posts__search {
+  margin-top: 0;
+}
+
 .active-subscribers :is(thead, .active-subscribers__nick, .active-subscribers__archived) {
   font-size: 14px;
   line-height: 17px;
@@ -159,7 +162,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .active-subscribers > [data-active-search-empty] { margin-top: 16px; }
+  .active-subscribers > [data-active-search-empty] {
+    margin-top: 16px;
+  }
+
   .active-subscribers .active-subscribers__sort-trigger:not([hidden]) {
     display: block;
     min-height: 40px;
