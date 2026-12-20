@@ -1,7 +1,8 @@
 import { request } from './request.ts';
 import type {
-  CreatedPost, CreatedPostComment, FeedQuery, Post, PostCommentInput, PostCommentListPage,
-  PostCommentsPage, PostCommentsSort, PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
+  CreatedPost, FeedQuery, Post, PostCommentContext, PostCommentInput, PostCommentLikes,
+  PostCommentListPage, PostCommentMutationResult, PostCommentsPage, PostCommentsSort, PostCommentUpdate,
+  PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
 } from './posts.types.ts';
 
 /**
@@ -21,6 +22,7 @@ const buildPostsQuery = ({ sort, cursor }: PostsQuery): URLSearchParams => {
  * @param id
  */
 const postPath = (id: string): string => `/posts/${encodeURIComponent(id)}`;
+const commentPath = (id: string): string => `/comments/${encodeURIComponent(id)}`;
 
 /**
  * Получает страницу опубликованных постов текущего пользователя.
@@ -69,6 +71,10 @@ export const getMyDrafts = (query: PostsQuery) => request<PostsPage>(`/profile/m
  */
 export const getPost = (id: string) => request<Post>(postPath(id));
 
+/** Записывает просмотр опубликованного поста текущим читателем. */
+export const recordPostView = (id: string, signal: AbortSignal) =>
+  request<void>(`${postPath(id)}/views`, { method: 'POST', responseType: 'empty', signal });
+
 /** @throws {ApiError} */
 export const getPostComments = (
   id: string,
@@ -83,18 +89,40 @@ export const getPostComments = (
 /** @throws {ApiError} */
 export const getPostCommentReplies = (
   postId: string,
-  commentId: string,
+  rootCommentId: string,
   sort: PostCommentsSort,
   cursor: string | null,
   signal: AbortSignal,
 ) => request<PostCommentListPage>(
-  `${postPath(postId)}/comments/${encodeURIComponent(commentId)}/replies?${buildPostsQuery({ sort, cursor })}`,
+  `${postPath(postId)}/comments/${encodeURIComponent(rootCommentId)}/replies?${buildPostsQuery({ sort, cursor })}&limit=50`,
+  { signal },
+);
+
+/** @throws {ApiError} */
+export const getPostCommentContext = (
+  postId: string,
+  commentId: string,
+  signal: AbortSignal,
+) => request<PostCommentContext>(
+  `${postPath(postId)}/comments/${encodeURIComponent(commentId)}/context`,
   { signal },
 );
 
 /** @throws {ApiError} */
 export const createPostComment = (id: string, data: PostCommentInput) =>
-  request<CreatedPostComment>(`${postPath(id)}/comments`, { method: 'POST', data });
+  request<PostCommentMutationResult>(`${postPath(id)}/comments`, { method: 'POST', data });
+
+/** @throws {ApiError} */
+export const updatePostComment = (id: string, data: PostCommentUpdate) =>
+  request<PostCommentMutationResult>(commentPath(id), { method: 'PUT', data });
+
+/** @throws {ApiError} */
+export const deletePostComment = (id: string) =>
+  request<void>(commentPath(id), { method: 'DELETE', responseType: 'empty' });
+
+/** @throws {ApiError} */
+export const setPostCommentLike = (id: string, liked: boolean) =>
+  request<PostCommentLikes>(`${commentPath(id)}/like`, { method: liked ? 'POST' : 'DELETE' });
 
 /**
  * Создаёт пост.
