@@ -50,9 +50,17 @@
 }
 
 .post-comment-form:not([data-comment-editing]) .post-comment-form__save-label,
-.post-comment-form[data-comment-editing] .post-comment-form__send-icon { display: none; }
-.post-comment-form[data-comment-editing] .post-comment-form__send { display: grid; place-items: center; border-radius: 22px; }
-.post-comment-form[data-comment-editing] .post-comment-form__text { field-sizing: content; }
+.post-comment-form[data-comment-editing] .post-comment-form__send-icon {
+  display: none;
+}
+.post-comment-form[data-comment-editing] .post-comment-form__send {
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+}
+.post-comment-form[data-comment-editing] .post-comment-form__text {
+  field-sizing: content;
+}
 .post-comment-form[data-comment-editing] [data-reply-cancel] {
   flex: 0 0 44px;
   padding: 0;

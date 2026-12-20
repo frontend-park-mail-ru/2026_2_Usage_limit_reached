@@ -226,9 +226,16 @@
     margin-top: 12px;
   }
   .post-comments__comment,
-  .post-comments__meta { display: grid; }
-  .post-comments__menu .action-menu__button { width: 44px; height: 44px; }
-  .post-comments__menu .action-menu__item { min-height: 44px; }
+  .post-comments__meta {
+    display: grid;
+  }
+  .post-comments__menu .action-menu__button {
+    width: 44px;
+    height: 44px;
+  }
+  .post-comments__menu .action-menu__item {
+    min-height: 44px;
+  }
   .post-comments__skeleton .post-comments__row:nth-child(n + 4) {
     display: none;
   }
