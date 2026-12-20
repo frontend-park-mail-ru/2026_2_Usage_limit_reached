@@ -1,0 +1,7 @@
+{{#each items}}
+  <tr role="row">
+    <th scope="row" role="rowheader">{{user.nickname}}<span class="active-subscribers__nick">@{{user.username}}</span></th>
+    <td role="cell">{{tier.name}}{{#if archived}} <span class="active-subscribers__archived">В архиве</span>{{/if}}</td>
+    <td role="cell"><time datetime="{{subscribed_at}}"><span class="active-subscribers__since">с </span>{{date}}</time></td>
+  </tr>
+{{/each}}
