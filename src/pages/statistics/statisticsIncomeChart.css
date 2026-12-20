@@ -36,9 +36,19 @@
   line-height: 16px;
 }
 
-.income-chart__body:focus-visible { outline: 2px solid var(--color-text); outline-offset: 4px; }
-.income-chart__selection { fill: color-mix(in srgb, var(--color-text) 8%, transparent); pointer-events: none; }
-.income-chart__selection[hidden] { display: none; }
+.income-chart__body:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 4px;
+}
+
+.income-chart__selection {
+  fill: color-mix(in srgb, var(--color-text) 8%, transparent);
+  pointer-events: none;
+}
+
+.income-chart__selection[hidden] {
+  display: none;
+}
 
 .statistics-income__total-placeholder {
   width: min(134px, 100%);
