@@ -1,4 +1,4 @@
-import { authDispatcher } from '@/modules/auth/auth.dispatcher.ts';
+import { appDispatcher } from '@/modules/flux/appDispatcher.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import type { SessionUser } from '@/modules/auth/auth.types.ts';
 
@@ -9,6 +9,6 @@ import type { SessionUser } from '@/modules/auth/auth.types.ts';
 export function updateSession(changes: Partial<SessionUser>): void {
   const { status, user } = authStore.getState();
   if (status === 'authenticated') {
-    authDispatcher.dispatch({ type: 'auth/authenticated', user: { ...user, ...changes } });
+    appDispatcher.dispatch({ type: 'auth/authenticated', user: { ...user, ...changes } });
   }
 }
