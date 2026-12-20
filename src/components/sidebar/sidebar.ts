@@ -3,11 +3,13 @@ import { ProfileMenu } from '@/components/profileMenu/profileMenu.ts';
 import { ROUTES } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
+import { notificationsStore } from '@/modules/notifications/notifications.store.ts';
 import { bindLinks } from '@/utils/helpers/bindLinks.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 
 let profileMenu: ProfileMenu | null = null;
 let unsubscribeAvatar: (() => void) | null = null;
+let unsubscribeNotifications: (() => void) | undefined;
 let unbindSidebarLinks: (() => void) | undefined;
 let hintController: AbortController | undefined;
 
@@ -18,7 +20,12 @@ function getAvatarUrl(): string | undefined {
 
 /** Возвращает HTML сайдбара. */
 export function renderSidebar(): string {
-  return sidebarTemplate({ avatarUrl: getAvatarUrl(), feedHref: ROUTES.feed, searchHref: ROUTES.search });
+  return sidebarTemplate({
+    avatarUrl: getAvatarUrl(),
+    feedHref: ROUTES.feed,
+    searchHref: ROUTES.search,
+    notificationsHref: ROUTES.notifications,
+  });
 }
 
 /** Закрывает меню профиля. */
@@ -58,6 +65,20 @@ function updateSidebarMenu(): void {
  */
 export function initSidebar(navigate: Navigate): void {
   const sidebar = requireElement<HTMLElement>(document, '.sidebar');
+  const bell = requireElement<HTMLAnchorElement>(sidebar, '[data-notifications-bell]');
+  const description = requireElement<HTMLElement>(bell, '#sidebar-notifications-unread');
+  const updateBell = () => {
+    const hasUnread = notificationsStore.hasUnread();
+    bell.toggleAttribute('data-unread', hasUnread);
+    if (hasUnread) {
+      bell.setAttribute('aria-describedby', description.id);
+    } else {
+      bell.removeAttribute('aria-describedby');
+    }
+  };
+  unsubscribeNotifications = notificationsStore.subscribe(updateBell);
+  updateBell();
+
   hintController = new AbortController();
   const { signal } = hintController;
   const hideHints = () => document.querySelectorAll<HTMLElement>('.sidebar__hint').forEach((hint) => {
@@ -119,6 +140,8 @@ export function destroySidebar(): void {
   profileMenu = null;
   unsubscribeAvatar?.();
   unsubscribeAvatar = null;
+  unsubscribeNotifications?.();
+  unsubscribeNotifications = undefined;
 }
 
 /**
@@ -126,7 +149,8 @@ export function destroySidebar(): void {
  * @param path
  */
 export function updateSidebarCurrentPage(path: string): void {
-  const current = path === ROUTES.home ? ROUTES.feed : path;
+  const current = path === ROUTES.home ? ROUTES.feed
+    : path === ROUTES.notificationSettings ? ROUTES.notifications : path;
   document.querySelectorAll<HTMLAnchorElement>('.sidebar__item-link').forEach((link) => {
     if (link.pathname === current) {
       link.setAttribute('aria-current', 'page');
