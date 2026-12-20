@@ -7,6 +7,7 @@ import { BLOCK_LABELS, FORMAT_COMMANDS, INLINE_TAGS, TEXT_BLOCKS } from './richE
 import type { AttachmentPosition, BlockType } from './richEditor.types.ts';
 
 const CARET_PANEL_GAP = 4;
+const LIST_COMMANDS = ['insertUnorderedList', 'insertOrderedList'];
 const LINK_STYLES = [
   ['strong', 'strong, b'], ['em', 'em, i'], ['u', 'u'], ['s', 's, strike, del'],
 ] as const;
@@ -21,6 +22,7 @@ export class RichEditor {
   private readonly tools: HTMLButtonElement[];
   private readonly blockLabel: HTMLElement;
   private readonly blockOptions: HTMLButtonElement[];
+  private readonly headingHint: HTMLElement;
   private readonly blockMenu: ActionMenu;
   private readonly linkDialog: LinkDialog;
   private readonly linkButton: HTMLButtonElement;
@@ -58,6 +60,7 @@ export class RichEditor {
     this.toolbar = requireElement<HTMLElement>(root, '.rich-editor__toolbar');
     this.tools = [...this.toolbar.querySelectorAll<HTMLButtonElement>('[data-command]')];
     this.blockLabel = requireElement<HTMLElement>(root, '[data-block-label]');
+    this.headingHint = requireElement<HTMLElement>(root, '[data-heading-hint]');
     this.blockOptions = [...root.querySelectorAll<HTMLButtonElement>('.rich-editor__block-option')];
     this.blockMenu = new ActionMenu(requireElement<HTMLElement>(root, '.rich-editor__block'), (block) => this.setBlock(block), 'start');
     this.linkDialog = linkDialog;
@@ -459,6 +462,14 @@ export class RichEditor {
       || event.isComposing || !['KeyB', 'KeyI', 'KeyU'].includes(event.code)) {
       return;
     }
+    const selection = document.getSelection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    if (event.code === 'KeyB' && this.touchesBlock(range, 'h3')) {
+      event.preventDefault();
+      this.savedRange = range;
+      this.format('bold');
+      return;
+    }
     cancelAnimationFrame(this.formattingFrame);
     this.formattingFrame = requestAnimationFrame(() => {
       if (document.activeElement === this.content) {
@@ -467,15 +478,30 @@ export class RichEditor {
     });
   }
 
+  /** Учитывает полные и частичные блоки, включая пустые пункты списка. */
+  private touchesBlock(range: Range | null, selector: 'h3' | 'li'): boolean {
+    if (!range) {
+      return false;
+    }
+    return [...this.content.querySelectorAll(selector)].some((block) => range.intersectsNode(block));
+  }
+
   /** Показывает, какое оформление стоит под курсором. */
   private updateToolbar(): void {
     const range = this.savedRange;
+    const heading = this.touchesBlock(range, 'h3');
     const editingLink = Boolean(this.getLinkSelection(range).link);
     this.linkButton.setAttribute('aria-pressed', String(editingLink));
     this.linkButton.setAttribute('aria-label', editingLink ? 'Редактировать ссылку' : 'Добавить ссылку');
     for (const tool of this.tools) {
       const command = tool.dataset.command ?? '';
-      const tag = INLINE_TAGS[command];
+      const headingBold = command === 'bold' && heading;
+      const tag = headingBold ? 'strong' : INLINE_TAGS[command];
+      if (command === 'bold') {
+        tool.setAttribute('aria-disabled', String(headingBold && !!range?.collapsed));
+      } else if (LIST_COMMANDS.includes(command)) {
+        tool.setAttribute('aria-disabled', String(heading));
+      }
       if (tag === 'u') {
         if (editingLink) {
           tool.setAttribute('aria-disabled', 'true');
@@ -485,15 +511,26 @@ export class RichEditor {
           tool.removeAttribute('aria-description');
         }
       }
-      const isActive = tag && range && (!range.collapsed || (tag === 'u' && editingLink))
+      const isActive = headingBold && range?.collapsed ? false
+        : tag && range && (!range.collapsed || (tag === 'u' && editingLink))
         ? isInlineTagActive(this.content, range, tag)
         : document.queryCommandState(command);
       tool.setAttribute('aria-pressed', String(isActive));
     }
-    const block: BlockType = document.queryCommandValue('formatBlock').toLowerCase() === 'h3' ? 'h3' : 'p';
+    const block: BlockType = heading ? 'h3' : 'p';
+    const inList = this.touchesBlock(range, 'li');
+    this.headingHint.hidden = !inList;
     this.blockLabel.textContent = BLOCK_LABELS[block];
     for (const option of this.blockOptions) {
       option.setAttribute('aria-checked', String(option.dataset.action === block));
+      if (option.dataset.action === 'h3') {
+        option.setAttribute('aria-disabled', String(inList));
+        if (inList) {
+          option.setAttribute('aria-describedby', this.headingHint.id);
+        } else {
+          option.removeAttribute('aria-describedby');
+        }
+      }
     }
   }
 
@@ -526,33 +563,58 @@ export class RichEditor {
   }
 
   /**
-   * Применяет кнопку оформления: подчёркивание и зачёркивание без execCommand.
+   * Применяет явное строчное оформление к выделению.
    * @param command
    */
   private format(command: string): void {
-    const tag = INLINE_TAGS[command];
     const range = this.savedRange;
+    const heading = this.touchesBlock(range, 'h3');
+    if (heading && LIST_COMMANDS.includes(command)) {
+      return;
+    }
+    const headingBold = command === 'bold' && heading;
+    if (headingBold && range?.collapsed) {
+      return;
+    }
+    const tag = headingBold ? 'strong' : INLINE_TAGS[command];
     if (!tag || !range || range.collapsed) {
       this.run(command);
       return;
     }
     const start = getTextOffset(this.content, range.startContainer, range.startOffset);
     const end = getTextOffset(this.content, range.endContainer, range.endOffset);
-    const draft = this.content.cloneNode(true) as HTMLElement;
-    toggleInlineTag(draft, createTextRange(draft, start, end), tag);
-    const drafts = [...draft.querySelectorAll<HTMLElement>(TEXT_BLOCKS)];
-    const blocks = [...this.content.querySelectorAll<HTMLElement>(TEXT_BLOCKS)];
-    this.content.focus();
-    blocks.forEach((block, index) => {
-      const html = drafts[index]?.innerHTML;
-      if (html !== undefined && html !== block.innerHTML) {
-        this.replaceBlockContent(block, html);
+    if (headingBold && this.spansTextBlocks(range)) {
+      this.restoreSelection();
+      this.content.classList.add('rich-editor__content_formatting-bold');
+      try {
+        document.execCommand('bold');
+      } finally {
+        this.content.classList.remove('rich-editor__content_formatting-bold');
       }
-    });
+    } else {
+      const draft = this.content.cloneNode(true) as HTMLElement;
+      toggleInlineTag(draft, createTextRange(draft, start, end), tag);
+      const selector = headingBold ? 'p, h3, li:not(:has(h3))' : TEXT_BLOCKS;
+      const drafts = [...draft.querySelectorAll<HTMLElement>(selector)];
+      const blocks = [...this.content.querySelectorAll<HTMLElement>(selector)];
+      this.content.focus();
+      blocks.forEach((block, index) => {
+        const html = drafts[index]?.innerHTML;
+        if (html !== undefined && html !== block.innerHTML) {
+          this.replaceBlockContent(block, html);
+        }
+      });
+    }
     this.savedRange = createTextRange(this.content, start, end);
     document.getSelection()?.removeAllRanges();
     document.getSelection()?.addRange(this.savedRange);
     this.updateToolbar();
+  }
+
+  private spansTextBlocks(range: Range): boolean {
+    const findBlock = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest(TEXT_BLOCKS);
+    const start = findBlock(range.startContainer);
+    return !start || start !== findBlock(range.endContainer);
   }
 
   /**
@@ -573,7 +635,7 @@ export class RichEditor {
    * @param block
    */
   private setBlock(block: string): void {
-    if (Object.hasOwn(BLOCK_LABELS, block)) {
+    if (Object.hasOwn(BLOCK_LABELS, block) && !(block === 'h3' && this.touchesBlock(this.savedRange, 'li'))) {
       this.run('formatBlock', `<${block}>`);
     }
   }

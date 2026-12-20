@@ -23,11 +23,12 @@ export class LinkDialog {
   private onCancel: (() => void) | null = null;
   private onRemove: (() => void) | undefined;
   private initialText = '';
+  private initialUrl = '';
 
   /**
    * @param dialog
    */
-  constructor(dialog: HTMLDialogElement) {
+  constructor(private readonly dialog: HTMLDialogElement) {
     this.modal = new Modal(dialog, () => {
       const cancel = this.onCancel;
       this.onInsert = null;
@@ -73,13 +74,20 @@ export class LinkDialog {
     this.textField.hidden = text === undefined;
     this.textInput.disabled = text === undefined;
     this.textInput.value = text ?? '';
-    this.initialText = this.textInput.value.trim();
     this.urlInput.value = href ?? '';
+    this.initialText = this.textInput.value;
+    this.initialUrl = this.urlInput.value;
     setFieldError(this.form, 'text', null);
     setFieldError(this.form, 'url', null);
     this.updateSubmit();
     this.modal.open();
     (href === undefined && text !== undefined ? this.textInput : this.urlInput).focus();
+  }
+
+  /** Проверяет ввод, который ещё не применён к содержимому редактора. */
+  hasChanges(): boolean {
+    return this.dialog.open && (this.urlInput.value !== this.initialUrl
+      || (!this.textInput.disabled && this.textInput.value !== this.initialText));
   }
 
   /** Снимает обработчики. */
@@ -124,6 +132,6 @@ export class LinkDialog {
     const text = values.text.trim();
     this.onCancel = null;
     this.modal.close();
-    insert?.(href, text, text !== this.initialText);
+    insert?.(href, text, text !== this.initialText.trim());
   }
 }
