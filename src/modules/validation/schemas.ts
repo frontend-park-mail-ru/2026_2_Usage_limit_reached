@@ -1,6 +1,7 @@
-import { required, minLength, maxLength, maxByteLength, minNumber, pattern, email, sameAs, postContentRequired, httpsUrl } from './rules.ts';
+import { required, minLength, maxLength, maxByteLength, pattern, email, sameAs, postContentRequired, httpsUrl } from './rules.ts';
 import type { Rule, Schema } from './validation.types.ts';
-import { EMAIL_MAX, USERNAME_MIN, USERNAME_MAX, NICKNAME_MAX, PASSWORD_MIN, PASSWORD_MAX, PASSWORD_MAX_BYTES, BIO_MAX, POST_TITLE_MAX, POST_BODY_MAX, DONATION_AMOUNT_MIN, DONATION_AMOUNT_MAX_DIGITS, DONATION_MESSAGE_MAX } from './schemas.constants.ts';
+import { formatMoney, parseMoneyMinor } from '@/utils/helpers/money.ts';
+import { EMAIL_MAX, USERNAME_MIN, USERNAME_MAX, NICKNAME_MAX, PASSWORD_MIN, PASSWORD_MAX, PASSWORD_MAX_BYTES, BIO_MAX, POST_TITLE_MAX, POST_BODY_MAX, DONATION_MIN_MINOR, DONATION_AMOUNT_MAX_DIGITS, DONATION_MESSAGE_MAX } from './schemas.constants.ts';
 
 const PASSWORD_REQUIREMENTS_ERROR = `Пароль должен содержать от ${PASSWORD_MIN} до ${PASSWORD_MAX} символов, хотя бы одну латинскую букву и цифру`;
 
@@ -83,10 +84,17 @@ export const linkSchema: Schema = {
 
 export const donationSchema: Schema = {
   amount: [
-    required('Введите сумму больше нуля'),
-    pattern(/^\d+$/, 'Введите сумму целым числом'),
-    maxLength(DONATION_AMOUNT_MAX_DIGITS, 'Слишком большая сумма'),
-    minNumber(DONATION_AMOUNT_MIN, 'Введите сумму больше нуля'),
+    required('Введите сумму'),
+    (value) => {
+      if (value.split(/[,.]/)[0].length > DONATION_AMOUNT_MAX_DIGITS) {
+        return 'Слишком большая сумма';
+      }
+      const minor = parseMoneyMinor(value);
+      if (minor === null) {
+        return 'Введите сумму с точностью до двух знаков после запятой';
+      }
+      return minor < DONATION_MIN_MINOR ? `Минимальная сумма — ${formatMoney(DONATION_MIN_MINOR)}` : null;
+    },
   ],
   message: [maxLength(DONATION_MESSAGE_MAX, 'До 200 символов')],
 };

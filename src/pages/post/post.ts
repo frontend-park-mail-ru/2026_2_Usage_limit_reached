@@ -32,7 +32,7 @@ import { DonateDialog } from '@/components/donateDialog/donateDialog.ts';
 import { LikeButton } from '@/components/likeButton/likeButton.ts';
 import { sendLike } from '@/components/likeButton/sendLike.ts';
 import { showToast } from '@/components/toast/toast.ts';
-import { ROUTES, matchRoute, postEditRoute, publicProfileRoute, subscriptionRoute } from '@/app/paths.ts';
+import { ROUTES, matchRoute, postEditRoute, postRoute, publicProfileRoute, subscriptionRoute } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
 import type { RouteParams } from '@/app/router.types.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
@@ -212,7 +212,7 @@ function bindDonate(root: HTMLElement, post: Post, beforeAction: () => boolean, 
   const dialog = new DonateDialog(requireElement<HTMLDialogElement>(root, '.donate-dialog'), isSessionValid);
   requireElement(root, '[data-donate]').addEventListener('click', () => {
     if (beforeAction()) {
-      dialog.open(post.author);
+      dialog.open(post.author, postRoute(post.id), 'Вернуться к посту');
     }
   });
   return dialog;

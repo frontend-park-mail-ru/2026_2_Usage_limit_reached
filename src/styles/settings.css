@@ -29,8 +29,13 @@
   background: var(--color-settings-divider);
 }
 
-.settings__skeleton .settings__photo { min-height: 104px; }
-.settings__skeleton .settings__photo-info { width: 146px; }
+.settings__skeleton .settings__photo {
+  min-height: 104px;
+}
+
+.settings__skeleton .settings__photo-info {
+  width: 146px;
+}
 
 .settings__skeleton .settings__photo-info span,
 .settings__skeleton-field span:first-child,
@@ -40,11 +45,29 @@
   border-radius: 6px;
 }
 
-.settings__skeleton .settings__photo-info span:first-child { width: min(100%, 146px); }
-.settings__skeleton-field { display: grid; gap: 10px; }
-.settings__skeleton-field span + span { height: 36px; border-radius: 16px; }
-.settings__skeleton-field_tall span + span { height: 84px; }
-.settings__skeleton .settings__actions span { width: min(100%, 232px); height: 44px; border-radius: 16px; }
+.settings__skeleton .settings__photo-info span:first-child {
+  width: min(100%, 146px);
+}
+
+.settings__skeleton-field {
+  display: grid;
+  gap: 10px;
+}
+
+.settings__skeleton-field span + span {
+  height: 36px;
+  border-radius: 16px;
+}
+
+.settings__skeleton-field_tall span + span {
+  height: 84px;
+}
+
+.settings__skeleton .settings__actions span {
+  width: min(100%, 232px);
+  height: 44px;
+  border-radius: 16px;
+}
 
 .settings__load-error {
   color: var(--color-error);
@@ -275,7 +298,9 @@
     min-height: 44px;
   }
 
-  .settings__skeleton-field:not(.settings__skeleton-field_tall) span + span { height: 44px; }
+  .settings__skeleton-field:not(.settings__skeleton-field_tall) span + span {
+    height: 44px;
+  }
 
   .settings__photo {
     gap: 12px;

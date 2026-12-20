@@ -15,6 +15,7 @@ export const ROUTES = {
   settingsTierNew: '/settings/tiers/new',
   settingsTierEdit: '/settings/tiers/:id/edit',
   donations: '/donations',
+  paymentReturn: '/payment/return',
   postNew: '/posts/new',
   post: '/posts/:id',
   postEdit: '/posts/:id/edit',

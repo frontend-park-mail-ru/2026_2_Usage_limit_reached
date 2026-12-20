@@ -8,6 +8,6 @@ export const PASSWORD_MAX_BYTES = 72;
 export const BIO_MAX = 1000;
 export const POST_TITLE_MAX = 255;
 export const POST_BODY_MAX = 20000;
-export const DONATION_AMOUNT_MIN = 1;
+export const DONATION_MIN_MINOR = 515;
 export const DONATION_AMOUNT_MAX_DIGITS = 9;
 export const DONATION_MESSAGE_MAX = 200;
