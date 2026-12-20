@@ -1,9 +1,6 @@
 <section class="{{#if error}}statistics-income{{else if empty}}statistics-income{{else}}statistics-subscribers{{/if}}"
-  aria-label="Активные подписчики за период">
-  {{#if loading}}
-    <h2 class="statistics-subscribers__title">Активные</h2>
-    <p role="status">Загружаем данные о подписчиках…</p>
-  {{else if error}}
+  aria-label="Число подписчиков">
+  {{#if error}}
     <div class="statistics-income__error">
       <span class="statistics-income__error-icon" aria-hidden="true">!</span>
       <p class="statistics-income__label" role="alert">Не удалось загрузить подписчиков</p>
@@ -14,9 +11,28 @@
     <p class="statistics-income__hint">Выберите другой период</p>
   {{else}}
     <header class="statistics-subscribers__header">
-      <h2 class="statistics-subscribers__title">Активные</h2>
-      {{> tabs id="subscribers-mode" label="Динамика подписчиков" items=modes className="statistics-subscribers__modes"}}
+      <h2 class="statistics-subscribers__title">Число подписчиков</h2>
+      {{> tabs id="subscribers-mode" label="Динамика подписчиков" items=modes className="statistics-subscribers__modes" inert=loading}}
     </header>
+    {{#if loading}}
+      <p class="statistics__loading-status" role="status">Загружаем данные о подписчиках…</p>
+      {{#unless byTier}}
+        <dl class="statistics-subscribers__summary">
+          <div>
+            <dt>На конец периода</dt>
+            <dd class="statistics-subscribers__end">
+              <span class="statistics-skeleton statistics-skeleton_subscriber-total" aria-hidden="true"></span>
+              <span class="statistics-skeleton statistics-skeleton_subscriber-change" aria-hidden="true"></span>
+            </dd>
+          </div>
+          <div>
+            <dt>Новые<span class="statistics-subscribers__period"> за период</span></dt>
+            <dd><span class="statistics-skeleton statistics-skeleton_subscriber-total" aria-hidden="true"></span></dd>
+          </div>
+        </dl>
+      {{/unless}}
+      <div class="statistics-skeleton statistics-skeleton_chart subscribers-chart__placeholder" aria-hidden="true"></div>
+    {{else}}
     {{#each modes}}
       <div class="statistics-subscribers__view" id="{{panelId}}" role="tabpanel" aria-labelledby="subscribers-mode-tab-{{value}}"
         data-subscriber-mode="{{value}}" tabindex="0"{{#unless selected}} hidden{{/unless}}>
@@ -60,7 +76,7 @@
                 </dd>
               </div>
               <div>
-                <dt>Новые подписки<span class="statistics-subscribers__period"> за период</span></dt>
+                <dt>Новые<span class="statistics-subscribers__period"> за период</span></dt>
                 <dd><strong>{{added}}</strong></dd>
               </div>
             </dl>
@@ -68,8 +84,7 @@
         {{/if}}
         {{#with chart}}
           <div class="subscribers-chart{{#if ../byTier}} subscribers-chart_tiers{{/if}}{{#if ../../manyTiers}} subscribers-chart_dense{{/if}}"
-            {{#if ../byTier}}tabindex="0" role="group" aria-label="График подписчиков по уровням. Стрелки меняют дату"
-            {{else}}aria-hidden="true"{{/if}}>
+            tabindex="0" role="group" aria-label="График числа подписчиков{{#if ../byTier}} по уровням{{/if}}. Стрелки меняют дату">
             <div class="subscribers-chart__scale" aria-hidden="true">
               {{#each ticks}}<span>{{label}}</span>{{/each}}
             </div>
@@ -90,19 +105,17 @@
                   {{/each}}
                 </g>
               {{/each}}</g>
-              {{#if ../byTier}}<g class="subscribers-chart__cursor" hidden></g>{{/if}}
+              <g class="subscribers-chart__cursor" hidden></g>
             </svg>
-            {{#if ../byTier}}
-              <div class="subscribers-chart__tooltip" aria-hidden="true" tabindex="-1" hidden></div>
-              <div class="subscribers-chart__data" role="status" aria-atomic="true"></div>
-            {{/if}}
+            <div class="statistics-chart-tooltip{{#unless ../byTier}} statistics-chart-tooltip_compact{{/unless}}" aria-hidden="true" tabindex="-1" hidden></div>
+            <div class="subscribers-chart__data" role="status" aria-atomic="true"></div>
             <div class="subscribers-chart__dates" aria-hidden="true">
               {{#each samples}}<span>{{label}}</span>{{/each}}
             </div>
           </div>
           <div class="subscribers-chart__data">
             <table>
-              <caption>Динамика активных подписчиков{{#if ../byTier}} по уровням{{/if}}</caption>
+              <caption>Динамика числа подписчиков{{#if ../byTier}} по уровням{{/if}}</caption>
               <thead>
                 <tr><th scope="col">Период</th>{{#each series}}<th scope="col">{{name}}</th>{{/each}}</tr>
               </thead>
@@ -116,5 +129,6 @@
         {{/with}}
       </div>
     {{/each}}
+    {{/if}}
   {{/if}}
 </section>

@@ -20,6 +20,7 @@ import { setAlert } from '@/components/alert/alert.ts';
 import { showToast } from '@/components/toast/toast.ts';
 import { getPostReturnPath, getUnavailableBackLink, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import { setLeaveGuard } from '@/app/router.ts';
+import { trackAppSave } from '@/app/registerServiceWorker.ts';
 import { ROUTES, postEditRoute, postRoute } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
 import type { RouteParams } from '@/app/router.types.ts';
@@ -330,6 +331,7 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
   };
 
   const setBusy = (busy: boolean) => {
+    trackAppSave(busy);
     isSaving = busy;
     form.inert = busy;
     const disabled = busy || !isSessionCurrent(context);
@@ -441,9 +443,7 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
       setAlert(alert, getErrorText(err), getErrorTitle(status, action));
       alert.scrollIntoView({ block: 'nearest' });
     } finally {
-      if (form.isConnected) {
-        setBusy(false);
-      }
+      setBusy(false);
     }
   };
 
@@ -465,9 +465,7 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
         setAlert(alert, 'Попробуйте ещё раз. После обновления несохранённые изменения будут потеряны', 'Не удалось обновить пост');
       }
     } finally {
-      if (!signal.aborted) {
-        setBusy(false);
-      }
+      setBusy(false);
     }
   }, { signal });
 
@@ -500,6 +498,7 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
 
   setLeaveGuard({
     hasChanges: isDirty,
+    hasPendingInput: () => linkDialog.hasChanges(),
     confirm: (go) => {
       leave = go;
       leaveModal.open();

@@ -17,6 +17,7 @@ export const INLINE_TAGS: Readonly<Partial<Record<string, InlineTag>>> = {
 export const INLINE_TAG_SELECTORS: Readonly<Record<InlineTag, string>> = {
   u: 'u',
   s: 's, strike',
+  strong: 'strong, b',
 };
 
 export const TEXT_BLOCKS = 'p, h3, li';

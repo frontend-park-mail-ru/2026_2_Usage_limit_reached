@@ -1,6 +1,6 @@
 <section class="active-subscribers" aria-labelledby="active-subscribers-title">
   <header>
-    <div><h2 id="active-subscribers-title">Список подписчиков</h2><p>Активные сегодня</p></div>
+    <h2 id="active-subscribers-title">Текущие подписчики</h2>
     <form class="statistics-posts__search" role="search" aria-label="Поиск по подписчикам">
       <div class="statistics-posts__search-field">
         <button type="submit" aria-label="Найти подписчиков"><img src="/assets/feed/search.svg" width="20" height="20" alt=""></button>
@@ -20,15 +20,24 @@
       </tr>
     </thead>
     <tbody role="rowgroup"></tbody>
+    <tbody data-active-skeleton aria-hidden="true" hidden>
+      {{#each skeletonRows}}
+        <tr>
+          <th><span class="statistics-skeleton"></span><span class="statistics-skeleton"></span></th>
+          <td><span class="statistics-skeleton"></span></td>
+          <td><span class="statistics-skeleton"></span></td>
+        </tr>
+      {{/each}}
+    </tbody>
   </table>
   <div data-active-next aria-hidden="true" hidden></div>
-  <p data-active-empty role="status" hidden>Активных подписчиков пока нет</p>
+  <p data-active-empty role="status" hidden>Подписчиков пока нет</p>
   <div data-active-search-empty hidden>
     <p role="status">Подписчики не найдены</p>
     <p>Проверьте запрос или очистите поиск</p>
     <button class="button statistics-income__retry" type="button" data-active-clear>Очистить поиск</button>
   </div>
-  <p data-active-loading role="status" hidden></p>
+  <p class="statistics__loading-status" data-active-loading role="status" hidden></p>
   <div data-active-error class="statistics-income__error" hidden>
     <span class="statistics-income__error-icon" aria-hidden="true">!</span>
     <p role="alert"></p>

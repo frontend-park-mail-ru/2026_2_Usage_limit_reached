@@ -7,6 +7,7 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import template from './statisticsActiveSubscribers.hbs';
 import rowsTemplate from './statisticsActiveSubscribersRows.hbs';
 import { bindStatisticsActiveSubscribersList } from './statisticsList.ts';
+import { bindStatisticsListSkeleton } from './statisticsListSkeleton.ts';
 import './statisticsActiveSubscribers.css';
 
 const localDate = new Intl.DateTimeFormat('ru', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -17,8 +18,9 @@ const SORT_LABELS = {
 
 /** Подключает список активных подписчиков независимо от периода графика. */
 export function bindActiveSubscribers(root: HTMLElement, context: SessionContext, onAccessDenied: () => void) {
-  root.innerHTML = template({ sortLabels: SORT_LABELS });
+  root.innerHTML = template({ sortLabels: SORT_LABELS, skeletonRows: Array(4).fill(null) });
   const rows = requireElement(root, 'tbody');
+  const skeletonRows = requireElement<HTMLElement>(root, '[data-active-skeleton]');
   const table = requireElement<HTMLTableElement>(root, 'table');
   const empty = requireElement<HTMLElement>(root, '[data-active-empty]');
   const searchEmpty = requireElement<HTMLElement>(root, '[data-active-search-empty]');
@@ -35,6 +37,7 @@ export function bindActiveSubscribers(root: HTMLElement, context: SessionContext
   const sentinel = requireElement<HTMLElement>(root, '[data-active-next]');
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
+  const skeleton = bindStatisticsListSkeleton(signal, skeletonRows);
   let visible = false;
   let sort: StatisticsActiveSubscribersSort = 'new';
   let q: string | undefined;
@@ -59,7 +62,8 @@ export function bindActiveSubscribers(root: HTMLElement, context: SessionContext
 
   const list = bindStatisticsActiveSubscribersList({ context, onAccessDenied, onChange: ({ page, loading: phase, error: failure }) => {
     const hasRows = Boolean(page?.items.length);
-    const showTable = hasRows || (phase === 'initial' && !table.hidden);
+    const showTable = hasRows || phase === 'initial';
+    skeleton.update(phase);
     if (!showTable && (table.contains(document.activeElement) || document.activeElement === trigger)) {
       input.focus({ preventScroll: true });
     }
@@ -145,6 +149,7 @@ export function bindActiveSubscribers(root: HTMLElement, context: SessionContext
   return {
     update(isVisible: boolean): void {
       visible = isVisible;
+      skeleton.setVisible(isVisible);
       if (!visible && sheet.open) {
         modal.close();
       }
