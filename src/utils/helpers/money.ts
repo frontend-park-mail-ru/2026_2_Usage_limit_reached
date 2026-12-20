@@ -6,6 +6,16 @@ import { MINOR_IN_MAJOR } from './money.constants.ts';
  */
 export const toMinor = (amount: number): number => Math.round(amount * MINOR_IN_MAJOR);
 
+export function parseMoneyMinor(value: string): number | null {
+  if (!/^\d+(?:[,.]\d{1,2})?$/.test(value)) {
+    return null;
+  }
+
+  const [whole, fraction = ''] = value.split(/[,.]/);
+  const minor = Number(whole) * MINOR_IN_MAJOR + Number(fraction.padEnd(2, '0'));
+  return Number.isSafeInteger(minor) ? minor : null;
+}
+
 /**
  * Сумма.
  * @param amountMinor

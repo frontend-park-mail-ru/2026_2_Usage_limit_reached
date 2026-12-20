@@ -2,8 +2,13 @@ import { Modal } from '@/components/modal/modal.ts';
 import { setAlert } from '@/components/alert/alert.ts';
 import { showToast } from '@/components/toast/toast.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { ROUTES } from '@/app/paths.ts';
+import type { RoutePath } from '@/app/paths.ts';
+import { openPayment } from '@/modules/payment/paymentFlow.ts';
+import type { DonationInput } from '@/modules/api/donations.types.ts';
+import type { PendingPayment } from '@/modules/payment/paymentFlow.types.ts';
 import { createUuid } from '@/utils/helpers/uuid.ts';
-import { formatMoney, toMinor } from '@/utils/helpers/money.ts';
+import { formatMoney, parseMoneyMinor } from '@/utils/helpers/money.ts';
 import { validate } from '@/modules/validation/validate.ts';
 import { donationSchema } from '@/modules/validation/schemas.ts';
 import { setFieldError } from '@/modules/validation/bindForm.ts';
@@ -16,7 +21,7 @@ import { getSessionContext, isSessionCurrent } from '@/modules/auth/auth.actions
 import { authStore } from '@/modules/auth/auth.store.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import {
-  DEFAULT_AMOUNT,
+  DONATION_FEE_PERCENT,
   DONATE_ERROR,
   DONATE_ERROR_TITLE,
   DONATE_CONFLICT_TITLE,
@@ -27,6 +32,7 @@ import {
   SENT_MESSAGE,
 } from './donateDialog.constants.ts';
 import type { DonateStep } from './donateDialog.types.ts';
+import { readPendingDonation, writePendingDonation } from './donateDialog.pending.ts';
 
 /** Окно пожертвования: форма, подтверждение и успех. */
 export class DonateDialog {
@@ -36,16 +42,20 @@ export class DonateDialog {
   private readonly form: HTMLFormElement;
   private readonly amountInput: HTMLInputElement;
   private readonly messageInput: HTMLTextAreaElement;
+  private readonly anonymousInput: HTMLInputElement;
   private readonly error: HTMLElement;
   private readonly backButton: HTMLButtonElement;
   private readonly sendButton: HTMLButtonElement;
+  private readonly continueButton: HTMLButtonElement;
   private readonly onClick: (event: MouseEvent) => void;
   private readonly onInput: () => void;
   private readonly onSubmit: (event: SubmitEvent) => void;
   private readonly isSessionValid: () => boolean;
   private readonly unbindAvatarFallback: () => void;
   private author: PostAuthor | null = null;
-  private requestKey: string | null = null;
+  private pending: PendingPayment<DonationInput> | null = null;
+  private returnPath: RoutePath = ROUTES.feed;
+  private returnLabel = '';
   private sendLabel = '';
   private hasSubmitted = false;
   private isSending = false;
@@ -68,9 +78,11 @@ export class DonateDialog {
     this.form = requireElement<HTMLFormElement>(dialog, '.donate-dialog__form');
     this.amountInput = requireElement<HTMLInputElement>(this.form, '[name="amount"]');
     this.messageInput = requireElement<HTMLTextAreaElement>(this.form, '[name="message"]');
+    this.anonymousInput = requireElement<HTMLInputElement>(this.form, '[name="anonymous"]');
     this.error = requireElement<HTMLElement>(dialog, '.donate-dialog__error');
     this.backButton = requireElement<HTMLButtonElement>(dialog, '[data-donate-back]');
     this.sendButton = requireElement<HTMLButtonElement>(dialog, '[data-donate-send]');
+    this.continueButton = requireElement<HTMLButtonElement>(this.form, '[data-donate-continue]');
     this.onClick = this.handleClick.bind(this);
     this.onInput = this.handleInput.bind(this);
     this.onSubmit = this.handleSubmit.bind(this);
@@ -90,8 +102,10 @@ export class DonateDialog {
   /**
    * Открывает форму, сохраняя ввод для того же автора и контекста сессии.
    * @param author
+   * @param returnPath
+   * @param returnLabel
    */
-  open(author: PostAuthor): void {
+  open(author: PostAuthor, returnPath: RoutePath, returnLabel: string): void {
     const context = getSessionContext();
     if (!context || this.isSending || this.destroyed) {
       return;
@@ -101,6 +115,16 @@ export class DonateDialog {
     }
     this.context = context;
     this.author = author;
+    this.returnPath = returnPath;
+    this.returnLabel = returnLabel;
+    this.pending = readPendingDonation(context.userId, author.id) ?? this.pending;
+    if (this.pending) {
+      const { body, conflicted } = this.pending;
+      this.amountInput.value = String(body.amount_minor / 100);
+      this.messageInput.value = body.message ?? '';
+      this.anonymousInput.checked = body.is_anonymous;
+      this.needsCheck = conflicted === true;
+    }
     setFieldError(this.form, 'amount', null);
     setFieldError(this.form, 'message', null);
     setAlert(this.error, this.needsCheck ? DONATE_ERROR_MESSAGES[409] : null,
@@ -135,10 +159,9 @@ export class DonateDialog {
   /** Очищает ввод после успеха, смены получателя или сессии. */
   private resetForm(): void {
     this.needsCheck = false;
-    this.requestKey = null;
+    this.pending = null;
     this.hasSubmitted = false;
     this.form.reset();
-    this.amountInput.value = DEFAULT_AMOUNT;
   }
 
   /** Значения формы без пробелов по краям. */
@@ -212,13 +235,12 @@ export class DonateDialog {
     }
   }
 
-  /** Новый ключ и свежие ошибки после правки формы */
   private handleInput(): void {
     if (this.needsCheck || this.isSending) {
       return;
     }
-    this.requestKey = null;
     this.updatePresets();
+    this.continueButton.disabled = !this.amountInput.value.trim();
     if (this.hasSubmitted) {
       this.checkForm();
     }
@@ -239,11 +261,19 @@ export class DonateDialog {
       return;
     }
     const { amount, message } = this.values();
-    const label = formatMoney(toMinor(Number(amount)));
+    const amountMinor = parseMoneyMinor(amount);
+    if (amountMinor === null) {
+      return;
+    }
+    const feeMinor = Math.round(amountMinor * DONATION_FEE_PERCENT / 100);
+    const label = formatMoney(amountMinor);
     requireElement<HTMLElement>(this.dialog, '[data-donate-amount]').textContent = label;
+    requireElement<HTMLElement>(this.dialog, '[data-donate-fee]').textContent = formatMoney(feeMinor);
+    requireElement<HTMLElement>(this.dialog, '[data-donate-author-amount]').textContent = formatMoney(amountMinor - feeMinor);
+    requireElement<HTMLElement>(this.dialog, '[data-donate-anonymous]').hidden = !this.anonymousInput.checked;
     requireElement<HTMLElement>(this.dialog, '[data-donate-message]').textContent = message;
     requireElement<HTMLElement>(this.dialog, '[data-donate-message-box]').hidden = !message;
-    this.sendLabel = `Отправить ${label}`;
+    this.sendLabel = this.pending ? 'Проверить пожертвование' : `Отправить ${label}`;
     this.setSending(this.isSending);
     setAlert(this.error, null);
     this.showStep('confirm');
@@ -262,8 +292,9 @@ export class DonateDialog {
     });
     this.sendButton.textContent = isSending ? SENDING_LABEL : this.sendLabel;
     this.form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('input, textarea, button')
-      .forEach((element) => { element.disabled = isSending || this.needsCheck; });
-    requireElement<HTMLElement>(this.form, '[data-donate-continue]').hidden = this.needsCheck;
+      .forEach((element) => { element.disabled = isSending || this.needsCheck || this.pending !== null; });
+    this.continueButton.hidden = this.needsCheck;
+    this.continueButton.disabled = isSending || this.needsCheck || !this.amountInput.value.trim();
     requireElement<HTMLElement>(this.form, '[data-donate-check]').hidden = !this.needsCheck;
   }
 
@@ -276,22 +307,35 @@ export class DonateDialog {
       return;
     }
     const { amount, message } = this.values();
-    const amountMinor = toMinor(Number(amount));
-    const requestKey = this.requestKey ?? createUuid();
-    this.requestKey = requestKey;
-    this.setSending(true);
-    try {
-      const result = await sendDonation(author.id, {
-        request_key: requestKey,
+    const amountMinor = parseMoneyMinor(amount);
+    if (amountMinor === null) {
+      return;
+    }
+    const retry = this.pending !== null;
+    const pending: PendingPayment<DonationInput> = this.pending ?? {
+      body: {
+        request_key: createUuid(),
         amount_minor: amountMinor,
         currency: 'RUB',
+        provider: 'yookassa',
+        save_payment_method: false,
         message: message || null,
-        is_anonymous: false,
-      });
+        is_anonymous: this.anonymousInput.checked,
+      },
+      context: { path: this.returnPath, label: this.returnLabel, authorName: author.nickname, amountMinor },
+    };
+    const { body } = pending;
+    this.pending = pending;
+    writePendingDonation(context.userId, author.id, pending);
+    this.setSending(true);
+    try {
+      const result = await sendDonation(author.id, body);
       if (this.destroyed || this.context !== context || !isSessionCurrent(context) || !this.isSessionValid()) {
         return;
       }
-      if (!this.dialog.open || this.requestKey !== requestKey) {
+      writePendingDonation(context.userId, author.id, null);
+      this.pending = null;
+      if (!this.dialog.open) {
         if (result.status === 'paid') {
           this.resetForm();
           showToast(SENT_MESSAGE);
@@ -300,14 +344,11 @@ export class DonateDialog {
       }
       if (result.status === 'paid') {
         this.resetForm();
-        this.showSuccess(author, amountMinor, !!message);
+        this.showSuccess(author, body.amount_minor, !!body.message);
       } else if (result.status === 'failed' || result.status === 'canceled') {
-        this.requestKey = null;
         this.showError(PAYMENT_FAILED_ERROR);
       } else {
-        this.needsCheck = true;
-        this.setSending(false);
-        this.showError(DONATE_ERROR_MESSAGES[409]);
+        openPayment(context.userId, result.id, pending.context, result.confirmation_url);
       }
     } catch (err) {
       if (this.destroyed || this.context !== context || !isSessionCurrent(context)) {
@@ -316,14 +357,21 @@ export class DonateDialog {
       if (!(err instanceof ApiError)) {
         throw err;
       }
-      if (!this.dialog.open || this.requestKey !== requestKey) {
+      if (!this.dialog.open) {
         return;
       }
       if (!err.isCsrfError && err.status === 409) {
         this.needsCheck = true;
-        this.setSending(false);
+        this.pending = { ...pending, conflicted: true };
+        writePendingDonation(context.userId, author.id, this.pending);
+      } else if (!retry && err.status >= 400 && err.status < 500 && !err.isMutationTimeout) {
+        this.pending = null;
+        writePendingDonation(context.userId, author.id, null);
       }
-      this.showError(err.isCsrfError || err.isMutationTimeout ? err.text : DONATE_ERROR_MESSAGES[err.status] ?? DONATE_ERROR);
+      const text = err.isCsrfError ? err.text : DONATE_ERROR_MESSAGES[err.status] ?? DONATE_ERROR;
+      this.showError(this.pending && !this.needsCheck
+        ? 'Проверьте пожертвование повторно. Сумма и сообщение сохранены.'
+        : text);
     } finally {
       this.setSending(false);
     }
