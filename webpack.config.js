@@ -1,6 +1,7 @@
 import path from 'node:path';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
 import MiniCssExtractPlugin from 'mini-css-extract-plugin';
+import MinimizerPlugin from 'minimizer-webpack-plugin';
 import CopyWebpackPlugin from 'copy-webpack-plugin';
 import webpack from 'webpack';
 import { ServiceWorkerAssetsPlugin } from './webpack.service-worker.js';
@@ -27,6 +28,16 @@ export default (_env, argv) => ({
     clean: true,
   },
   devtool: argv.mode === 'production' ? false : 'source-map',
+  optimization: {
+    minimizer: [
+      '...',
+      new MinimizerPlugin({
+        test: /\.css$/i,
+        minify: webpack.css.cssMinify,
+        minimizerOptions: { shortenMediaQueries: false },
+      }),
+    ],
+  },
   resolve: {
     alias: { '@': SRC_DIR },
   },
