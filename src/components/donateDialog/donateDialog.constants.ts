@@ -15,6 +15,7 @@ export const DONATE_CONFLICT_TITLE = 'Результат пожертвован�
 
 export const PAYMENT_FAILED_ERROR = 'Платёж не прошёл. Сумма и сообщение остались в форме. Попробуйте ещё раз';
 export const DONATE_ERROR = 'Сумма и сообщение остались в форме. Попробуйте позже';
+export const DONATE_POST_ERROR = 'Из этого поста нельзя отправить пожертвование. Обновите страницу';
 
 export const DONATE_ERROR_MESSAGES: Record<number, string> = {
   0: 'Сумма и сообщение остались в форме. Проверьте интернет и попробуйте ещё раз',

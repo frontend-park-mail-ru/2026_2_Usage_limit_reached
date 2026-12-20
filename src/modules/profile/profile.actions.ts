@@ -5,7 +5,7 @@ import { saveOfflineProfile } from '@/modules/offline/offline.storage.ts';
 import { updateSession } from '@/modules/api/session.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import type { SavedProfileNavigation } from './profile.types.ts';
-import { profileDispatcher } from './profile.dispatcher.ts';
+import { appDispatcher } from '@/modules/flux/appDispatcher.ts';
 import type { Navigate } from '@/app/paths.ts';
 import { ROUTES } from '@/app/paths.ts';
 
@@ -18,11 +18,11 @@ export function openSavedProfile(saved: SavedProfileNavigation, navigate: Naviga
   if (!isSessionCurrent(saved.context)) {
     return;
   }
-  profileDispatcher.dispatch({ type: 'profile/navigation', saved });
+  appDispatcher.dispatch({ type: 'profile/navigation', saved });
   try {
     navigate(ROUTES.profile);
   } finally {
-    profileDispatcher.dispatch({ type: 'profile/navigation', saved: undefined });
+    appDispatcher.dispatch({ type: 'profile/navigation', saved: undefined });
   }
 }
 

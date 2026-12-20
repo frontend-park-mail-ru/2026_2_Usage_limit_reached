@@ -161,7 +161,7 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
             if (!viewer) {
               navigate(ROUTES.login);
             } else if (viewer.user.id !== user.id) {
-              donateDialog.open(user, publicProfileRoute(user.username), 'Вернуться к профилю');
+              donateDialog.open(user, null, publicProfileRoute(user.username), 'Вернуться к профилю');
             }
             updateDonate();
           } catch (error) {

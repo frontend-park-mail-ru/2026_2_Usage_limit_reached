@@ -26,6 +26,7 @@ import {
   DONATE_ERROR_TITLE,
   DONATE_CONFLICT_TITLE,
   DONATE_ERROR_MESSAGES,
+  DONATE_POST_ERROR,
   DONATE_TITLES,
   PAYMENT_FAILED_ERROR,
   SENDING_LABEL,
@@ -52,7 +53,7 @@ export class DonateDialog {
   private readonly onSubmit: (event: SubmitEvent) => void;
   private readonly isSessionValid: () => boolean;
   private readonly unbindAvatarFallback: () => void;
-  private author: PostAuthor | null = null;
+  private recipient: { author: PostAuthor; postId: string | null } | null = null;
   private pending: PendingPayment<DonationInput> | null = null;
   private returnPath: RoutePath = ROUTES.feed;
   private returnLabel = '';
@@ -92,7 +93,7 @@ export class DonateDialog {
     this.unsubscribeAuth = authStore.subscribe(() => {
       if (this.context && !isSessionCurrent(this.context)) {
         this.context = undefined;
-        this.author = null;
+        this.recipient = null;
         this.resetForm();
         this.modal.close();
       }
@@ -100,21 +101,22 @@ export class DonateDialog {
   }
 
   /**
-   * Открывает форму, сохраняя ввод для того же автора и контекста сессии.
+   * Открывает форму, сохраняя ввод для того же автора, источника и сессии.
    * @param author
+   * @param postId
    * @param returnPath
    * @param returnLabel
    */
-  open(author: PostAuthor, returnPath: RoutePath, returnLabel: string): void {
+  open(author: PostAuthor, postId: string | null, returnPath: RoutePath, returnLabel: string): void {
     const context = getSessionContext();
     if (!context || this.isSending || this.destroyed) {
       return;
     }
-    if (this.author?.id !== author.id || this.context !== context) {
+    if (this.recipient?.author.id !== author.id || this.recipient.postId !== postId || this.context !== context) {
       this.resetForm();
     }
     this.context = context;
-    this.author = author;
+    this.recipient = { author, postId };
     this.returnPath = returnPath;
     this.returnLabel = returnLabel;
     this.pending = readPendingDonation(context.userId, author.id) ?? this.pending;
@@ -146,7 +148,7 @@ export class DonateDialog {
   destroy(): void {
     this.destroyed = true;
     this.context = undefined;
-    this.author = null;
+    this.recipient = null;
     this.resetForm();
     this.unsubscribeAuth();
     this.unbindAvatarFallback();
@@ -156,7 +158,7 @@ export class DonateDialog {
     this.modal.destroy();
   }
 
-  /** Очищает ввод после успеха, смены получателя или сессии. */
+  /** Очищает ввод после успеха, смены получателя, источника или сессии. */
   private resetForm(): void {
     this.needsCheck = false;
     this.pending = null;
@@ -301,11 +303,12 @@ export class DonateDialog {
   /** Отправляет пожертвование и показывает итог. */
   private async send(): Promise<void> {
     const context = this.context;
-    const author = this.author;
-    if (!author || !context || !isSessionCurrent(context) || this.isSending || this.readOnly
+    const recipient = this.recipient;
+    if (!recipient || !context || !isSessionCurrent(context) || this.isSending || this.readOnly
       || this.needsCheck || this.destroyed || !this.isSessionValid()) {
       return;
     }
+    const { author, postId } = recipient;
     const { amount, message } = this.values();
     const amountMinor = parseMoneyMinor(amount);
     if (amountMinor === null) {
@@ -315,6 +318,7 @@ export class DonateDialog {
     const pending: PendingPayment<DonationInput> = this.pending ?? {
       body: {
         request_key: createUuid(),
+        post_id: postId,
         amount_minor: amountMinor,
         currency: 'RUB',
         provider: 'yookassa',
@@ -358,6 +362,12 @@ export class DonateDialog {
         throw err;
       }
       if (!this.dialog.open) {
+        return;
+      }
+      if (!err.isCsrfError && err.status === 400 && err.code === 'invalid_post_id') {
+        this.pending = null;
+        writePendingDonation(context.userId, author.id, null);
+        this.showError(DONATE_POST_ERROR);
         return;
       }
       if (!err.isCsrfError && err.status === 409) {

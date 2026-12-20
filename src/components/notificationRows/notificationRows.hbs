@@ -1,0 +1,24 @@
+{{#each rows}}
+  <li class="notifications__row{{#if unread}} notifications__row_unread{{/if}}" data-notification-id="{{id}}" data-notification-read-at="{{readAt}}">
+    <div class="notifications__marker">
+      {{#if unread}}<span class="notifications__unread-dot" role="img" aria-label="Не прочитано"></span>{{/if}}
+    </div>
+    <div class="notifications__identity">
+      <img class="notifications__avatar" src="{{avatarUrl}}" alt="">
+      <span class="notifications__event-icon"><img src="{{iconUrl}}" alt=""></span>
+    </div>
+    <div class="notifications__content">
+      <strong class="notifications__event">
+        {{#if href}}<a class="notifications__link" href="{{href}}" aria-describedby="notification-details-{{id}}" data-link data-notification-action>{{title}}</a>{{else}}{{title}}{{/if}}
+      </strong>
+      <p class="notifications__details" id="notification-details-{{id}}">{{actorLabel}}{{#if context}} · {{context}}{{/if}}</p>
+      {{#if accessLabel}}
+        <p class="notifications__access">{{accessLabel}}</p>
+      {{/if}}
+      {{#unless href}}
+        {{#if unread}}<button class="button button_view_secondary notifications__retry" type="button" data-notification-action>Отметить прочитанным</button>{{/if}}
+      {{/unless}}
+    </div>
+    <time class="notifications__time" datetime="{{createdAt}}">{{dateLabel}}</time>
+  </li>
+{{/each}}

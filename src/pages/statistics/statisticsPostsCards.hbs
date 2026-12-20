@@ -1,0 +1,13 @@
+{{#each items}}
+  <li class="statistics-posts__card">
+    <span class="statistics-posts__cover" aria-hidden="true">
+      {{#if cover}}<img src="{{cover}}" alt="" width="64" height="36" loading="lazy">{{/if}}
+    </span>
+    <div>
+      <h3>{{title}}</h3>
+      <time datetime="{{publishedAt}}">{{date}}</time>
+      <p>{{donationsLabel}}</p>
+      <div class="statistics-posts__metrics">{{#each metrics}}<p>{{this}}</p>{{/each}}</div>
+    </div>
+  </li>
+{{/each}}
