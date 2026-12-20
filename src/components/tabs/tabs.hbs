@@ -6,7 +6,7 @@
       type="button"
       role="tab"
       data-tab="{{value}}"
-      aria-controls="{{../panelId}}"
+      aria-controls="{{#if panelId}}{{panelId}}{{else}}{{../panelId}}{{/if}}"
       aria-selected="{{#if selected}}true{{else}}false{{/if}}"
       tabindex="{{#if selected}}0{{else}}-1{{/if}}"
     >{{label}}</button>

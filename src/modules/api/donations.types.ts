@@ -6,6 +6,7 @@ export type DonationsDirection = 'received' | 'sent';
 
 export interface DonationInput {
   request_key: string;
+  post_id: string | null;
   amount_minor: number;
   currency: DonationCurrency;
   provider: 'yookassa';
