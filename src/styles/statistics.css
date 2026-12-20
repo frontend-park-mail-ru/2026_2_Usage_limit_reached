@@ -54,7 +54,9 @@
   white-space: nowrap;
 }
 
-.statistics__period-menu:has(.statistics__period[data-custom]) { margin-inline-start: auto; }
+.statistics__period-menu:has(.statistics__period[data-custom]) {
+  margin-inline-start: auto;
+}
 
 .statistics__period[aria-haspopup='menu'][aria-expanded='true']::after,
 .statistics__period-menu:has(.statistics-dates[open]:not(:modal)) .statistics__period::after {
