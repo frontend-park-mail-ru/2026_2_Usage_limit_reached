@@ -26,7 +26,7 @@ export default (_env, argv) => ({
     publicPath: '/',
     clean: true,
   },
-  devtool: 'source-map',
+  devtool: argv.mode === 'production' ? false : 'source-map',
   resolve: {
     alias: { '@': SRC_DIR },
   },
