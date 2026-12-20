@@ -58,9 +58,19 @@
   transform: rotate(90deg);
 }
 
-.date-range-calendar__arrow[data-month='-1'] { justify-items: start; padding-inline-start: 4px; }
-.date-range-calendar__arrow[data-month='1'] { justify-items: end; padding-inline-end: 4px; }
-.date-range-calendar__arrow[data-month='1']::before { transform: rotate(-90deg); }
+.date-range-calendar__arrow[data-month='-1'] {
+  justify-items: start;
+  padding-inline-start: 4px;
+}
+
+.date-range-calendar__arrow[data-month='1'] {
+  justify-items: end;
+  padding-inline-end: 4px;
+}
+
+.date-range-calendar__arrow[data-month='1']::before {
+  transform: rotate(-90deg);
+}
 
 .date-range-calendar__arrow[aria-disabled='true'],
 .date-range-calendar__day:disabled {
@@ -81,8 +91,13 @@
   background: var(--color-secondary-button-pressed);
 }
 
-.date-range-calendar__day[data-range='start']::before { inset-inline-start: 50%; }
-.date-range-calendar__day[data-range='end']::before { inset-inline-end: 50%; }
+.date-range-calendar__day[data-range='start']::before {
+  inset-inline-start: 50%;
+}
+
+.date-range-calendar__day[data-range='end']::before {
+  inset-inline-end: 50%;
+}
 
 .date-range-calendar__edge {
   display: grid;
