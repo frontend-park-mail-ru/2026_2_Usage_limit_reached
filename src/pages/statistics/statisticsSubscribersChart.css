@@ -25,9 +25,20 @@
   gap: 12px;
 }
 
-.statistics-skeleton_subscriber-total { width: 52px; max-width: 100%; height: 32px; }
-.statistics-skeleton_subscriber-change { width: 80px; max-width: 100%; }
-.subscribers-chart__placeholder { height: 238px; }
+.statistics-skeleton_subscriber-total {
+  width: 52px;
+  max-width: 100%;
+  height: 32px;
+}
+
+.statistics-skeleton_subscriber-change {
+  width: 80px;
+  max-width: 100%;
+}
+
+.subscribers-chart__placeholder {
+  height: 238px;
+}
 
 .statistics-tier-legend {
   display: grid;
@@ -297,7 +308,9 @@
     --subscribers-plot-height: 202px;
   }
 
-  .subscribers-chart__placeholder { height: 247px; }
+  .subscribers-chart__placeholder {
+    height: 247px;
+  }
 
   .subscribers-chart__tooltip {
     width: min(264px, 100%);

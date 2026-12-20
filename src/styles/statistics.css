@@ -10,7 +10,9 @@
   background-color: color-mix(in srgb, var(--color-text) 12%, transparent);
 }
 
-.statistics-skeleton_chart { background-color: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.statistics-skeleton_chart {
+  background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
 
 .statistics__loading-status {
   position: absolute;
