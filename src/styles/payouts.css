@@ -1,0 +1,17 @@
+.payouts__section:not([hidden]) {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  gap: 12px;
+}
+
+.payouts__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.payouts__widget {
+  width: 100%;
+}
