@@ -64,7 +64,9 @@
   background: var(--color-toggle-hover-background);
 }
 
-.post-comments__recovered-draft > button { justify-self: start; }
+.post-comments__recovered-draft > button {
+  justify-self: start;
+}
 
 .post-comments__content {
   padding-top: 16px;
