@@ -5,7 +5,7 @@ export const NOTIFICATION_TITLES = {
   subscriber_joined: 'Новый подписчик',
 } as const;
 
-export const NOTIFICATION_PEOPLE_PLURAL = new Intl.PluralRules('ru');
+export const NOTIFICATION_COUNT_PLURAL = new Intl.PluralRules('ru');
 
 export const NOTIFICATION_ICONS = {
   post_published: '/assets/sidebar/feed.svg',
@@ -24,6 +24,12 @@ export const NOTIFICATIONS_LOAD_MARGIN = '200px';
 export const NOTIFICATIONS_LOADING_MORE = 'Загрузка…';
 export const NOTIFICATIONS_LOAD_MORE_ERROR = 'Не удалось загрузить ещё уведомления';
 export const NOTIFICATIONS_MARK_READ_ERROR = 'Не удалось отметить уведомление прочитанным';
+export const NOTIFICATIONS_MARKED_ALL = 'Все уведомления отмечены как прочитанные';
+export const NOTIFICATIONS_MARKED_FORMS = {
+  one: 'уведомление отмечено как прочитанное',
+  few: 'уведомления отмечены как прочитанные',
+  many: 'уведомлений отмечены как прочитанные',
+} as const;
 
 export const NOTIFICATION_CATEGORY_OPTIONS = [
   { value: 'all', label: 'Все типы', subject: '' },
