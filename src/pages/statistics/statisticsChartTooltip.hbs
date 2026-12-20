@@ -1,6 +1,6 @@
-<p class="subscribers-chart__tooltip-date">{{date}}</p>
+<p class="statistics-chart-tooltip__date">{{date}}</p>
 {{#if rows}}
-  <ul class="subscribers-chart__tooltip-list{{#if dense}} subscribers-chart__tooltip-list_dense{{/if}}">
+  <ul class="statistics-chart-tooltip__list{{#if dense}} statistics-chart-tooltip__list_dense{{/if}}">
     {{#each rows}}
       <li>
         <svg width="8" height="8" aria-hidden="true"><rect width="8" height="8" rx="2" fill="{{color}}" /></svg>
@@ -11,4 +11,7 @@
   </ul>
 {{else}}
   <p>Нет данных за этот период</p>
+{{/if}}
+{{#if total}}
+  <div class="statistics-chart-tooltip__total"><span>Итого</span><span>{{total}}</span></div>
 {{/if}}
