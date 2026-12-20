@@ -25,7 +25,9 @@
 }
 
 .subscribers-chart__plot,
-.subscribers-chart__plot > svg { overflow: visible; }
+.subscribers-chart__plot > svg {
+  overflow: visible;
+}
 
 .subscribers-chart__grid {
   stroke: color-mix(in srgb, var(--color-text) 12%, transparent);
@@ -40,8 +42,13 @@
   stroke-linejoin: round;
 }
 
-.subscribers-chart__dot { fill: var(--color-primary); }
-.subscribers-chart__area { fill: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+.subscribers-chart__dot {
+  fill: var(--color-primary);
+}
+
+.subscribers-chart__area {
+  fill: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
 
 .subscribers-chart__dates {
   position: relative;
@@ -51,8 +58,15 @@
   line-height: 17px;
 }
 
-.subscribers-chart__dates > span { position: absolute; visibility: hidden; white-space: nowrap; }
-.subscribers-chart__dates > [data-shown] { visibility: visible; }
+.subscribers-chart__dates > span {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.subscribers-chart__dates > [data-shown] {
+  visibility: visible;
+}
 
 .subscribers-chart__data {
   position: absolute;
