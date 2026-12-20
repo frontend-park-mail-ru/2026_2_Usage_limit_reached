@@ -187,7 +187,7 @@ export function bindPublicPosts(
               if (!active || offline || !card.isConnected) {
                 return null;
               }
-              const fresh = postToPreview(post);
+              const fresh = postToPreview(post, item.comments_count);
               card.insertAdjacentHTML('beforebegin', postCardTemplate(buildCard(fresh)));
               const replacement = card.previousElementSibling!;
               card.remove();
