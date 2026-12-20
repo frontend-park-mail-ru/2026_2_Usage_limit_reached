@@ -104,8 +104,18 @@
   overflow-wrap: anywhere;
 }
 
+[data-upgrade-paid] .payment-return__actions a[data-payment-back] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  height: auto;
+  padding: 8px 16px;
+  line-height: 20px;
+}
+
 @media (min-width: 721px) {
   [data-upgrade-paid] .payment-return__actions a[data-payment-back] {
-    min-width: 224px;
+    width: 224px;
   }
 }
