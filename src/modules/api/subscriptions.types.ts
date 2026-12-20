@@ -20,13 +20,16 @@ interface SubscriptionPurchase {
   request_key: string;
 }
 
-export interface SubscriptionConfirmation extends SubscriptionPurchase {
-  action: 'subscribe' | 'upgrade';
-  expected_subscription_id: string | null;
-  expected_current_tier_id: string | null;
-}
-
-export interface NewSubscriptionInput extends SubscriptionPurchase {
+interface NewSubscriptionInput extends SubscriptionPurchase {
   action: 'subscribe';
   save_payment_method: boolean;
 }
+
+interface UpgradeSubscriptionInput extends SubscriptionPurchase {
+  action: 'upgrade';
+  expected_subscription_id: string;
+  expected_current_tier_id: string;
+  save_payment_method: boolean;
+}
+
+export type SubscriptionPaymentInput = NewSubscriptionInput | UpgradeSubscriptionInput;

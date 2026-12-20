@@ -4,8 +4,8 @@ import type { RouteParams } from '@/app/router.types.ts';
 import { getPost } from '@/modules/api/posts.ts';
 import { getPublicProfile } from '@/modules/api/profile.ts';
 import { ApiError } from '@/modules/api/request.ts';
-import { confirmSubscription, createSubscriptionPayment, loadSubscriptionOptions } from '@/modules/api/subscriptions.ts';
-import type { NewSubscriptionInput, SubscriptionConfirmation } from '@/modules/api/subscriptions.types.ts';
+import { createSubscriptionPayment, loadSubscriptionOptions } from '@/modules/api/subscriptions.ts';
+import type { SubscriptionPaymentInput } from '@/modules/api/subscriptions.types.ts';
 import { checkSession, getSessionContext, runSessionMutation } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { openPayment } from '@/modules/payment/paymentFlow.ts';
@@ -28,14 +28,9 @@ const confirmationHint = (upgrade: boolean) => upgrade
 const replacementText = (name: string) => `Новый уровень заменит «${name}»`;
 let nextConfirmation: { href: string; replacement?: string } | undefined;
 const subscriptionEndFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
-const pendingKeys = new Map<string, {
-  conditions: string;
-  key: string;
-  uncertain?: Pick<SubscriptionConfirmation, 'action' | 'tier_id'>;
-}>();
 const submissions = new Map<string, Promise<void>>();
 const subscriptionTarget = (viewerId: string | undefined, authorId: string) => JSON.stringify([viewerId, authorId]);
-const conflicts = new Set(['subscription_changed', 'subscription_tier_unavailable', 'subscription_price_changed', 'request_key_conflict']);
+const unavailableTiers = new Set(['subscription_tier_unavailable', 'tier_archived']);
 
 /** Показывает экран выбора до загрузки данных автора. */
 export function renderSubscription(): string {
@@ -121,19 +116,6 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
       }
       const subscription = options?.current_subscription;
       replacement = subscription ? replacementText(subscription.tier.name) : undefined;
-      const uncertain = pendingKeys.get(target)?.uncertain;
-      let uncertainNotice = '';
-      if (uncertain && subscription?.tier.id === uncertain.tier_id) {
-        pendingKeys.delete(target);
-        if (postId || search.get('step') === 'confirm') {
-          finish();
-          return;
-        }
-      } else if (uncertain) {
-        uncertainNotice = uncertain.action === 'subscribe'
-          ? 'Пока неясно, оформилась ли подписка. Проверьте её статус перед повтором'
-          : 'Пока неясно, изменился ли уровень. Проверьте текущий уровень перед повтором';
-      }
       const items = options?.items.map((tier) => ({
         ...tier, price: formatMoney(tier.price_minor, tier.currency), selected: tier.id === selectedId,
       })) ?? [];
@@ -144,32 +126,29 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         price: formatMoney(pending.body.expected_price_minor),
         price_minor: pending.body.expected_price_minor,
       } : selected;
-      const upgrade = !!subscription && !pending;
+      const upgrade = pending ? pending.body.action === 'upgrade' : !!subscription;
       const ownAuthor = viewerId === user.id;
       if (confirmation && !ownAuthor && !pending?.conflicted) {
         const purchase = { tier_id: confirmation.id, expected_price_minor: confirmation.price_minor, ...contextQuery };
-        confirm = subscription && !pending
-          ? () => submit(user.id, {
+        confirm = () => pay(viewerId, user.id, post, (savePaymentMethod) => {
+          const common = { ...purchase, request_key: createUuid(), save_payment_method: savePaymentMethod };
+          const body: SubscriptionPaymentInput = subscription ? {
+            ...common,
             action: 'upgrade',
-            ...purchase,
             expected_subscription_id: subscription.id,
             expected_current_tier_id: subscription.tier.id,
-          })
-          : () => pay(viewerId, user.id, (savePaymentMethod) => ({
-            body: {
-              action: 'subscribe',
-              ...purchase,
-              request_key: createUuid(),
-              save_payment_method: savePaymentMethod,
-            },
+          } : { ...common, action: 'subscribe' };
+          return {
+            body,
             context: {
               path: backHref,
               label: postId ? 'Вернуться к посту' : 'Вернуться к профилю автора',
               authorName: user.nickname,
               amountMinor: confirmation.price_minor,
-              subscription: { authorId: user.id, postId },
+              subscription: { authorId: user.id, postId, upgradeTierId: subscription ? confirmation.id : undefined },
             },
-          }));
+          };
+        });
       }
       const tiers = subscription
         ? [{ current: true, name: subscription.tier.name, price: formatMoney(subscription.price_minor, subscription.currency) }, ...items]
@@ -178,17 +157,15 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
         heading: confirmation ? (upgrade ? UPGRADE : SUBSCRIBE)
           : (subscription ? 'Выберите новый уровень' : CHOOSE),
         headingPlaceholder: confirmation && directConfirmation ? SUBSCRIBE : undefined,
-        reservedHint: confirmation && directConfirmation && upgrade ? confirmationHint(true) : undefined,
-        paymentLayout: !!confirmation && !upgrade,
+        paymentLayout: !!confirmation,
         upgrade,
-        paymentConsent: !!confirm && !upgrade && !!viewerId,
+        paymentConsent: !!viewerId && (!!confirm || !!pending),
         pending,
         backHref: confirmation ? choiceHref(confirmation.id) : backHref,
         postId,
         confirmation,
-        notice: ownAuthor ? 'Нельзя подписаться на себя' : notice || uncertainNotice
-          || (pending?.conflicted ? 'Не удалось сверить предыдущий платёж. Проверьте текущую подписку.'
-            : pending ? 'Повторим запрос с прежней ценой и выбранным согласием.' : ''),
+        notice: ownAuthor ? 'Нельзя подписаться на себя' : (pending?.conflicted ? 'Не удалось сверить предыдущий платёж. Проверьте текущую подписку.'
+            : notice || (pending ? 'Повторим запрос с прежней ценой и выбранным согласием.' : '')),
         canConfirm: !!confirm,
         sessionUnknown: authStore.getState().status === 'unknown',
         loginHref: authStore.getState().status === 'guest'
@@ -219,7 +196,10 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
   }
 
   async function pay(
-    userId: string | undefined, authorId: string, createPending: (save: boolean) => PendingPayment<NewSubscriptionInput>,
+    userId: string | undefined,
+    authorId: string,
+    post: Awaited<ReturnType<typeof getPost>> | undefined,
+    createPending: (save: boolean) => PendingPayment<SubscriptionPaymentInput>,
   ): Promise<void> {
     const sessionContext = getSessionContext() ?? await verifySession().then(getSessionContext);
     if (!userId || sessionContext?.userId !== userId || userId === authorId || signal.aborted) {
@@ -227,7 +207,7 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
     }
     const target = subscriptionTarget(userId, authorId);
     const saved = readPendingSubscription(userId, authorId);
-    if (submissions.has(target) || saved?.conflicted) {
+    if (submissions.has(target) || saved?.conflicted || !root.querySelector('[data-subscription-confirm]')) {
       return;
     }
     const consent = requireElement<HTMLInputElement>(root, '[data-save-payment-method]');
@@ -236,12 +216,32 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
     const pending = saved ?? createPending(consent.checked);
     let complete!: () => void;
     submissions.set(target, new Promise<void>((resolve) => { complete = resolve; }));
-    writePendingSubscription(userId, authorId, pending);
     consent.disabled = true;
     button.disabled = true;
     message.textContent = 'Готовим переход к оплате…';
     let redirecting = false;
+    let sent = false;
     try {
+      if (!saved && pending.body.action === 'upgrade' && post) {
+        const latest = await getPost(post.id);
+        if (signal.aborted || getSessionContext()?.userId !== userId) {
+          return;
+        }
+        if (!latest.locked || latest.author.id !== authorId) {
+          redirecting = true;
+          finish();
+          return;
+        }
+        const access = latest.access_restriction;
+        if (access?.required_tier?.id !== post.access_restriction?.required_tier?.id
+          || access?.lowest_available_price_minor !== post.access_restriction?.lowest_available_price_minor) {
+          notice = 'Условия доступа к посту изменились. Проверьте доступные уровни.';
+          await load(true);
+          return;
+        }
+      }
+      writePendingSubscription(userId, authorId, pending);
+      sent = true;
       const result = await runSessionMutation(sessionContext, () => createSubscriptionPayment(authorId, pending.body));
       if (!signal.aborted && result?.payment_order_id) {
         const waiting = result.status === 'pending' || result.status === 'processing';
@@ -253,6 +253,16 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
       }
     } catch (error) {
       const failure = error instanceof ApiError ? error : undefined;
+      if (!sent) {
+        if (!signal.aborted && getSessionContext()?.userId === userId) {
+          if (failure?.status === 404 || failure?.status === 403) {
+            finish();
+          } else {
+            message.textContent = 'Не удалось проверить доступ к посту. Попробуйте ещё раз.';
+          }
+        }
+        return;
+      }
       pending.conflicted = failure?.code === 'request_key_conflict';
       const rejected = failure && !failure.isCsrfError && !pending.conflicted && [400, 403, 404, 409].includes(failure.status);
       writePendingSubscription(userId, authorId, rejected ? null : pending);
@@ -262,7 +272,8 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
       if (rejected && postId && (failure.status === 404 || failure.code === 'post_access_changed')) {
         finish();
       } else if (rejected) {
-        notice = 'Не удалось начать оплату. Проверьте доступные уровни и цены.';
+        notice = unavailableTiers.has(failure.code) ? 'Этот уровень больше недоступен.'
+          : 'Проверьте текущую подписку, доступные уровни и цены перед оплатой.';
         await load(true);
       } else if (pending.conflicted) {
         message.textContent = 'Не удалось сверить предыдущий платёж. Проверьте текущую подписку.';
@@ -272,82 +283,11 @@ export function initSubscription(root: HTMLElement, navigate: Navigate, { userna
     } finally {
       submissions.delete(target);
       complete();
-      if (!redirecting) {
+      if (!redirecting && sent) {
         button.textContent = 'Повторить запрос';
       }
       button.disabled = redirecting || !!pending.conflicted;
-    }
-  }
-
-  async function submit(authorId: string, conditions: Omit<SubscriptionConfirmation, 'request_key'>): Promise<void> {
-    const viewer = authStore.getState().user;
-    if (!viewer) {
-      return;
-    }
-    const target = subscriptionTarget(viewer.id, authorId);
-    if (submissions.has(target)) {
-      return;
-    }
-    const button = root.querySelector<HTMLButtonElement>('[data-subscription-confirm]');
-    const message = root.querySelector<HTMLElement>('[data-subscription-notice]');
-    if (!button || !message) {
-      return;
-    }
-    let complete!: () => void;
-    submissions.set(target, new Promise<void>((resolve) => { complete = resolve; }));
-    button.disabled = true;
-    message.textContent = 'Сохраняем подписку…';
-    try {
-      if (!getSessionContext()) {
-        await verifySession();
-      }
-      const context = getSessionContext();
-      if (signal.aborted || !context || context.userId !== viewer.id) {
-        message.textContent = 'Не удалось проверить, вошли ли вы в аккаунт. Попробуйте ещё раз';
-        return;
-      }
-      const signature = JSON.stringify(conditions);
-      const previous = pendingKeys.get(target);
-      const key = previous?.conditions === signature ? previous.key : crypto.randomUUID();
-      pendingKeys.set(target, { conditions: signature, key });
-      const result = await runSessionMutation(context, () => confirmSubscription(authorId, { ...conditions, request_key: key }));
-      if (result) {
-        pendingKeys.delete(target);
-        if (!signal.aborted) {
-          finish();
-        }
-      }
-    } catch (error) {
-      const unknownResult = error instanceof ApiError && !error.isCsrfError
-        && (error.isMutationTimeout || [0, 502, 503, 504].includes(error.status));
-      const pending = pendingKeys.get(target);
-      if (unknownResult && pending) {
-        pending.uncertain = { action: conditions.action, tier_id: conditions.tier_id };
-      }
-      if (signal.aborted || authStore.getState().user?.id !== viewer.id) {
-        return;
-      }
-      if (unknownResult) {
-        await load(true);
-      } else {
-        pendingKeys.delete(target);
-        if (error instanceof ApiError && postId && (error.code === 'post_access_changed' || error.status === 404)) {
-          finish();
-        } else if (error instanceof ApiError && error.status === 409 && conflicts.has(error.code)) {
-          notice = error.code === 'subscription_tier_unavailable'
-            ? 'Этот уровень больше недоступен'
-            : 'Проверьте текущую подписку, доступные уровни и цены';
-          await load(true);
-        } else {
-          message.textContent = conditions.action === 'subscribe'
-            ? 'Не удалось оформить подписку. Попробуйте ещё раз'
-            : 'Не удалось повысить уровень. Попробуйте ещё раз';
-        }
-      }
-    } finally {
-      submissions.delete(target);
-      complete();
-      button.disabled = false;
+      consent.disabled = redirecting || sent;
     }
   }
 

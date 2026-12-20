@@ -2,6 +2,7 @@ import template from './paymentReturn.hbs';
 import { ROUTES } from '@/app/paths.ts';
 import { getPaymentConfirmationUrl, readPaymentReturnContext } from '@/modules/payment/paymentFlow.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
+import { getPost } from '@/modules/api/posts.ts';
 import { getPayment } from '@/modules/api/payments.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { loadSubscriptionOptions } from '@/modules/api/subscriptions.ts';
@@ -26,6 +27,12 @@ export function initPaymentReturn(root: HTMLElement): () => void {
   const retry = requireElement<HTMLButtonElement>(root, '[data-payment-retry]');
   const continueLink = requireElement<HTMLAnchorElement>(root, '[data-payment-continue]');
   const summary = requireElement<HTMLElement>(root, '[data-payment-summary]');
+  const card = requireElement<HTMLElement>(root, '.payment-return__card');
+  const tier = requireElement<HTMLElement>(card, '[data-upgrade-tier]');
+  const terms = requireElement<HTMLElement>(card, '[data-upgrade-terms]');
+  const price = requireElement<HTMLElement>(terms, '[data-upgrade-price]');
+  const period = requireElement<HTMLElement>(terms, '[data-upgrade-period]');
+  const backAction = requireElement<HTMLAnchorElement>(card, '[data-payment-back]');
   const backLinks = root.querySelectorAll<HTMLAnchorElement>('[data-payment-back]');
   const controller = new AbortController();
   let deadline = 0;
@@ -63,8 +70,11 @@ export function initPaymentReturn(root: HTMLElement): () => void {
   async function showPaidSubscription(
     subscription: NonNullable<PaymentReturnContext['subscription']>, userId: string,
   ): Promise<void> {
-    const { authorId, postId } = subscription;
-    const options = await loadSubscriptionOptions(authorId, controller.signal, postId).catch(() => null);
+    const { authorId, postId, upgradeTierId } = subscription;
+    const [options, post] = await Promise.all([
+      loadSubscriptionOptions(authorId, controller.signal, upgradeTierId ? undefined : postId).catch(() => null),
+      upgradeTierId && postId ? getPost(postId).catch(() => null) : null,
+    ]);
     if (controller.signal.aborted || authStore.getState().user?.id !== userId) {
       return;
     }
@@ -74,6 +84,23 @@ export function initPaymentReturn(root: HTMLElement): () => void {
       return;
     }
     const end = new Date(current.period_ends_at).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
+    if (upgradeTierId) {
+      if (current.tier.id !== upgradeTierId) {
+        show('paid', ['Оплата прошла', 'Текущий уровень не совпадает с оплаченным.']);
+        return;
+      }
+      card.dataset.upgradePaid = '';
+      backAction.classList.replace('button_view_secondary', 'button_view_primary');
+      tier.textContent = 'Подписка · ' + current.tier.name;
+      tier.hidden = false;
+      price.textContent = formatMoney(current.price_minor, current.currency);
+      period.textContent = 'Подписка до ' + end;
+      terms.hidden = false;
+      const access = post ? (post.locked ? 'Пост пока закрыт.' : 'Теперь вы можете читать этот пост.')
+        : postId ? 'Доступ к посту пока не удалось проверить.' : '';
+      show('paid', ['Уровень повышен', access]);
+      return;
+    }
     show('paid', ['Подписка оформлена', `Уровень «${current.tier.name}». Подписка до ${end}`]);
   }
 
@@ -99,6 +126,9 @@ export function initPaymentReturn(root: HTMLElement): () => void {
       if (status === 'paid' && context && userId) {
         if (context.subscription) {
           show('paid');
+          if (context.subscription.upgradeTierId) {
+            summary.textContent = context.authorName;
+          }
           await showPaidSubscription(context.subscription, userId);
         } else {
           show('paid', ['Пожертвование отправлено', '']);
