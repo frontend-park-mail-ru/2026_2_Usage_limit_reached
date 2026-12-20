@@ -106,12 +106,18 @@ function wrapText(text: Text, tag: InlineTag): void {
 }
 
 /**
- * Весь ли выделенный текст уже оформлен тегом.
+ * Есть ли тег под курсором или во всём выделенном тексте.
  * @param root
  * @param range
  * @param tag
  */
 export function isInlineTagActive(root: HTMLElement, range: Range, tag: InlineTag): boolean {
+  if (range.collapsed) {
+    const node = range.startContainer;
+    const element = node instanceof Element ? node : node.parentElement;
+    const marker = element?.closest(INLINE_TAG_SELECTORS[tag]);
+    return !!marker && root.contains(marker);
+  }
   const pieces = getPieces(range);
   return pieces.length > 0 && pieces.every(({ node }) => !!findTag(root, node, tag));
 }

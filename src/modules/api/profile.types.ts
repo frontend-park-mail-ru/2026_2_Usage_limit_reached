@@ -82,6 +82,7 @@ export interface ProfilePost {
   offline_cache_until?: string | null;
   cover_url?: string | null;
   likes_count: number;
+  comments_count?: number;
   liked_by_user: boolean;
   published_or_updated_at: string | null;
 }

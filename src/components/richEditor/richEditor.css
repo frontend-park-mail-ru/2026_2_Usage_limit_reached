@@ -18,6 +18,7 @@
 }
 
 .rich-editor__toolbar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -62,6 +63,24 @@
 .rich-editor__block-option-heading {
   font-size: 16px;
   font-weight: 600;
+}
+
+/* При команде bold браузер учитывает только явное оформление подзаголовка. */
+.rich-text.rich-editor__content_formatting-bold h3 {
+  font-weight: 400;
+}
+
+.rich-editor__block-option[aria-disabled='true'],
+.rich-editor__tool-bold[aria-disabled='true'],
+.rich-editor__tool-list-bullet[aria-disabled='true'],
+.rich-editor__tool-list-numbered[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rich-editor__block-hint {
+  margin: 4px 8px 8px;
+  font-size: 13px;
 }
 
 .rich-editor__block-option[aria-checked='true']::after {
@@ -130,6 +149,36 @@
   background-image: url('/assets/richEditor/link.svg');
 }
 
+.rich-editor__tool-underline[aria-disabled='true']:is(:hover, :focus-visible)::after {
+  content: attr(aria-description);
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--color-text);
+  color: var(--color-white);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.rich-editor__tool-underline[aria-disabled='true'] {
+  display: grid;
+  place-items: center;
+  background-color: transparent;
+  background-image: none;
+  cursor: not-allowed;
+}
+
+.rich-editor__tool-underline[aria-disabled='true']::before {
+  content: '';
+  width: 100%;
+  height: 100%;
+  background: url('/assets/richEditor/underline.svg') center no-repeat;
+  opacity: 0.4;
+}
+
 .rich-editor__content {
   --editor-content-top: 24px;
 
@@ -162,6 +211,17 @@
 
 .rich-editor__error:empty {
   display: none;
+}
+
+.rich-editor__link-status {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.rich-editor__link-status:not(:empty) {
+  margin-block: 8px;
 }
 
 @media (max-width: 1024px), (pointer: coarse) {
