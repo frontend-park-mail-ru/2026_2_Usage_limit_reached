@@ -42,10 +42,21 @@
   content: '';
 }
 
-.notifications__mark-all::after { left: 12px; clip-path: inset(0 0 0 7px); }
-.notifications__mark-all:hover:enabled { background: var(--color-toggle-hover-background); }
-.notifications__mark-all:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
-.notifications__mark-all:disabled { opacity: 0.45; cursor: default; }
+.notifications__mark-all::after {
+  left: 12px;
+  clip-path: inset(0 0 0 7px);
+}
+.notifications__mark-all:hover:enabled {
+  background: var(--color-toggle-hover-background);
+}
+.notifications__mark-all:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+.notifications__mark-all:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 
 .notifications__toolbar {
   display: flex;
@@ -262,8 +273,14 @@
   margin-bottom: 8px;
 }
 
-.notifications__mark-error .notifications__error-icon { color: var(--color-error); }
-.notifications__mark-error .notifications__retry { grid-column: 3; min-width: 0; background: var(--color-white); }
+.notifications__mark-error .notifications__error-icon {
+  color: var(--color-error);
+}
+.notifications__mark-error .notifications__retry {
+  grid-column: 3;
+  min-width: 0;
+  background: var(--color-white);
+}
 .notifications__retry {
   width: fit-content;
   min-width: 120px;
@@ -421,10 +438,20 @@
   .notifications {
     padding: 16px 16px 24px;
   }
-  .notifications__header { margin-bottom: 16px; padding-right: 0; }
-  .notifications__header .page__title { font-size: 24px; }
-  .notifications__mark-error:not([hidden]) { grid-template-columns: 16px minmax(0, 1fr); align-items: start; }
-  .notifications__mark-error .notifications__retry { grid-column: 2; }
+  .notifications__header {
+    margin-bottom: 16px;
+    padding-right: 0;
+  }
+  .notifications__header .page__title {
+    font-size: 24px;
+  }
+  .notifications__mark-error:not([hidden]) {
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+  }
+  .notifications__mark-error .notifications__retry {
+    grid-column: 2;
+  }
 
   #layout:has(.notifications) .toast[data-kind='success'] {
     width: 100%;
@@ -434,7 +461,9 @@
     font-size: 14px;
   }
 
-  #layout:has(.notifications) .toast[data-kind='success']::before { display: none; }
+  #layout:has(.notifications) .toast[data-kind='success']::before {
+    display: none;
+  }
   .notifications__list {
     padding: 12px 12px 8px;
   }
