@@ -13,7 +13,7 @@ import {
   runSessionRequest,
 } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
-import { loadOfflinePost } from '@/modules/offline/offline.pages.ts';
+import { loadOfflinePost, StalePostReadError } from '@/modules/offline/offline.pages.ts';
 import { bindOfflineRecovery, watchOfflineExpiry } from '@/modules/offline/offline.recovery.ts';
 import { getOfflineDeadline } from '@/modules/offline/offline.deadline.ts';
 import { expireOfflinePublications } from '@/modules/offline/offline.storage.ts';
@@ -326,19 +326,41 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
       }
       let post: Post;
       let hasOfflineAttachments: boolean;
+      const postId = params.id ?? '';
+      const isCurrentSession = () => isCurrent() && version === getSessionVersion();
       try {
-        const result = await loadOfflinePost(params.id ?? '', async () => {
+        const result = await loadOfflinePost(postId, async () => {
           if (recovery?.result instanceof ApiError) {
             throw recovery.result;
           }
-          return recovery?.result ?? getPost(params.id ?? '');
-        }, () => isCurrent() && version === getSessionVersion());
+          return recovery?.result ?? getPost(postId);
+        }, isCurrentSession).catch((error: unknown) => {
+          if (!(error instanceof StalePostReadError) || !isCurrentSession()) {
+            throw error;
+          }
+          return loadOfflinePost(postId, () => {
+            if (!isCurrentSession()) {
+              throw error;
+            }
+            return getPost(postId);
+          }, isCurrentSession);
+        });
+        if (!isCurrentSession()) {
+          if (isCurrent()) {
+            void load();
+          }
+          return;
+        }
         post = result;
         offline = result.savedAt !== undefined || !navigator.onLine;
         hasOfflineAttachments = !!result.hasAttachments;
         needsRetry = offline;
       } catch (error) {
         if (!isCurrent()) {
+          return;
+        }
+        if (version !== getSessionVersion()) {
+          void load();
           return;
         }
         offlinePost = undefined;
@@ -356,14 +378,6 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         }
         return;
       }
-      if (!isCurrent()) {
-        return;
-      }
-      if (version !== getSessionVersion()) {
-        void load();
-        return;
-      }
-
       offlinePost = undefined;
       const context = getSessionContext();
       const isOwner = context?.userId === post.author.id;
