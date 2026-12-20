@@ -31,6 +31,14 @@
       {{else}}
         <p class="post-page__unavailable-text">Автор удалил публикацию или ссылка больше не работает</p>
       {{/if}}
+      {{#if showCommentDraft}}
+        <label class="post-page__access-note">
+          <span class="post-page__unavailable-text">Черновик комментария</span>
+          <span class="post-comment-form__control">
+            <textarea class="post-comment-form__text" data-post-comment-draft rows="2" readonly></textarea>
+          </span>
+        </label>
+      {{/if}}
     </div>
   </section>
 {{else}}
@@ -61,6 +69,14 @@
         <a class="button button_view_primary post-page__access-action" href="{{accessHref}}" data-link>{{accessAction}}</a>
       {{/if}}
     </div>
+    {{#if showCommentDraft}}
+      <label class="post-page__access-note">
+        <span class="post-page__unavailable-text">Черновик комментария</span>
+        <span class="post-comment-form__control">
+          <textarea class="post-comment-form__text" data-post-comment-draft rows="2" readonly></textarea>
+        </span>
+      </label>
+    {{/if}}
     {{#unless offline}}
       <footer class="post-page__footer">{{> likeButton liked=liked count=likesCount}}</footer>
     {{/unless}}
