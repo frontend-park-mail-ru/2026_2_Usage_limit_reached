@@ -2,7 +2,7 @@ export type FormatCommand = 'bold' | 'italic' | 'underline' | 'strikeThrough' | 
 
 export type BlockType = 'p' | 'h3';
 
-export type InlineTag = 'u' | 's';
+export type InlineTag = 'u' | 's' | 'strong';
 
 /** Граница блока и, для обычного абзаца, точка внутри него. */
 export interface AttachmentPosition {
