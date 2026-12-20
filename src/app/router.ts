@@ -80,6 +80,10 @@ export function setLeaveGuard(guard: LeaveGuard): void {
   leaveGuard = guard;
 }
 
+export function hasUnsavedChanges(): boolean {
+  return !!(leaveGuard?.hasChanges() || leaveGuard?.hasPendingInput?.());
+}
+
 /** Выбирает адрес перенаправления по состоянию сессии. */
 function getAuthRedirect(path: string, search: URLSearchParams): NavigationPath | undefined {
   const { status } = authStore.getState();
