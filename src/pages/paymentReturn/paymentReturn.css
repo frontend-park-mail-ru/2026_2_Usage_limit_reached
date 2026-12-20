@@ -78,3 +78,44 @@
     flex-direction: column;
   }
 }
+
+.payment-return__card[data-upgrade-paid] .payment-return__summary {
+  margin-bottom: 8px;
+}
+
+.payment-return__upgrade-tier {
+  margin: 0 0 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.payment-return__upgrade-price {
+  margin: 0;
+  font-size: 24px;
+  line-height: 29px;
+}
+
+[data-upgrade-paid] [data-payment-status] {
+  margin-top: 16px;
+  padding: 16px 0 0 52px;
+  border-top: 1px solid var(--color-input-border);
+  border-radius: 0;
+  background: url('/assets/donateDialog/check.svg') 12px 20px / 16px no-repeat;
+  overflow-wrap: anywhere;
+}
+
+[data-upgrade-paid] .payment-return__actions a[data-payment-back] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  height: auto;
+  padding: 8px 16px;
+  line-height: 20px;
+}
+
+@media (min-width: 721px) {
+  [data-upgrade-paid] .payment-return__actions a[data-payment-back] {
+    width: 224px;
+  }
+}
