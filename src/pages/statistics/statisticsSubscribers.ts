@@ -7,6 +7,7 @@ import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { bindStatisticsChartLabels } from './statisticsChartLabels.ts';
 import subscribersTemplate from './statisticsSubscribers.hbs';
 import { buildSubscribersChart } from './statisticsSubscribersChart.ts';
+import { bindSubscribersTooltip } from './statisticsSubscribersChartTooltip.ts';
 
 const countFormat = new Intl.NumberFormat('ru');
 const changeFormat = new Intl.NumberFormat('ru', { signDisplay: 'exceptZero' });
@@ -30,7 +31,7 @@ function formatTotals({ active_at_end, active_change }: Pick<StatisticsSubscribe
 }
 
 /** Выводит известные итоги, даже если история за период неполная. */
-function renderSubscribers(data: StatisticsSubscribers, mode: SubscribersMode): string {
+function buildSubscribersView(data: StatisticsSubscribers, mode: SubscribersMode) {
   const { active_at_end, active_change, new_subscriptions_count } = data;
   const chart = buildSubscribersChart(data);
   const totalEmpty = !chart && [active_at_end, active_change, new_subscriptions_count].every((value) => value === null);
@@ -45,14 +46,14 @@ function renderSubscribers(data: StatisticsSubscribers, mode: SubscribersMode): 
   const modes = MODES.map((tab) => ({
     ...tab, selected: tab.value === mode, byTier: tab.value === 'tiers', chart: tab.value === 'tiers' ? tierChart : chart,
   }));
-  return subscribersTemplate({
+  return {
     empty: mode === 'total' && totalEmpty && !tierChart && !hasTierTotals,
     totalEmpty,
     modes,
     totals: { ...formatTotals(data), added: formatCount(new_subscriptions_count) },
     tiers,
     manyTiers: tiers.length > 3,
-  });
+  };
 }
 
 /** Загружает и сохраняет полный ответ за выбранный период. */
@@ -67,6 +68,7 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
   let highlightedTier: string | undefined;
   let tierSeries: SVGGElement[] = [];
   let disposeViews: (() => void) | undefined;
+  let tooltip: ReturnType<typeof bindSubscribersTooltip> | undefined;
 
   function updateHighlight(): void {
     root.querySelectorAll<HTMLButtonElement>('[data-subscriber-tier]').forEach((button) => {
@@ -88,7 +90,9 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
     const canRender = () => isCurrent() && !signal.aborted;
     state = 'loading';
     root.setAttribute('aria-busy', 'true');
-    root.innerHTML = subscribersTemplate({ loading: true });
+    root.innerHTML = subscribersTemplate({
+      loading: true, byTier: mode === 'tiers', modes: MODES.map((tab) => ({ ...tab, selected: tab.value === mode })),
+    });
     try {
       const data = await runSessionRequest(context, () => getStatisticsSubscribers(value, signal).catch((error: unknown) => {
         signal.throwIfAborted();
@@ -116,19 +120,33 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
       }
     }
     if (canRender()) {
-      root.innerHTML = typeof state === 'object' ? renderSubscribers(state, mode) : subscribersTemplate({ error: true });
+      const view = typeof state === 'object' ? buildSubscribersView(state, mode) : undefined;
+      root.innerHTML = subscribersTemplate(view ?? { error: true });
       const modeTabs = root.querySelector<HTMLElement>('.statistics-subscribers__modes');
-      if (modeTabs) {
+      if (modeTabs && view) {
+        function bindTooltip(): void {
+          const current = view?.modes.find(({ value }) => value === mode);
+          const chart = current && root.querySelector<HTMLElement>(`#${current.panelId} .subscribers-chart`);
+          if (chart && current.chart) {
+            tooltip = bindSubscribersTooltip(chart, current.chart.samples);
+          }
+        }
+        bindTooltip();
         tierSeries = [...root.querySelectorAll<SVGGElement>('[data-tier-series]')];
         updateHighlight();
         const views = root.querySelectorAll<HTMLElement>('[data-subscriber-mode]');
         const tabs = new Tabs(modeTabs, (value) => {
+          tooltip?.destroy();
+          tooltip = undefined;
           mode = value === 'tiers' ? 'tiers' : 'total';
           views.forEach((view) => { view.hidden = view.dataset.subscriberMode !== mode; });
+          bindTooltip();
         });
         const stopLabels = [...root.querySelectorAll<HTMLElement>('.subscribers-chart__dates')]
           .map((dates) => bindStatisticsChartLabels(dates, 5, true));
         disposeViews = () => {
+          tooltip?.destroy();
+          tooltip = undefined;
           tabs.destroy();
           stopLabels.forEach((stop) => stop());
           tierSeries = [];
@@ -153,6 +171,9 @@ export function bindStatisticsSubscribers(root: HTMLElement, context: SessionCon
 
   return {
     update(value: StatisticsPeriodQuery, visible: boolean): void {
+      if (!visible) {
+        tooltip?.close();
+      }
       if (!period || value.period !== period.period || value.from !== period.from || value.to !== period.to) {
         request?.abort();
         disposeViews?.();
