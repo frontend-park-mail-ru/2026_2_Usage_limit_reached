@@ -41,6 +41,15 @@
   outline-offset: 4px;
 }
 
+.income-chart__selection {
+  fill: color-mix(in srgb, var(--color-text) 8%, transparent);
+  pointer-events: none;
+}
+
+.income-chart__selection[hidden] {
+  display: none;
+}
+
 .income-chart .statistics-chart-tooltip__list li {
   grid-template-columns: 8px minmax(0, 1fr) fit-content(115px);
 }

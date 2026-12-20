@@ -21,6 +21,13 @@ export class ServiceWorkerAssetsPlugin {
           .update(JSON.stringify(assets))
           .update(worker.source.buffer())
           .digest('hex');
+        const html = compilation.getAsset('index.html');
+        const taggedHtml = html.source.source().toString().replace('</head>',
+          `<meta name="app-version" content="${version}"></head>`);
+        compilation.updateAsset(html.name, new sources.RawSource(taggedHtml));
+        assets.find(({ url }) => url === '/index.html').revision = createHash('sha256')
+          .update(taggedHtml)
+          .digest('hex');
         compilation.updateAsset('sw.js', new sources.ConcatSource(
           'const __APP_PRECACHE__ = ' + JSON.stringify({ version, assets }) + ';\n',
           worker.source,
