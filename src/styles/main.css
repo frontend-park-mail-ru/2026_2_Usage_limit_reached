@@ -30,6 +30,7 @@
 @import url('../components/donateDialog/donateDialog.css');
 @import url('./donations.css');
 @import url('./statistics.css');
+@import url('./notifications.css');
 @import url('../components/postsList/postsList.css');
 @import url('../components/postCard/postCard.css');
 @import url('../components/likeButton/likeButton.css');
