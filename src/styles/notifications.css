@@ -84,7 +84,9 @@
   background: var(--color-toggle-hover-background) url('/assets/select/check.svg') right 12px center / 16px no-repeat;
 }
 
-.notifications__sheet-trigger { display: none; }
+.notifications__sheet-trigger {
+  display: none;
+}
 
 .notifications__type-sheet {
   position: fixed;
@@ -102,8 +104,13 @@
   border-radius: 16px 16px 0 0;
 }
 
-.notifications__type-sheet .modal__title { font-size: 24px; font-weight: 600; }
-.notifications__sheet-close { height: 44px; }
+.notifications__type-sheet .modal__title {
+  font-size: 24px;
+  font-weight: 600;
+}
+.notifications__sheet-close {
+  height: 44px;
+}
 
 .notifications__reset[hidden] {
   display: none;
@@ -333,8 +340,13 @@
     padding: 12px;
   }
 
-  .notifications__category { display: none; }
-  .notifications__sheet-trigger { display: inline-flex; height: 44px; }
+  .notifications__category {
+    display: none;
+  }
+  .notifications__sheet-trigger {
+    display: inline-flex;
+    height: 44px;
+  }
 
   .notifications {
     padding: 16px 16px 24px;
