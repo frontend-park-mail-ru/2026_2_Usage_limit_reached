@@ -84,6 +84,7 @@ export default (_env, argv) => ({
       patterns: [{
         from: path.join(SRC_DIR, 'assets'),
         to: 'assets',
+        filter: (filename) => path.normalize(filename) !== path.join(SRC_DIR, 'assets', 'fonts', 'inter-variable.woff2'),
         transform: argv.mode === 'production' ? optimizeImage : undefined,
       }],
     }),
