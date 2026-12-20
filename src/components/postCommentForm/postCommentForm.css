@@ -76,7 +76,10 @@
   line-height: 42px;
 }
 
-.post-comments__row > .post-comment-form { grid-column: 2; min-width: 0; }
+.post-comments__row > .post-comment-form {
+  grid-column: 2;
+  min-width: 0;
+}
 
 .post-comment-form__reply:not([hidden]) {
   display: flex;
@@ -87,7 +90,11 @@
   overflow-wrap: anywhere;
 }
 
-.post-comment-form__reply .button { width: auto; height: 44px; line-height: 42px; }
+.post-comment-form__reply .button {
+  width: auto;
+  height: 44px;
+  line-height: 42px;
+}
 
 @media (max-width: 720px) {
   .post-comment-form,
