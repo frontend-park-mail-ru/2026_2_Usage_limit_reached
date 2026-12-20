@@ -25,6 +25,7 @@
     </template>
   {{/if}}
   <div class="post-comments__content" data-comments-content aria-busy="true">
+    <p class="post-comments__message" data-comment-context-message role="status"></p>
     <ul class="post-comments__list" data-comments-list role="list"></ul>
     <div class="post-comments__skeleton" data-comments-skeleton aria-hidden="true">
       {{#each skeletonRows}}

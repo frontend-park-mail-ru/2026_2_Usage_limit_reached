@@ -30,8 +30,51 @@ export type NotificationItem = NotificationBase & (
   | { type: 'donation_received'; data: { amount_minor: number; currency: string; is_anonymous: boolean } }
 );
 
+export type NotificationStatus = 'all' | 'unread';
+
+export type NotificationCategory = 'posts' | 'comments' | 'likes' | 'subscriptions' | 'donations';
+
+export interface NotificationFilters {
+  status: NotificationStatus;
+  category?: NotificationCategory;
+}
+
 export interface NotificationsPage {
   items: NotificationItem[];
   next_cursor: string | null;
   unread_count: number;
+}
+
+export interface NotificationUnreadCount {
+  unread_count: number;
+}
+
+export interface NotificationReadResult {
+  read_at: string;
+  unread_count: number;
+}
+
+export interface NotificationReadAllResult {
+  marked_count: number;
+  unread_count: number;
+}
+
+export type NotificationPostScope = 'accessible' | 'all';
+
+export interface NotificationSettings {
+  new_posts: {
+    enabled: boolean;
+    scope: NotificationPostScope;
+  };
+  comments: {
+    enabled: boolean;
+    on_my_posts: boolean;
+    replies_to_me: boolean;
+  };
+  likes: {
+    on_my_posts: boolean;
+    on_my_comments: boolean;
+  };
+  new_subscribers: boolean;
+  donations: boolean;
 }

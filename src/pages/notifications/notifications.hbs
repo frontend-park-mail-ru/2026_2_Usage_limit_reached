@@ -1,6 +1,51 @@
 <section class="page notifications" aria-labelledby="notifications-title">
-  <h1 class="page__title" id="notifications-title">Уведомления</h1>
-  <div class="notifications__list">
+  <header class="notifications__header">
+    <h1 class="page__title" id="notifications-title">Уведомления</h1>
+    <div class="notifications__actions">
+      <button class="notifications__mark-all" type="button" aria-label="Отметить все прочитанными" data-notifications-mark-all disabled></button>
+      <a class="notifications__settings-link" href="{{settingsHref}}" aria-label="Настройки уведомлений" data-link>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3h4l.6 2.3 1.5.9 2.3-.6 2 3.5-1.6 1.7v1.8l1.6 1.7-2 3.5-2.3-.6-1.5.9L14 21h-4l-.6-2.3-1.5-.9-2.3.6-2-3.5 1.6-1.7v-1.8L3.6 9.7l2-3.5 2.3.6 1.5-.9z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </a>
+    </div>
+  </header>
+  <div class="notifications__toolbar" data-notifications-toolbar inert>
+    <div class="tabs notifications__tabs" role="tablist" aria-label="Статус уведомлений">
+      <button class="tabs__tab" id="notifications-tab-all" type="button" role="tab" data-tab="all" aria-controls="notifications-results" aria-selected="true" tabindex="0">Все</button>
+      <button class="tabs__tab" id="notifications-tab-unread" type="button" role="tab" data-tab="unread" aria-controls="notifications-results" aria-selected="false" tabindex="-1">
+        Непрочитанные <span class="notifications__unread-count" data-notifications-unread-count hidden></span>
+      </button>
+    </div>
+    <div class="action-menu notifications__category" data-notifications-category>
+      <button class="action-menu__button notifications__category-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="notifications-category-menu">
+        <span data-notifications-category-label>Все типы</span>
+        <img src="/assets/profile/chevron.svg" alt="" width="12" height="7">
+      </button>
+      <div class="action-menu__list" id="notifications-category-menu" role="menu" aria-label="Тип уведомлений" hidden>
+        {{#each categoryOptions}}
+          <button class="action-menu__item notifications__category-option" type="button" role="menuitemradio" aria-checked="{{#if @first}}true{{else}}false{{/if}}" tabindex="-1" data-action="{{value}}">{{label}}</button>
+        {{/each}}
+      </div>
+    </div>
+    <button class="action-menu__button notifications__category-button notifications__sheet-trigger" type="button" aria-haspopup="dialog" aria-controls="notifications-type-sheet" data-notifications-sheet-trigger>
+      <span data-notifications-category-label>Все типы</span>
+      <img src="/assets/profile/chevron.svg" alt="" width="12" height="7">
+    </button>
+    <dialog class="modal notifications__type-sheet" id="notifications-type-sheet" aria-labelledby="notifications-type-title">
+      <div class="modal__window">
+        <h2 class="modal__title" id="notifications-type-title">Типы уведомлений</h2>
+        {{#each categoryOptions}}
+          <button class="action-menu__item notifications__category-option" type="button" aria-pressed="{{#if @first}}true{{else}}false{{/if}}" data-action="{{value}}">{{label}}</button>
+        {{/each}}
+        <form method="dialog">
+          <button class="button button_view_secondary notifications__sheet-close" type="submit">Закрыть</button>
+        </form>
+      </div>
+    </dialog>
+  </div>
+  <div class="notifications__list" id="notifications-results" role="tabpanel" aria-labelledby="notifications-tab-all" tabindex="0">
     <div role="status" aria-label="Загрузка уведомлений" data-notifications-loading {{#if rows}}hidden{{/if}}>
       <ul class="notifications__rows notifications__skeleton" aria-hidden="true">
         {{#each skeletonRows}}
@@ -12,13 +57,19 @@
         {{/each}}
       </ul>
     </div>
+    <div class="notifications__error notifications__mark-error" data-notifications-mark-error hidden>
+      <span class="notifications__error-icon" aria-hidden="true">!</span>
+      <p role="alert">Не удалось отметить уведомления прочитанными</p>
+      <button class="button button_view_secondary notifications__retry" type="button" data-notifications-mark-retry>Повторить</button>
+    </div>
     <ul class="notifications__rows" data-notifications-rows {{#unless rows}}hidden{{/unless}}>
       {{> notificationRows rows=rows}}
     </ul>
     <div class="notifications__empty" data-notifications-empty hidden>
       <span class="notifications__empty-icon" aria-hidden="true"></span>
-      <h2>Уведомлений пока нет</h2>
-      <p>Здесь появятся ответы на комментарии, новые посты и другие события</p>
+      <h2 data-notifications-empty-title>{{emptyState.title}}</h2>
+      <p data-notifications-empty-description>{{emptyState.description}}</p>
+      <button class="button button_view_secondary notifications__retry notifications__reset" type="button" data-notifications-reset hidden>Сбросить фильтр</button>
     </div>
     <div class="notifications__error" data-notifications-error hidden>
       <span class="notifications__error-icon" aria-hidden="true">!</span>
