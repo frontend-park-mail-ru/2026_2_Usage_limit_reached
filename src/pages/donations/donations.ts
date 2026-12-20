@@ -14,6 +14,7 @@ import { bindOfflineRecovery, isBackendUnavailable } from '@/modules/offline/off
 import { getDonations } from '@/modules/api/donations.ts';
 import type { Donation, DonationsDirection } from '@/modules/api/donations.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
+import { ROUTES } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
 import type { RouteParams } from '@/app/router.types.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
@@ -109,6 +110,11 @@ function bindMessageDialog(root: HTMLElement, list: HTMLElement, donations: Map<
  * @param root
  */
 export function initDonations(root: HTMLElement, _navigate: Navigate, _params: RouteParams, setRefreshNotice: SetRefreshNotice): () => void {
+  if (history.state?.from === ROUTES.notifications) {
+    const back = requireElement<HTMLAnchorElement>(root, '.donations__back');
+    back.href = ROUTES.notifications;
+    back.textContent = '← Уведомления';
+  }
   const toolbar = requireElement<HTMLElement>(root, '[data-donations-toolbar]');
   const panel = requireElement<HTMLElement>(root, '[data-donations-panel]');
   const list = requireElement<HTMLElement>(root, '[data-donations-list]');
