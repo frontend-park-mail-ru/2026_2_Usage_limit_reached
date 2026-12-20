@@ -197,13 +197,26 @@
   --sidebar-icon: url('/assets/sidebar/subscribes.svg');
 }
 
-.sidebar__statistics { margin-bottom: 32px; }
-.sidebar__statistics[hidden] { display: none; }
-.sidebar__icon-statistics { --sidebar-icon: url('/assets/sidebar/statistics.svg'); }
-.sidebar__statistics[aria-current='page'] { color: var(--color-text); }
+.sidebar__statistics {
+  margin-bottom: 32px;
+}
+
+.sidebar__statistics[hidden] {
+  display: none;
+}
+
+.sidebar__icon-statistics {
+  --sidebar-icon: url('/assets/sidebar/statistics.svg');
+}
+
+.sidebar__statistics[aria-current='page'] {
+  color: var(--color-text);
+}
 
 @media (max-width: 720px) {
-  .sidebar .sidebar__statistics { display: none; }
+  .sidebar .sidebar__statistics {
+    display: none;
+  }
 
   .app-layout-wrapper_mobile-nav .sidebar {
     flex-direction: row;
