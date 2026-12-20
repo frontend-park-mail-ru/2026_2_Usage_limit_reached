@@ -2,6 +2,31 @@
   display: none;
 }
 
+.statistics-skeleton {
+  display: block;
+  min-width: 0;
+  height: 14px;
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.statistics-skeleton_chart {
+  background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+[data-loading-more] {
+  overflow-anchor: none;
+}
+
+.statistics__loading-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .statistics__body {
   width: min(100% - 96px, 1232px);
   margin-inline: auto;
@@ -24,7 +49,7 @@
   line-height: 39px;
 }
 
-.statistics__period {
+.action-menu__button.statistics__period {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -37,6 +62,7 @@
   border-radius: 16px;
   background: var(--color-white);
   font-size: 14px;
+  font-weight: 400;
   line-height: 17px;
 }
 
@@ -45,6 +71,102 @@
   width: 20px;
   height: 20px;
   background: url('/assets/profile/chevron.svg') center no-repeat;
+}
+
+.action-menu__button.statistics__period[data-custom] {
+  width: max-content;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.statistics__period-menu:has(.statistics__period[data-custom]) {
+  margin-inline-start: auto;
+}
+
+.statistics__period[aria-haspopup='menu'][aria-expanded='true']::after,
+.statistics__period-menu:has(.statistics-dates[open]:not(:modal)) .statistics__period::after {
+  transform: rotate(180deg);
+}
+
+.statistics__period-options {
+  width: 208px;
+  gap: 4px;
+  border-color: color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.statistics__period-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 44px;
+  gap: 8px;
+  padding: 0 12px;
+  line-height: 19px;
+}
+
+.statistics__period-check {
+  visibility: hidden;
+  font-size: 14px;
+}
+
+.statistics__period-option[data-action='custom']::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: url('/assets/profile/chevron.svg') center no-repeat;
+  transform: rotate(-90deg);
+}
+
+.statistics__period-option:is([aria-checked='true'], [aria-pressed='true']) {
+  background: var(--color-secondary-button-pressed);
+}
+
+.statistics__period-option:is([aria-checked='true'], [aria-pressed='true']) .statistics__period-check {
+  visibility: visible;
+}
+
+.statistics__sheet {
+  position: fixed;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+.statistics__sheet[open] {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 8px;
+}
+
+html:has(.statistics__sheet[open]) {
+  overflow: hidden;
+}
+
+.statistics__sheet::backdrop {
+  background: color-mix(in srgb, var(--color-text) 50%, transparent);
+}
+
+.statistics__sheet h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 29px;
+}
+
+.statistics__period-sheet :is(.statistics__period-option, .statistics__period-close) {
+  height: 44px;
 }
 
 .statistics__tabs {
@@ -205,7 +327,76 @@
   color: var(--color-text);
 }
 
+.statistics-subscribers {
+  display: grid;
+  gap: 12px;
+  padding: 24px 32px;
+  border-radius: 16px;
+  background: var(--color-white);
+}
+
+.statistics-subscribers :is(h2, p, dl, dd) {
+  margin: 0;
+}
+
+.statistics-subscribers__title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 19px;
+}
+
+.statistics-subscribers__summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 40px;
+  font-size: 14px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+
+.statistics-subscribers__summary dt {
+  margin-bottom: 4px;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+
+.statistics-subscribers__summary strong {
+  font-size: 32px;
+  line-height: 39px;
+}
+
+.statistics-subscribers__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.statistics-subscribers__change_up {
+  color: #265942;
+}
+
+.statistics-subscribers__change_down {
+  color: var(--color-error);
+}
+
 @media (max-width: 720px) {
+  .statistics-subscribers {
+    padding: 16px 12px;
+  }
+
+  .statistics-subscribers__summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .statistics-subscribers__end {
+    display: grid;
+  }
+
+  .statistics-subscribers__period {
+    display: none;
+  }
+
   .statistics__back {
     display: flex;
     align-items: center;
@@ -245,7 +436,7 @@
     line-height: 29px;
   }
 
-  .statistics__period {
+  .action-menu__button.statistics__period {
     width: 140px;
     border-color: color-mix(in srgb, var(--color-text) 50%, transparent);
   }
