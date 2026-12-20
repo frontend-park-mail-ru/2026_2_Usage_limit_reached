@@ -33,7 +33,8 @@ export function readPaymentReturnContext(userId: string, orderId: string): Payme
       && typeof context.label === 'string' && typeof context.authorName === 'string'
       && Number.isSafeInteger(context.amountMinor)
       && (subscription === undefined || (subscription && typeof subscription.authorId === 'string'
-        && (subscription.postId === undefined || typeof subscription.postId === 'string')))
+        && (subscription.postId === undefined || typeof subscription.postId === 'string')
+        && (subscription.upgradeTierId === undefined || typeof subscription.upgradeTierId === 'string')))
       ? context : null;
   } catch {
     return null;

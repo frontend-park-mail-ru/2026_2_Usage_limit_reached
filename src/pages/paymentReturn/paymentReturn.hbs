@@ -5,6 +5,11 @@
   <h1 class="payment-return__title" id="payment-return-title">Оплата</h1>
   <div class="payment-return__card">
     <p class="payment-return__summary" data-payment-summary hidden></p>
+    <p class="payment-return__upgrade-tier" data-upgrade-tier hidden></p>
+    <div class="payment-return__status" data-upgrade-terms hidden>
+      <p class="payment-return__upgrade-price" data-upgrade-price></p>
+      <p class="payment-return__detail" data-upgrade-period></p>
+    </div>
     <div class="payment-return__status" role="status" aria-atomic="true" data-payment-status>
       <p class="payment-return__heading" data-payment-title>{{loading}}</p>
       <p class="payment-return__detail" data-payment-detail hidden></p>
