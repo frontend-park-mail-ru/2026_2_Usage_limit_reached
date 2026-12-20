@@ -5,10 +5,27 @@
       {{> sortMenu id="post-comments-sort" currentLabel=currentLabel options=options}}
     </div>
   </header>
-  <div data-comment-form-home>
+  <div data-comment-form-home hidden>
     {{> postCommentForm canComment=canComment loginHref=loginHref formId="post-comment-root"}}
   </div>
+  <div class="post-comments__skeleton post-comments__skeleton-form" data-comments-form-skeleton aria-hidden="true">
+    <span class="post-comments__avatar"></span>
+    <span class="post-comments__skeleton-field"></span>
+  </div>
+  {{#if canComment}}
+    <div data-comment-recovery></div>
+    <template data-comment-recovery-template>
+      <div class="post-comments__recovered-draft" data-comment-recovery-draft>
+        <p>Адресат удалён. Скопируйте текст и нажмите «Ответить» под другим комментарием.</p>
+        <label class="post-comment-form__control">
+          <textarea class="post-comment-form__text" aria-label="Черновик ответа удалённому комментарию" rows="2" readonly></textarea>
+        </label>
+        <button class="post-comments__action" type="button" data-comment-recovery-close>Закрыть черновик</button>
+      </div>
+    </template>
+  {{/if}}
   <div class="post-comments__content" data-comments-content aria-busy="true">
+    <p class="post-comments__message" data-comment-context-message role="status"></p>
     <ul class="post-comments__list" data-comments-list role="list"></ul>
     <div class="post-comments__skeleton" data-comments-skeleton aria-hidden="true">
       {{#each skeletonRows}}
@@ -24,7 +41,10 @@
     </div>
     <p class="post-comments__message" data-comments-empty role="status" hidden>Комментариев пока нет</p>
     <div class="post-comments__feedback" data-comments-error hidden>
-      <p class="post-comments__message" role="alert">Не удалось загрузить комментарии</p>
+      <div class="post-comments__feedback-copy">
+        <span class="post-comments__feedback-icon" aria-hidden="true">!</span>
+        <p class="post-comments__message" role="alert">Не удалось загрузить комментарии</p>
+      </div>
       <button class="button button_view_secondary" type="button" data-comments-retry>Повторить</button>
     </div>
     <button class="button button_view_secondary" type="button" data-comments-more hidden>Показать ещё</button>

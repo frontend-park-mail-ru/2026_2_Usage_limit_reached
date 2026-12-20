@@ -13,19 +13,21 @@ import {
   runSessionRequest,
 } from '@/modules/auth/auth.actions.ts';
 import { authStore } from '@/modules/auth/auth.store.ts';
-import { loadOfflinePost } from '@/modules/offline/offline.pages.ts';
+import { loadOfflinePost, StalePostReadError } from '@/modules/offline/offline.pages.ts';
 import { bindOfflineRecovery, watchOfflineExpiry } from '@/modules/offline/offline.recovery.ts';
 import { getOfflineDeadline } from '@/modules/offline/offline.deadline.ts';
 import { expireOfflinePublications } from '@/modules/offline/offline.storage.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
-import { createPostComment, deletePost, deletePostComment, getPost, setPostCommentLike, updatePostComment } from '@/modules/api/posts.ts';
+import {
+  createPostComment, deletePost, deletePostComment, getPost, recordPostView, setPostCommentLike, updatePostComment,
+} from '@/modules/api/posts.ts';
 import type { ListedPostComment, Post } from '@/modules/api/posts.types.ts';
 import type { PostCommentActions } from '@/components/postComments/postCommentActions.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { sanitizeHtml } from '@/modules/sanitize/sanitize.ts';
 import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { bindPostAttachments } from './postAttachments.ts';
-import { bindPostComments } from '@/components/postComments/postComments.ts';
+import { bindPostComments, showCommentContextError } from '@/components/postComments/postComments.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
 import { bindAvatarFallback } from '@/modules/profile/avatarFallback.ts';
 import { ActionMenu } from '@/components/actionMenu/actionMenu.ts';
@@ -98,7 +100,6 @@ function buildAccessNote(restriction: Post['access_restriction']) {
 }
 
 /**
- * Возвращает назад по истории, если на страницу пришли из профиля или ленты.
  * @param root
  */
 function bindBackLink(root: HTMLElement): void {
@@ -108,7 +109,7 @@ function bindBackLink(root: HTMLElement): void {
   const pattern = matchRoute(returnTo.split('?')[0])?.pattern;
   const fromProfile = pattern === ROUTES.profile || pattern === ROUTES.publicProfile;
   link.href = returnTo;
-  link.textContent = fromProfile ? '← Профиль' : '← Лента';
+  link.textContent = pattern === ROUTES.notifications ? '← Уведомления' : fromProfile ? '← Профиль' : '← Лента';
   if (source) {
     const desktopLabel = document.createElement('span');
     desktopLabel.className = 'post-page__back-desktop';
@@ -214,7 +215,7 @@ function bindDonate(root: HTMLElement, post: Post, beforeAction: () => boolean, 
   const dialog = new DonateDialog(requireElement<HTMLDialogElement>(root, '.donate-dialog'), isSessionValid);
   requireElement(root, '[data-donate]').addEventListener('click', () => {
     if (beforeAction()) {
-      dialog.open(post.author);
+      dialog.open(post.author, post.id);
     }
   });
   return dialog;
@@ -252,6 +253,10 @@ function bindLike(root: HTMLElement, post: Post, beforeAction: () => boolean): v
  */
 export function initPost(root: HTMLElement, navigate: Navigate, params: RouteParams, setRefreshNotice: SetRefreshNotice): () => void {
   const unbindAvatarFallback = bindAvatarFallback(root);
+  let viewRequest: AbortController | undefined;
+  let hasRenderedPost = false;
+  const commentId = new URLSearchParams(window.location.search).get('comment_id');
+  let commentScrolled = false;
   let active = true;
   let request = 0;
   let disposeActions: (() => void) | undefined;
@@ -281,12 +286,17 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
     return status + (user?.id ?? '');
   };
 
-  const load = async (recovery?: { draft: string; result: Post | ApiError; version: number }) => {
+  const retryLoad = () => { void load({ allowView: true }); };
+  const load = async ({ allowView = false, recovery }: {
+    allowView?: boolean;
+    recovery?: { draft?: string; result: Post | ApiError; version: number };
+  } = {}) => {
+    const draft = recovery?.draft;
     const id = ++request;
     const keepOffline = offlinePost && renderedSession === sessionKey()
       && getOfflineDeadline(offlinePost.offline_cache_until) !== undefined;
     busy = true;
-    setRefreshNotice(needsRetry ? { pending: true } : null, () => { void load(); });
+    setRefreshNotice(needsRetry ? { pending: true } : null, retryLoad);
     const isCurrent = () => active && request === id;
     disposeBody?.();
     disposeBody = undefined;
@@ -318,13 +328,34 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
       }
       let post: Post;
       let hasOfflineAttachments: boolean;
+      const postId = params.id ?? '';
+      const isCurrentSession = () => isCurrent() && version === getSessionVersion();
       try {
-        const result = await loadOfflinePost(params.id ?? '', async () => {
+        const result = await loadOfflinePost(postId, async () => {
           if (recovery?.result instanceof ApiError) {
             throw recovery.result;
           }
-          return recovery?.result ?? getPost(params.id ?? '');
-        }, () => isCurrent() && version === getSessionVersion());
+          return recovery?.result ?? getPost(postId);
+        }, isCurrentSession).catch((error: unknown) => {
+          if (!(error instanceof StalePostReadError) || !isCurrentSession()) {
+            throw error;
+          }
+          return loadOfflinePost(postId, () => {
+            if (!isCurrentSession()) {
+              throw error;
+            }
+            return getPost(postId);
+          }, isCurrentSession);
+        });
+        if (!isCurrentSession()) {
+          if (isCurrent()) {
+            void load();
+          }
+          return;
+        }
+        if (commentId && result.status !== 'published') {
+          throw new ApiError(404, 'post_not_found');
+        }
         post = result;
         offline = result.savedAt !== undefined || !navigator.onLine;
         hasOfflineAttachments = !!result.hasAttachments;
@@ -333,13 +364,17 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         if (!isCurrent()) {
           return;
         }
+        if (version !== getSessionVersion()) {
+          void load();
+          return;
+        }
         offlinePost = undefined;
         const status = error instanceof ApiError ? error.status : undefined;
         needsRetry = !(error instanceof ApiError && [400, 401, 403, 404].includes(error.status));
         const restricted = status === 403;
         const unavailable = restricted || status === 400 || status === 404;
         root.innerHTML = unavailable
-          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink(), showCommentDraft: !!recovery })
+          ? postTemplate({ unavailable: true, restricted, back: getUnavailableBackLink(), showCommentDraft: draft !== undefined })
           : postTemplate({ message: LOAD_ERROR, isError: true });
         if (unavailable) {
           renderedSession = sessionKey();
@@ -348,14 +383,6 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         }
         return;
       }
-      if (!isCurrent()) {
-        return;
-      }
-      if (version !== getSessionVersion()) {
-        void load();
-        return;
-      }
-
       offlinePost = undefined;
       const context = getSessionContext();
       const isOwner = context?.userId === post.author.id;
@@ -363,6 +390,23 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         navigate(withPostReturnPath(postEditRoute(post.id), getPostReturnPath()), { replace: true });
         return;
       }
+      const onPostRendered = () => {
+        const firstRender = !hasRenderedPost;
+        hasRenderedPost = true;
+        // Просмотр возможен при открытии или ручном повторе до первого показа поста.
+        if (allowView && firstRender && isCurrent() && !offline && navigator.onLine && post.id === params.id
+          && post.status === 'published' && context && !isOwner && isSessionCurrent(context)) {
+          const controller = new AbortController();
+          viewRequest = controller;
+          void recordPostView(post.id, controller.signal).catch((error: unknown) => {
+            // Сбой фоновой записи сам по себе не подтверждает завершение сессии.
+            if (error instanceof ApiError && error.isUnauthorized && isCurrent() && !controller.signal.aborted
+              && isSessionCurrent(context) && version === getSessionVersion()) {
+              void checkSession().catch(() => undefined);
+            }
+          });
+        }
+      };
       const beforeAction = () => {
         if (!isCurrent() || offline) {
           return false;
@@ -391,7 +435,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         root.innerHTML = postTemplate({
           ...buildViewModel(post, false),
           locked: true,
-          showCommentDraft: !!recovery,
+          showCommentDraft: draft !== undefined,
           offline,
           lockedCoverUrl,
           accessNote: buildAccessNote(post.access_restriction),
@@ -416,6 +460,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         if (like) {
           bindLockedLike(like, post.id, post);
         }
+        onPostRendered();
         return;
       }
       const showComments = post.status === 'published' && !offline;
@@ -435,6 +480,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         }
         offlinePost = post;
         expiry.refresh();
+        onPostRendered();
         return;
       }
       const unbindAttachments = bindPostAttachments(body, post.attachments ?? []);
@@ -466,7 +512,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
             return true;
           }
           const denied = result instanceof ApiError || result.locked ? result : new ApiError(404, 'post_not_found');
-          await load({ draft, result: denied, version: getSessionVersion() });
+          await load({ recovery: { draft, result: denied, version: getSessionVersion() } });
           return false;
         },
         send: sendComment,
@@ -477,8 +523,42 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
           return true;
         }),
       };
+      const handleCommentContextError = async (error: unknown) => {
+        if (!isCurrent() || version !== getSessionVersion()) {
+          return;
+        }
+        if (!(error instanceof ApiError) || ![403, 404].includes(error.status)) {
+          showCommentContextError(root, false);
+          return;
+        }
+        const latest = await getPost(post.id).catch((failure: unknown) => {
+          if (failure instanceof ApiError && [403, 404].includes(failure.status)) {
+            return failure;
+          }
+          return error.status === 403 ? error : undefined;
+        });
+        if (!isCurrent() || version !== getSessionVersion()) {
+          return;
+        }
+        if (!latest || (!(latest instanceof ApiError) && !latest.locked && latest.status === 'published')) {
+          showCommentContextError(root, latest !== undefined);
+          return;
+        }
+        const result = latest instanceof ApiError || latest.locked ? latest : new ApiError(404, 'post_not_found');
+        await load({ recovery: { result, version } });
+      };
       const unbindComments = showComments
-        ? bindPostComments(root, post.id, !!context, commentActions)
+        ? bindPostComments(root, post, context?.userId, commentActions, commentId && !commentScrolled ? {
+          id: commentId,
+          onReady: (row) => {
+            if (isCurrent() && version === getSessionVersion() && !commentScrolled && row.isConnected) {
+              commentScrolled = true;
+              row.setAttribute('data-comment-scroll-target', '');
+              row.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+            }
+          },
+          onError: (error) => { void handleCommentContextError(error); },
+        } : undefined)
         : undefined;
       disposeBody = () => {
         unbindAttachments();
@@ -492,17 +572,18 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
         const currentDialog = donateDialog;
         disposeActions = () => currentDialog.destroy();
       }
+      onPostRendered();
     } finally {
       if (id === request) {
-        if (recovery && isCurrent() && recovery.version === getSessionVersion()) {
+        if (draft !== undefined && isCurrent() && recovery?.version === getSessionVersion()) {
           const draftField = root.querySelector<HTMLTextAreaElement>('[data-post-comment-draft]');
           if (draftField) {
-            draftField.value = recovery.draft;
+            draftField.value = draft;
           }
         }
         loadingCard?.removeAttribute('aria-busy');
         busy = false;
-        setRefreshNotice(needsRetry ? { pending: false } : null, () => { void load(); });
+        setRefreshNotice(needsRetry ? { pending: false } : null, retryLoad);
         if (recoverAfterLoad) {
           recoverAfterLoad = false;
           if (active && needsRetry) {
@@ -527,6 +608,7 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
     }
   }, () => active && needsRetry && !root.querySelector('dialog[open]'));
   const handleOffline = () => {
+    viewRequest?.abort();
     offline = true;
     needsRetry = true;
     donateDialog?.setReadOnly(true);
@@ -538,16 +620,17 @@ export function initPost(root: HTMLElement, navigate: Navigate, params: RoutePar
       accessAction.setAttribute('aria-disabled', 'true');
       accessAction.removeAttribute('href');
     }
-    setRefreshNotice({ pending: busy }, () => { void load(); });
+    setRefreshNotice({ pending: busy }, retryLoad);
     if (!busy && disposeBody) {
       void load();
     }
   };
   window.addEventListener('offline', handleOffline);
-  void load();
+  void load({ allowView: true });
 
   return () => {
     active = false;
+    viewRequest?.abort();
     unbindRecovery();
     expiry.destroy();
     window.removeEventListener('offline', handleOffline);

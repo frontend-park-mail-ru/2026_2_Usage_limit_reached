@@ -1,1 +1,1 @@
-export type LinkInsert = (text: string, href: string) => void;
+export type LinkInsert = (href: string, text: string, textChanged: boolean) => void;

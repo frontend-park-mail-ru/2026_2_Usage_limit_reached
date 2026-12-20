@@ -4,7 +4,7 @@ import { bindValidation, setFormError } from '@/modules/validation/bindForm.ts';
 import { validate } from '@/modules/validation/validate.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import type { PostCommentActions } from '@/components/postComments/postCommentActions.types.ts';
-import { COMMENT_ACCESS_CHANGED, COMMENT_ACCESS_CHECK_FAILED, COMMENT_EDIT_CONFLICT, COMMENT_EDIT_ERROR, COMMENT_REPLY_ERROR, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
+import { COMMENT_ACCESS_CHANGED, COMMENT_ACCESS_CHECK_FAILED, COMMENT_EDIT_CONFLICT, COMMENT_EDIT_ERROR, COMMENT_PARENT_DELETED, COMMENT_REPLY_ERROR, COMMENT_SCHEMA, COMMENT_SEND_ERROR } from './postCommentForm.constants.ts';
 import './postCommentForm.css';
 
 function bindPostCommentForm(
@@ -12,6 +12,7 @@ function bindPostCommentForm(
   sorter: HTMLElement,
   actions: PostCommentActions,
   onPosted: (comment: PostComment, parent?: HTMLElement) => void,
+  onParentDeleted: (parent: HTMLElement, draft: string) => void,
   instanceId: number,
   initialParent?: HTMLElement,
   editing = false,
@@ -130,6 +131,12 @@ function bindPostCommentForm(
     } catch (error) {
       if (active) {
         const apiError = error instanceof ApiError ? error : undefined;
+        if (parent && !edited && apiError?.status === 409 && apiError.code === COMMENT_PARENT_DELETED) {
+          const draft = input.value;
+          close();
+          onParentDeleted(parent, draft);
+          return;
+        }
         if (apiError?.status === 409 && apiError.code === 'access_changed') {
           const draft = input.value;
           input.readOnly = true;
@@ -167,11 +174,12 @@ export function bindPostCommentForms(
   sorter: HTMLElement,
   actions: PostCommentActions,
   onPosted: (comment: PostComment, parent?: HTMLElement) => void,
+  onParentDeleted: (parent: HTMLElement, draft: string) => void,
 ) {
   const mainElement = requireElement<HTMLFormElement>(home, '[data-post-comment-form]');
   const template = mainElement.cloneNode(true) as HTMLFormElement;
   let nextId = 0;
-  const main = bindPostCommentForm(mainElement, sorter, actions, onPosted, nextId++);
+  const main = bindPostCommentForm(mainElement, sorter, actions, onPosted, onParentDeleted, nextId++);
   const drafts = new Map<string, ReturnType<typeof bindPostCommentForm>>();
 
   const open = (row: HTMLElement, editing: boolean) => {
@@ -182,7 +190,7 @@ export function bindPostCommentForms(
       return;
     }
     const form = template.cloneNode(true) as HTMLFormElement;
-    const draft = bindPostCommentForm(form, sorter, actions, onPosted, nextId++, row, editing, () => {
+    const draft = bindPostCommentForm(form, sorter, actions, onPosted, onParentDeleted, nextId++, row, editing, () => {
       drafts.delete(key);
     });
     drafts.set(key, draft);
