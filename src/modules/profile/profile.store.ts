@@ -1,10 +1,12 @@
-import { profileDispatcher } from './profile.dispatcher.ts';
+import { appDispatcher } from '@/modules/flux/appDispatcher.ts';
 import type { SavedProfileNavigation } from './profile.types.ts';
 
 let saved: SavedProfileNavigation | undefined;
 
-profileDispatcher.register((action) => {
-  saved = action.saved;
+appDispatcher.register((action) => {
+  if (action.type === 'profile/navigation') {
+    saved = action.saved;
+  }
 });
 
 /** Возвращает результат сохранения для синхронного перехода к профилю. */

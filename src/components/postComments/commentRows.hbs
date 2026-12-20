@@ -1,45 +1,65 @@
 {{#each comments}}
   <li class="post-comments__row" data-comment-id="{{id}}" data-comment-author="{{author.nickname}}"
-    data-comment-updated-at="{{updated_at}}" data-replies-count="{{replies_count}}">
+    data-comment-updated-at="{{updated_at}}" data-comment-depth="{{depth}}" data-comment-parent-id="{{parent_id}}"
+    data-comment-deleted="{{deleted}}" data-thread-replies-count="{{thread_replies_count}}" data-direct-replies-count="{{replies_count}}">
     {{#if deleted}}
-      <span aria-hidden="true"></span>
-      <p class="post-comments__text">Комментарий удалён</p>
+      <span class="post-comments__avatar post-comments__avatar_deleted" aria-hidden="true">–</span>
+      <div class="post-comments__deleted-copy">
+        <p class="post-comments__author">Удалено</p>
+        {{#if has_replies}}<p>Ответы доступны ниже</p>{{/if}}
+      </div>
     {{else}}
+      {{#if authorHref}}<a class="post-comments__avatar-link" href="{{authorHref}}" aria-label="Профиль {{author.nickname}}" data-link>{{/if}}
       <img class="post-comments__avatar" src="{{avatarUrl}}" alt="" width="36" height="36" data-avatar>
+      {{#if authorHref}}</a>{{/if}}
       <div class="post-comments__comment">
         <div class="post-comments__comment-header">
           <div class="post-comments__meta">
-            <p class="post-comments__author">{{author.nickname}}</p>
+            <p class="post-comments__author">{{#if authorHref}}<a class="post-comments__profile-link" href="{{authorHref}}" data-link>{{author.nickname}}</a>{{else}}{{author.nickname}}{{/if}}</p>
+            {{#if isPostAuthor}}<span class="post-comments__author-badge">Автор</span>{{/if}}
+            {{#if can_edit}}<span class="post-comments__edit-label">Редактирование</span>{{/if}}
             <time datetime="{{created_at}}">{{dateLabel}}</time>
           </div>
           {{#if menuItems}}
             {{> actionMenu id=menuId label="Действия с комментарием" items=menuItems className="post-comments__menu"}}
           {{/if}}
         </div>
-        {{#if replyTo}}<p class="post-comments__address">↶ {{replyTo}}</p>{{/if}}
+        {{#if replyTo}}
+          <p class="post-comments__address"><img src="/assets/post/reply.svg" width="14" height="14" alt=""> <span>{{replyTo}}</span></p>
+        {{/if}}
         <p class="post-comments__text" data-comment-text>{{text}}</p>
         <div class="post-comments__row-actions" data-like-count="{{likes_count}}">
           {{#if ../canComment}}
             {{> likeButton liked=liked_by_me count=likes_count className="post-comments__like"}}
             <button class="post-comments__action" type="button" data-comment-reply>Ответить</button>
           {{else}}
-            <span class="like-button post-comments__like" role="img" aria-label="Лайков: {{likes_count}}">
+            <a class="like-button post-comments__like" href="{{../loginHref}}" aria-label="Войти, чтобы поставить лайк. Лайков: {{likes_count}}" data-link>
               <span class="like-button__count" aria-hidden="true">{{likes_count}}</span>
-            </span>
+            </a>
+            <a class="post-comments__action" href="{{../loginHref}}" data-link>Ответить</a>
           {{/if}}
         </div>
       </div>
+      {{#if can_delete}}
+        <div class="post-comments__delete-error" data-comment-delete-error hidden>
+          <span class="post-comments__delete-error-icon" aria-hidden="true">!</span>
+          <p role="alert">Не удалось удалить комментарий</p>
+          <button class="post-comments__action" data-comment-delete-retry type="button">Повторить</button>
+        </div>
+      {{/if}}
     {{/if}}
-    <div class="post-comments__thread" id="comment-replies-{{id}}" data-replies-branch hidden>
-      <ul class="post-comments__list" data-replies-list role="list"></ul>
-      <p data-replies-loading role="status" hidden>Загрузка…</p>
-      <div class="post-comments__feedback" data-replies-error hidden>
-        <p class="post-comments__message" role="alert">Не удалось загрузить ответы</p>
-        <button class="post-comments__action" type="button" data-replies-retry>Повторить</button>
+    {{#unless depth}}
+      <div class="post-comments__thread" id="comment-replies-{{id}}" data-replies-branch hidden>
+        <ul class="post-comments__list" data-replies-list role="list"></ul>
+        <p data-replies-loading role="status" hidden>Загрузка…</p>
+        <div class="post-comments__feedback" data-replies-error hidden>
+          <p class="post-comments__message" role="alert">Не удалось загрузить ответы</p>
+          <button class="post-comments__action" type="button" data-replies-retry>Повторить</button>
+        </div>
+        <button class="post-comments__action" type="button" data-replies-more hidden>Показать ещё</button>
       </div>
-      <button class="post-comments__action" type="button" data-replies-more hidden>Показать ещё ответы</button>
-    </div>
-    <button class="post-comments__action post-comments__toggle" type="button" data-replies-toggle
-      aria-controls="comment-replies-{{id}}" aria-expanded="false"{{#unless has_replies}} hidden{{/unless}}>{{repliesLabel}}</button>
+      <button class="post-comments__action post-comments__toggle" type="button" data-replies-toggle
+        aria-controls="comment-replies-{{id}}" aria-expanded="false"{{#unless thread_replies_count}} hidden{{/unless}}>{{repliesLabel}}</button>
+    {{/unless}}
   </li>
 {{/each}}

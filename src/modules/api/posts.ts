@@ -1,7 +1,8 @@
 import { request } from './request.ts';
 import type {
-  CreatedPost, FeedQuery, Post, PostCommentInput, PostCommentLikes, PostCommentListPage, PostCommentMutationResult,
-  PostCommentsPage, PostCommentsSort, PostCommentUpdate, PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
+  CreatedPost, FeedQuery, Post, PostCommentContext, PostCommentInput, PostCommentLikes,
+  PostCommentListPage, PostCommentMutationResult, PostCommentsPage, PostCommentsSort, PostCommentUpdate,
+  PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
 } from './posts.types.ts';
 
 /**
@@ -70,6 +71,10 @@ export const getMyDrafts = (query: PostsQuery) => request<PostsPage>(`/profile/m
  */
 export const getPost = (id: string) => request<Post>(postPath(id));
 
+/** Записывает просмотр опубликованного поста текущим читателем. */
+export const recordPostView = (id: string, signal: AbortSignal) =>
+  request<void>(`${postPath(id)}/views`, { method: 'POST', responseType: 'empty', signal });
+
 /** @throws {ApiError} */
 export const getPostComments = (
   id: string,
@@ -84,12 +89,22 @@ export const getPostComments = (
 /** @throws {ApiError} */
 export const getPostCommentReplies = (
   postId: string,
-  commentId: string,
+  rootCommentId: string,
   sort: PostCommentsSort,
   cursor: string | null,
   signal: AbortSignal,
 ) => request<PostCommentListPage>(
-  `${postPath(postId)}/comments/${encodeURIComponent(commentId)}/replies?${buildPostsQuery({ sort, cursor })}`,
+  `${postPath(postId)}/comments/${encodeURIComponent(rootCommentId)}/replies?${buildPostsQuery({ sort, cursor })}&limit=50`,
+  { signal },
+);
+
+/** @throws {ApiError} */
+export const getPostCommentContext = (
+  postId: string,
+  commentId: string,
+  signal: AbortSignal,
+) => request<PostCommentContext>(
+  `${postPath(postId)}/comments/${encodeURIComponent(commentId)}/context`,
   { signal },
 );
 
