@@ -136,7 +136,9 @@
   display: none;
 }
 
-[data-active-skeleton][data-loading-more] > :nth-child(n+4) { display: none; }
+[data-active-skeleton][data-loading-more] > :nth-child(n+4) {
+  display: none;
+}
 
 [data-active-skeleton] .statistics-skeleton {
   width: min(100%, 108px);

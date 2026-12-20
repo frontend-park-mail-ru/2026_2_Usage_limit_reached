@@ -316,9 +316,13 @@
 }
 
 [data-posts-skeleton-rows][data-loading-more] > :nth-child(n+4),
-[data-posts-skeleton-cards][data-loading-more] > :nth-child(n+2) { display: none; }
+[data-posts-skeleton-cards][data-loading-more] > :nth-child(n+2) {
+  display: none;
+}
 
-[data-posts-skeleton-cards][data-loading-more] { margin-top: 0; }
+[data-posts-skeleton-cards][data-loading-more] {
+  margin-top: 0;
+}
 
 .statistics-posts .statistics-posts__sort-trigger {
   display: none;
