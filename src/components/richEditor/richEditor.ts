@@ -7,6 +7,10 @@ import { BLOCK_LABELS, FORMAT_COMMANDS, INLINE_TAGS, TEXT_BLOCKS } from './richE
 import type { AttachmentPosition, BlockType } from './richEditor.types.ts';
 
 const CARET_PANEL_GAP = 4;
+const LIST_COMMANDS = ['insertUnorderedList', 'insertOrderedList'];
+const LINK_STYLES = [
+  ['strong', 'strong, b'], ['em', 'em, i'], ['u', 'u'], ['s', 's, strike, del'],
+] as const;
 
 /** Редактор текста поста с панелью форматирования. */
 export class RichEditor {
@@ -18,11 +22,16 @@ export class RichEditor {
   private readonly tools: HTMLButtonElement[];
   private readonly blockLabel: HTMLElement;
   private readonly blockOptions: HTMLButtonElement[];
+  private readonly headingHint: HTMLElement;
   private readonly blockMenu: ActionMenu;
   private readonly linkDialog: LinkDialog;
+  private readonly linkButton: HTMLButtonElement;
+  private readonly linkStatus: HTMLElement;
   private readonly onChange: () => void;
   private readonly onFocus: () => void;
   private readonly onInput: () => void;
+  private readonly onFormattingShortcut: (event: KeyboardEvent) => void;
+  private formattingFrame = 0;
   private readonly onPaste: (event: ClipboardEvent) => void;
   private readonly onDrop: (event: DragEvent) => void;
   private readonly onToolbarPointerDown: (event: PointerEvent) => void;
@@ -51,13 +60,17 @@ export class RichEditor {
     this.toolbar = requireElement<HTMLElement>(root, '.rich-editor__toolbar');
     this.tools = [...this.toolbar.querySelectorAll<HTMLButtonElement>('[data-command]')];
     this.blockLabel = requireElement<HTMLElement>(root, '[data-block-label]');
+    this.headingHint = requireElement<HTMLElement>(root, '[data-heading-hint]');
     this.blockOptions = [...root.querySelectorAll<HTMLButtonElement>('.rich-editor__block-option')];
     this.blockMenu = new ActionMenu(requireElement<HTMLElement>(root, '.rich-editor__block'), (block) => this.setBlock(block), 'start');
     this.linkDialog = linkDialog;
+    this.linkButton = requireElement<HTMLButtonElement>(root, '[data-link-button]');
+    this.linkStatus = requireElement<HTMLElement>(root, '[data-link-selection-status]');
     this.onChange = onChange;
 
     this.onFocus = this.ensureParagraph.bind(this);
     this.onInput = this.handleInput.bind(this);
+    this.onFormattingShortcut = this.handleFormattingShortcut.bind(this);
     this.onPaste = this.handlePaste.bind(this);
     this.onDrop = (event) => event.preventDefault();
     this.onToolbarPointerDown = (event) => event.preventDefault();
@@ -68,6 +81,7 @@ export class RichEditor {
     document.execCommand('defaultParagraphSeparator', false, 'p');
     this.content.addEventListener('focus', this.onFocus);
     this.content.addEventListener('input', this.onInput);
+    this.content.addEventListener('keydown', this.onFormattingShortcut);
     this.content.addEventListener('paste', this.onPaste);
     this.content.addEventListener('drop', this.onDrop);
     this.toolbar.addEventListener('pointerdown', this.onToolbarPointerDown);
@@ -323,6 +337,8 @@ export class RichEditor {
     this.blockMenu.destroy();
     this.content.removeEventListener('focus', this.onFocus);
     this.content.removeEventListener('input', this.onInput);
+    this.content.removeEventListener('keydown', this.onFormattingShortcut);
+    cancelAnimationFrame(this.formattingFrame);
     this.content.removeEventListener('paste', this.onPaste);
     this.content.removeEventListener('drop', this.onDrop);
     this.toolbar.removeEventListener('pointerdown', this.onToolbarPointerDown);
@@ -362,6 +378,7 @@ export class RichEditor {
 
   /** Ввод текста. */
   private handleInput(): void {
+    this.linkStatus.textContent = '';
     this.ensureParagraph();
     this.content.querySelectorAll('[data-editor-empty-paragraph]').forEach((paragraph) => {
       if (paragraph.textContent?.trim()) {
@@ -394,7 +411,11 @@ export class RichEditor {
     if (!(event.target instanceof Element)) {
       return;
     }
-    const command = event.target.closest<HTMLElement>('[data-command]')?.dataset.command;
+    const tool = event.target.closest<HTMLElement>('[data-command]');
+    if (tool?.getAttribute('aria-disabled') === 'true') {
+      return;
+    }
+    const command = tool?.dataset.command;
     if (command && FORMAT_COMMANDS.includes(command)) {
       this.format(command);
     } else if (event.target.closest('[data-link-button]')) {
@@ -435,28 +456,88 @@ export class RichEditor {
     return panel.top < lineBottom && panel.bottom > lineTop ? Math.max(viewportTop, panel.bottom) : viewportTop;
   }
 
+  /** Считывает состояние панели после обработки сочетания браузером. */
+  private handleFormattingShortcut(event: KeyboardEvent): void {
+    if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey
+      || event.isComposing || !['KeyB', 'KeyI', 'KeyU'].includes(event.code)) {
+      return;
+    }
+    const selection = document.getSelection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    if (event.code === 'KeyB' && this.touchesBlock(range, 'h3')) {
+      event.preventDefault();
+      this.savedRange = range;
+      this.format('bold');
+      return;
+    }
+    cancelAnimationFrame(this.formattingFrame);
+    this.formattingFrame = requestAnimationFrame(() => {
+      if (document.activeElement === this.content) {
+        this.updateToolbar();
+      }
+    });
+  }
+
+  /** Учитывает полные и частичные блоки, включая пустые пункты списка. */
+  private touchesBlock(range: Range | null, selector: 'h3' | 'li'): boolean {
+    if (!range) {
+      return false;
+    }
+    return [...this.content.querySelectorAll(selector)].some((block) => range.intersectsNode(block));
+  }
+
   /** Показывает, какое оформление стоит под курсором. */
   private updateToolbar(): void {
     const range = this.savedRange;
+    const heading = this.touchesBlock(range, 'h3');
+    const editingLink = Boolean(this.getLinkSelection(range).link);
+    this.linkButton.setAttribute('aria-pressed', String(editingLink));
+    this.linkButton.setAttribute('aria-label', editingLink ? 'Редактировать ссылку' : 'Добавить ссылку');
     for (const tool of this.tools) {
       const command = tool.dataset.command ?? '';
-      const tag = INLINE_TAGS[command];
-      const isActive = tag && range && !range.collapsed
+      const headingBold = command === 'bold' && heading;
+      const tag = headingBold ? 'strong' : INLINE_TAGS[command];
+      if (command === 'bold') {
+        tool.setAttribute('aria-disabled', String(headingBold && !!range?.collapsed));
+      } else if (LIST_COMMANDS.includes(command)) {
+        tool.setAttribute('aria-disabled', String(heading));
+      }
+      if (tag === 'u') {
+        if (editingLink) {
+          tool.setAttribute('aria-disabled', 'true');
+          tool.setAttribute('aria-description', 'Подчёркивание ссылки задаётся её оформлением');
+        } else {
+          tool.removeAttribute('aria-disabled');
+          tool.removeAttribute('aria-description');
+        }
+      }
+      const isActive = headingBold && range?.collapsed ? false
+        : tag && range && (!range.collapsed || (tag === 'u' && editingLink))
         ? isInlineTagActive(this.content, range, tag)
         : document.queryCommandState(command);
       tool.setAttribute('aria-pressed', String(isActive));
     }
-    const block: BlockType = document.queryCommandValue('formatBlock').toLowerCase() === 'h3' ? 'h3' : 'p';
+    const block: BlockType = heading ? 'h3' : 'p';
+    const inList = this.touchesBlock(range, 'li');
+    this.headingHint.hidden = !inList;
     this.blockLabel.textContent = BLOCK_LABELS[block];
     for (const option of this.blockOptions) {
       option.setAttribute('aria-checked', String(option.dataset.action === block));
+      if (option.dataset.action === 'h3') {
+        option.setAttribute('aria-disabled', String(inList));
+        if (inList) {
+          option.setAttribute('aria-describedby', this.headingHint.id);
+        } else {
+          option.removeAttribute('aria-describedby');
+        }
+      }
     }
   }
 
   /** Возвращает фокус и выделение в поле. */
-  private restoreSelection(): void {
+  private restoreSelection(force = false): void {
     const selection = document.getSelection();
-    if (document.activeElement === this.content && selection?.rangeCount && this.content.contains(selection.anchorNode)) {
+    if (!force && document.activeElement === this.content && selection?.rangeCount && this.content.contains(selection.anchorNode)) {
       return;
     }
     this.content.focus();
@@ -482,33 +563,58 @@ export class RichEditor {
   }
 
   /**
-   * Применяет кнопку оформления: подчёркивание и зачёркивание без execCommand.
+   * Применяет явное строчное оформление к выделению.
    * @param command
    */
   private format(command: string): void {
-    const tag = INLINE_TAGS[command];
     const range = this.savedRange;
+    const heading = this.touchesBlock(range, 'h3');
+    if (heading && LIST_COMMANDS.includes(command)) {
+      return;
+    }
+    const headingBold = command === 'bold' && heading;
+    if (headingBold && range?.collapsed) {
+      return;
+    }
+    const tag = headingBold ? 'strong' : INLINE_TAGS[command];
     if (!tag || !range || range.collapsed) {
       this.run(command);
       return;
     }
     const start = getTextOffset(this.content, range.startContainer, range.startOffset);
     const end = getTextOffset(this.content, range.endContainer, range.endOffset);
-    const draft = this.content.cloneNode(true) as HTMLElement;
-    toggleInlineTag(draft, createTextRange(draft, start, end), tag);
-    const drafts = [...draft.querySelectorAll<HTMLElement>(TEXT_BLOCKS)];
-    const blocks = [...this.content.querySelectorAll<HTMLElement>(TEXT_BLOCKS)];
-    this.content.focus();
-    blocks.forEach((block, index) => {
-      const html = drafts[index]?.innerHTML;
-      if (html !== undefined && html !== block.innerHTML) {
-        this.replaceBlockContent(block, html);
+    if (headingBold && this.spansTextBlocks(range)) {
+      this.restoreSelection();
+      this.content.classList.add('rich-editor__content_formatting-bold');
+      try {
+        document.execCommand('bold');
+      } finally {
+        this.content.classList.remove('rich-editor__content_formatting-bold');
       }
-    });
+    } else {
+      const draft = this.content.cloneNode(true) as HTMLElement;
+      toggleInlineTag(draft, createTextRange(draft, start, end), tag);
+      const selector = headingBold ? 'p, h3, li:not(:has(h3))' : TEXT_BLOCKS;
+      const drafts = [...draft.querySelectorAll<HTMLElement>(selector)];
+      const blocks = [...this.content.querySelectorAll<HTMLElement>(selector)];
+      this.content.focus();
+      blocks.forEach((block, index) => {
+        const html = drafts[index]?.innerHTML;
+        if (html !== undefined && html !== block.innerHTML) {
+          this.replaceBlockContent(block, html);
+        }
+      });
+    }
     this.savedRange = createTextRange(this.content, start, end);
     document.getSelection()?.removeAllRanges();
     document.getSelection()?.addRange(this.savedRange);
     this.updateToolbar();
+  }
+
+  private spansTextBlocks(range: Range): boolean {
+    const findBlock = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest(TEXT_BLOCKS);
+    const start = findBlock(range.startContainer);
+    return !start || start !== findBlock(range.endContainer);
   }
 
   /**
@@ -529,23 +635,133 @@ export class RichEditor {
    * @param block
    */
   private setBlock(block: string): void {
-    if (Object.hasOwn(BLOCK_LABELS, block)) {
+    if (Object.hasOwn(BLOCK_LABELS, block) && !(block === 'h3' && this.touchesBlock(this.savedRange, 'li'))) {
       this.run('formatBlock', `<${block}>`);
     }
   }
 
-  /** Открывает окно ссылки с выделенным текстом. */
+  /** Определяет блоки и ссылки по тексту, который действительно попал в выделение. */
+  private getLinkSelection(range: Range | null) {
+    const blocks = new Set<Element>();
+    const links = new Set<Element | null>();
+    if (range?.collapsed) {
+      const start = range.startContainer;
+      links.add((start instanceof Element ? start : start.parentElement)?.closest('a[href]') ?? null);
+    } else if (range) {
+      const walker = document.createTreeWalker(this.content, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!range.intersectsNode(node)) {
+          continue;
+        }
+        const start = node === range.startContainer ? range.startOffset : 0;
+        const end = node === range.endContainer ? range.endOffset : node.textContent!.length;
+        if (start >= end) {
+          continue;
+        }
+        const block = node.parentElement?.closest(`${TEXT_BLOCKS}, div`) ?? this.content;
+        if (block === this.content && !node.textContent?.trim()) {
+          continue;
+        }
+        blocks.add(block);
+        links.add(node.parentElement?.closest('a[href]') ?? null);
+      }
+    }
+    const link = links.size === 1 ? links.values().next().value : null;
+    return { multipleBlocks: blocks.size > 1, link: link instanceof HTMLAnchorElement ? link : null };
+  }
+
+  /** Переносит на новую подпись оформление, общее для всех её текстовых узлов. */
+  private replaceLinkText(link: HTMLAnchorElement, text: string): void {
+    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent) {
+        nodes.push(node as Text);
+      }
+    }
+    let content: Node = document.createTextNode(text);
+    for (const [tag, selector] of LINK_STYLES) {
+      if (nodes.length && nodes.every((node) => link.contains(node.parentElement?.closest(selector) ?? null))) {
+        const wrapper = document.createElement(tag);
+        wrapper.append(content);
+        content = wrapper;
+      }
+    }
+    link.replaceChildren(content);
+  }
+
+  /** Меняет одну ссылку через историю редактора, сохраняя её обрамление. */
+  private editLink(existing: HTMLAnchorElement, range: Range, href: string | null, text?: string): void {
+    this.savedRange = range;
+    this.restoreSelection(true);
+    if (text === undefined && href === existing.getAttribute('href')) {
+      return;
+    }
+    const start = getTextOffset(existing, range.startContainer, range.startOffset);
+    const end = getTextOffset(existing, range.endContainer, range.endOffset);
+    const block = existing.closest<HTMLElement>(TEXT_BLOCKS) ?? this.content;
+    const offset = getTextOffset(block, existing, 0);
+    const index = [...block.querySelectorAll('a')].indexOf(existing);
+    const draft = block.cloneNode(true) as HTMLElement;
+    const edited = draft.querySelectorAll('a')[index];
+    if (href === null) {
+      edited.replaceWith(...edited.childNodes);
+    } else {
+      edited.setAttribute('href', href);
+      if (text !== undefined) {
+        this.replaceLinkText(edited, text);
+      }
+    }
+    this.replaceBlockContent(block, draft.innerHTML);
+    const link = block.querySelectorAll('a')[index];
+    if (href === null) {
+      this.savedRange = createTextRange(block, offset + start, offset + end);
+    } else if (link && text === undefined) {
+      this.savedRange = createTextRange(link, start, end);
+    } else if (link) {
+      const caret = document.createRange();
+      caret.setStartAfter(link);
+      caret.collapse(true);
+      this.savedRange = caret;
+    }
+    this.restoreSelection(true);
+    this.updateToolbar();
+  }
+
+  /** Открывает окно для выделения или для ссылки под курсором. */
   private openLinkDialog(): void {
     const range = this.savedRange?.cloneRange() ?? null;
-    this.linkDialog.open(range?.toString() ?? '', (text, href) => {
+    const { multipleBlocks, link: existing } = this.getLinkSelection(range);
+    this.linkStatus.textContent = '';
+    if (multipleBlocks) {
+      this.restoreSelection(true);
+      this.linkStatus.textContent = 'Выделите текст в одном абзаце или пункте списка';
+      return;
+    }
+    const text = existing?.textContent ?? (!range || range.collapsed ? '' : undefined);
+    const values = {
+      text,
+      href: existing?.getAttribute('href') ?? undefined,
+      remove: existing && range ? () => this.editLink(existing, range, null) : undefined,
+    };
+    this.linkDialog.open(values, (href, caption, textChanged) => {
+      if (existing && range) {
+        this.editLink(existing, range, href, textChanged ? caption : undefined);
+        return;
+      }
       this.savedRange = range;
+      this.restoreSelection(true);
+      if (range && !range.collapsed) {
+        this.run('createLink', href);
+        return;
+      }
       const link = document.createElement('a');
       link.href = href;
-      link.textContent = text;
+      link.textContent = caption;
       this.run('insertHTML', sanitizeHtml(link.outerHTML));
     }, () => {
       this.savedRange = range;
-      this.restoreSelection();
+      this.restoreSelection(true);
     });
   }
 }

@@ -28,6 +28,7 @@ export interface PostPreview {
   offline_cache_until?: string | null;
   cover_url?: string | null;
   likes_count: number;
+  comments_count?: number;
   liked_by_user: boolean;
   published_or_updated_at: string | null;
 }
@@ -39,18 +40,49 @@ export interface PostsPage {
 
 export type PostCommentsSort = 'popular' | 'new' | 'old';
 
-export interface PostComment {
+export interface PostCommentLikes {
+  likes_count: number;
+  liked_by_me: boolean;
+}
+
+export interface PostComment extends PostCommentLikes {
   id: string;
+  parent_id: string | null;
   author: PostAuthor | null;
   text: string;
   created_at: string;
+  updated_at: string;
   deleted: boolean;
+  has_replies: boolean;
+  replies_count: number;
 }
 
-export interface PostCommentsPage {
-  items: PostComment[];
+export interface ListedPostComment extends PostComment {
+  can_edit: boolean;
+  can_delete: boolean;
+}
+
+export interface PostCommentListPage {
+  items: ListedPostComment[];
   next_cursor: string | null;
+}
+
+export interface ListedRootComment extends ListedPostComment {
+  parent_id: null;
+  thread_replies_count: number;
+}
+
+export interface PostCommentsPage extends PostCommentListPage {
+  items: ListedRootComment[];
   total_count: number;
+}
+
+export interface PostCommentContext {
+  root: ListedRootComment;
+  ancestors: ListedPostComment[];
+  comment: ListedPostComment;
+  depth: number;
+  reply_to: { author: Pick<PostAuthor, 'nickname'> | null } | null;
 }
 
 export interface PostCommentInput {
@@ -58,7 +90,12 @@ export interface PostCommentInput {
   parent_id?: string | null;
 }
 
-export interface CreatedPostComment {
+export interface PostCommentUpdate {
+  text: string;
+  last_updated_at: string;
+}
+
+export interface PostCommentMutationResult {
   id: string;
   post_id: string;
   user_id: string;
