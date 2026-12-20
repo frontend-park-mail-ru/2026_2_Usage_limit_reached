@@ -1,4 +1,6 @@
 .income-chart {
+  --income-subscriptions-color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  --income-donations-color: var(--color-primary);
   --income-plot-height: 241px;
   --income-axis-width: 64px;
   margin-top: 24px;
@@ -24,6 +26,7 @@
 }
 
 .income-chart__body {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(var(--income-axis-width), max-content) minmax(0, 1fr);
   column-gap: 12px;
@@ -31,6 +34,24 @@
   color: color-mix(in srgb, var(--color-text) 80%, transparent);
   font-size: 14px;
   line-height: 16px;
+}
+
+.income-chart__body:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 4px;
+}
+
+.income-chart__selection {
+  fill: color-mix(in srgb, var(--color-text) 8%, transparent);
+  pointer-events: none;
+}
+
+.income-chart__selection[hidden] {
+  display: none;
+}
+
+.income-chart .statistics-chart-tooltip__list li {
+  grid-template-columns: 8px minmax(0, 1fr) fit-content(115px);
 }
 
 .statistics-income__total-placeholder {
@@ -73,11 +94,11 @@
 .income-chart__segment {
   x: max(20%, calc(50% - 16px));
   width: min(60%, 32px);
-  fill: var(--color-primary);
+  fill: var(--income-donations-color);
 }
 
 .income-chart__segment_subscriptions {
-  fill: color-mix(in srgb, var(--color-text) 80%, transparent);
+  fill: var(--income-subscriptions-color);
 }
 
 .income-chart__segment_top {
