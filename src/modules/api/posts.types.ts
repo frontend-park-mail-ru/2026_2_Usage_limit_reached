@@ -28,6 +28,7 @@ export interface PostPreview {
   offline_cache_until?: string | null;
   cover_url?: string | null;
   likes_count: number;
+  comments_count?: number;
   liked_by_user: boolean;
   published_or_updated_at: string | null;
 }
@@ -39,7 +40,12 @@ export interface PostsPage {
 
 export type PostCommentsSort = 'popular' | 'new' | 'old';
 
-export interface PostComment {
+export interface PostCommentLikes {
+  likes_count: number;
+  liked_by_me: boolean;
+}
+
+export interface PostComment extends PostCommentLikes {
   id: string;
   parent_id: string | null;
   author: PostAuthor | null;
@@ -61,8 +67,22 @@ export interface PostCommentListPage {
   next_cursor: string | null;
 }
 
+export interface ListedRootComment extends ListedPostComment {
+  parent_id: null;
+  thread_replies_count: number;
+}
+
 export interface PostCommentsPage extends PostCommentListPage {
+  items: ListedRootComment[];
   total_count: number;
+}
+
+export interface PostCommentContext {
+  root: ListedRootComment;
+  ancestors: ListedPostComment[];
+  comment: ListedPostComment;
+  depth: number;
+  reply_to: { author: Pick<PostAuthor, 'nickname'> | null } | null;
 }
 
 export interface PostCommentInput {

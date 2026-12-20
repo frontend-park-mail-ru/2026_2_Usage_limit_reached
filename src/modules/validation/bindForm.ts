@@ -24,6 +24,16 @@ export const setFieldError = (form: HTMLFormElement, name: string, error: string
   input.classList.toggle(INVALID_CLASS, !!error);
   input.setAttribute('aria-invalid', String(!!error));
   errorEl.textContent = error ?? '';
+
+  const hint = input.closest('.form-field')?.querySelector('.form-field__hint');
+  if (hint?.id) {
+    const descriptions = (input.getAttribute('aria-describedby') ?? '').split(/\s+/u)
+      .filter((id) => id && id !== hint.id);
+    if (!error) {
+      descriptions.unshift(hint.id);
+    }
+    input.setAttribute('aria-describedby', descriptions.join(' '));
+  }
 };
 
 /**
