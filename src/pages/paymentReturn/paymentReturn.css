@@ -1,0 +1,121 @@
+.payment-return {
+  max-width: 704px;
+  margin-inline: auto;
+  padding: 48px 16px;
+  color: var(--color-text);
+}
+
+.payment-return__back {
+  color: inherit;
+  font-size: 14px;
+}
+
+.payment-return__title {
+  margin: 24px 0;
+  font-size: 32px;
+  line-height: 40px;
+}
+
+.payment-return__card {
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--color-white);
+}
+
+.payment-return__summary {
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.payment-return__status {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f2f2f3;
+}
+
+.payment-return__heading,
+.payment-return__detail {
+  margin: 0;
+}
+
+.payment-return__detail {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.payment-return__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.payment-return__actions [hidden] {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .payment-return {
+    padding-top: 0;
+  }
+
+  .payment-return__header {
+    margin-inline: -16px;
+    padding: 16px;
+    background: var(--color-white);
+  }
+
+  .payment-return__title {
+    margin: 16px 0;
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  .payment-return__card {
+    padding: 16px;
+  }
+
+  .payment-return__actions {
+    flex-direction: column;
+  }
+}
+
+.payment-return__card[data-upgrade-paid] .payment-return__summary {
+  margin-bottom: 8px;
+}
+
+.payment-return__upgrade-tier {
+  margin: 0 0 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.payment-return__upgrade-price {
+  margin: 0;
+  font-size: 24px;
+  line-height: 29px;
+}
+
+[data-upgrade-paid] [data-payment-status] {
+  margin-top: 16px;
+  padding: 16px 0 0 52px;
+  border-top: 1px solid var(--color-input-border);
+  border-radius: 0;
+  background: url('/assets/donateDialog/check.svg') 12px 20px / 16px no-repeat;
+  overflow-wrap: anywhere;
+}
+
+[data-upgrade-paid] .payment-return__actions a[data-payment-back] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  height: auto;
+  padding: 8px 16px;
+  line-height: 20px;
+}
+
+@media (min-width: 721px) {
+  [data-upgrade-paid] .payment-return__actions a[data-payment-back] {
+    width: 224px;
+  }
+}

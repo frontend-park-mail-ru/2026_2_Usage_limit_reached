@@ -1,5 +1,5 @@
 import { getPostCommentReplies } from '@/modules/api/posts.ts';
-import type { PostComment, PostCommentsSort } from '@/modules/api/posts.types.ts';
+import type { PostComment, PostCommentContext, PostCommentsSort } from '@/modules/api/posts.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import type { CommentRows, ThreadCommentRow, ThreadParent, ThreadReplyLayout } from './postCommentThreads.types.ts';
 
@@ -103,7 +103,7 @@ export function bindCommentThreads(
     button.setAttribute('aria-expanded', String(show));
     button.textContent = repliesLabel(Number(parent.dataset.threadRepliesCount), show);
     if (show && (!cursors.has(panel) || refreshPages.has(panel))) {
-      void load(parent, panel, pages);
+      return load(parent, panel, pages);
     }
   };
 
@@ -123,6 +123,25 @@ export function bindCommentThreads(
     }
   };
   return {
+    async showContext(root: HTMLElement, context: PostCommentContext, readStarted: number) {
+      const panel = requireElement(root, ':scope > [data-replies-branch]');
+      const list = requireElement(panel, ':scope > [data-replies-list]');
+      let previous: PostComment = context.root;
+      const ancestors = context.ancestors.map((item, index): ThreadCommentRow => {
+        const depth = context.depth - context.ancestors.length + index === 1 ? 1 : 2;
+        const parent = previous;
+        previous = item;
+        const layout: ThreadReplyLayout = item.parent_id === parent.id
+          ? replyLayout({ depth: depth === 1 ? 0 : 1, name: parent.author?.nickname ?? '', deleted: parent.deleted })
+          : { depth };
+        return { ...item, ...layout };
+      });
+      const depth = context.depth === 1 ? 1 : 2;
+      const author = context.reply_to?.author;
+      const replyTo = author === null ? 'Удалённый комментарий' : depth === 2 ? author?.nickname : undefined;
+      rows.renderPage(list, [...ancestors, { ...context.comment, depth, replyTo }], readStarted, 'context');
+      await toggle(root, true);
+    },
     openPages(parent: HTMLElement) {
       const panel = requireElement<HTMLElement>(parent, ':scope > [data-replies-branch]');
       return panel.hidden ? 0 : cursors.get(panel)?.pages ?? 1;
