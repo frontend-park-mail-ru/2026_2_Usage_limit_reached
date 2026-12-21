@@ -30,11 +30,11 @@
         <p class="post-comments__text" data-comment-text>{{text}}</p>
         <div class="post-comments__row-actions" data-like-count="{{likes_count}}">
           {{#if ../canComment}}
-            {{> likeButton liked=liked_by_me count=likes_count className="post-comments__like"}}
+            {{> likeButton liked=liked_by_me count=likes_count countLabel=likesCountLabel className="post-comments__like"}}
             <button class="post-comments__action" type="button" data-comment-reply>Ответить</button>
           {{else}}
             <a class="like-button post-comments__like" href="{{../loginHref}}" aria-label="Войти, чтобы поставить лайк. Лайков: {{likes_count}}" data-link>
-              <span class="like-button__count" aria-hidden="true">{{likes_count}}</span>
+              <span class="like-button__count" aria-hidden="true">{{likesCountLabel}}</span>
             </a>
             <a class="post-comments__action" href="{{../loginHref}}" data-link>Ответить</a>
           {{/if}}

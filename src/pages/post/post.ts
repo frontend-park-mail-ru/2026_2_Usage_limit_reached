@@ -1,6 +1,7 @@
 import postTemplate from './post.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
+import { formatCompactCount } from '@/utils/helpers/compactCount.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
 import { addPostSourceToLinks, getPostReturnPath, getPostReturnSource, getUnavailableBackLink, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
@@ -69,6 +70,7 @@ function buildViewModel(post: Post, isOwner: boolean) {
     dateLabel: publishedAt ? formatPostDate(publishedAt) : '',
     title: post.title,
     likesCount: post.likes_count,
+    likesCountLabel: formatCompactCount(post.likes_count),
     liked: post.liked_by_user,
     isOwner,
     menuItems: POST_MENU_ITEMS,

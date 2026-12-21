@@ -1,6 +1,7 @@
 import type { Post, PostPreview } from '@/modules/api/posts.types.ts';
 import type { NavigationPath } from '@/app/paths.ts';
 import { formatDraftDate, formatPostDate } from '@/utils/helpers/posts.ts';
+import { formatCompactCount } from '@/utils/helpers/compactCount.ts';
 import { htmlToText } from '@/modules/sanitize/sanitize.ts';
 import { DRAFT_MENU_ITEMS } from './postCard.constants.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
@@ -32,6 +33,7 @@ export function buildPostCard(item: PostPreview, href: NavigationPath, isDraft =
     locked: item.locked,
     isDraft,
     likesCount: item.likes_count,
+    likesCountLabel: formatCompactCount(item.likes_count ?? 0),
     liked: item.liked_by_user,
     hasLikesCount: item.likes_count !== undefined,
     commentsCount: item.comments_count,

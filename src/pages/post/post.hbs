@@ -78,15 +78,15 @@
       </label>
     {{/if}}
     {{#unless offline}}
-      <footer class="post-page__footer">{{> likeButton liked=liked count=likesCount}}</footer>
+      <footer class="post-page__footer">{{> likeButton liked=liked count=likesCount countLabel=likesCountLabel}}</footer>
     {{/unless}}
     {{else}}
     <div class="rich-text post-page__body" data-post-body></div>
     <footer class="post-page__footer">
       {{#if offline}}
-        <span class="post-page__stat post-page__stat-likes{{#if liked}} post-page__stat_liked{{/if}}" aria-label="{{#if liked}}Вы поставили лайк. {{/if}}Лайков: {{likesCount}}">{{likesCount}}</span>
+        <span class="post-page__stat post-page__stat-likes{{#if liked}} post-page__stat_liked{{/if}}" aria-label="{{#if liked}}Вы поставили лайк. {{/if}}Лайков: {{likesCount}}">{{likesCountLabel}}</span>
       {{else}}
-      {{> likeButton liked=liked count=likesCount}}
+      {{> likeButton liked=liked count=likesCount countLabel=likesCountLabel}}
       {{#unless isOwner}}
         <button class="button button_view_primary button_borderless post-page__donate" type="button" data-donate>Пожертвовать</button>
       {{/unless}}

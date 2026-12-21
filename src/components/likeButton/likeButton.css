@@ -21,16 +21,15 @@
 .like-button::before {
   content: '';
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   background-color: currentColor;
   mask: var(--like-icon) center / min(100%, 20px) auto no-repeat;
 }
 
 .like-button__count {
-  min-width: 2em;
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  white-space: nowrap;
 }
 
 .like-button_liked {

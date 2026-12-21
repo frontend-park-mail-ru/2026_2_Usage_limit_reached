@@ -1,4 +1,5 @@
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { formatCompactCount } from '@/utils/helpers/compactCount.ts';
 import type { PostLikes } from '@/modules/api/posts.types.ts';
 
 /** Кнопка лайка */
@@ -51,6 +52,6 @@ export class LikeButton {
     this.button.classList.toggle('like-button_liked', state.liked_by_user);
     this.button.setAttribute('aria-pressed', String(state.liked_by_user));
     this.button.setAttribute('aria-label', `Нравится. Лайков: ${state.likes_count}`);
-    this.count.textContent = String(state.likes_count);
+    this.count.textContent = formatCompactCount(state.likes_count);
   }
 }

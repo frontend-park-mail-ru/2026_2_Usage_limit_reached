@@ -1,5 +1,6 @@
 import { showToast } from '@/components/toast/toast.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
+import { formatCompactCount } from '@/utils/helpers/compactCount.ts';
 import type { PostCommentLikes } from '@/modules/api/posts.types.ts';
 import type { PostCommentActions } from './postCommentActions.types.ts';
 
@@ -27,7 +28,7 @@ export function bindPostCommentLikes(mount: HTMLElement, like: PostCommentAction
         current.classList.toggle('like-button_liked', result.liked_by_me);
         current.setAttribute('aria-pressed', String(result.liked_by_me));
         current.setAttribute('aria-label', `Нравится. Лайков: ${result.likes_count}`);
-        actions.textContent = String(result.likes_count);
+        actions.textContent = formatCompactCount(result.likes_count);
       }
     } catch {
       if (!lifecycle.signal.aborted) {

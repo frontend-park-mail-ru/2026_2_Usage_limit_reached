@@ -395,6 +395,7 @@
   align-items: center;
   color: var(--post-comments-secondary-text);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .post-comments__row-actions > .post-comments__action:hover {
@@ -472,10 +473,6 @@
   height: 16px;
 }
 
-.post-comments__like .like-button__count {
-  text-align: start;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .post-comments__like:not([aria-disabled="true"]):hover {
     color: var(--color-primary-hover);
@@ -487,7 +484,7 @@
 }
 
 .post-comments__row-actions[data-like-count="0"] .like-button__count {
-  visibility: hidden;
+  display: none;
 }
 .post-comments__like[role="img"] {
   cursor: default;
