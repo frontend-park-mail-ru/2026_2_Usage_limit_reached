@@ -13,6 +13,7 @@ export const ROUTES = {
   publicProfile: '/users/:username',
   subscription: '/users/:username/subscription',
   settings: '/settings',
+  settingsPayouts: '/settings/payouts',
   settingsTiers: '/settings/tiers',
   settingsTierNew: '/settings/tiers/new',
   settingsTierEdit: '/settings/tiers/:id/edit',

@@ -10,6 +10,7 @@ import { renderBecomeAuthor, initBecomeAuthor } from '@/pages/becomeAuthor/becom
 import { renderPublicProfile, initPublicProfile } from '@/pages/profile/publicProfile.ts';
 import { renderSubscription, initSubscription } from '@/pages/subscription/subscription.ts';
 import { renderSettings, initSettings } from '@/pages/settings/settings.ts';
+import { renderPayouts, initPayouts } from '@/pages/payouts/payouts.ts';
 import { renderAuthorTiers, initAuthorTiers } from '@/pages/authorTiers/authorTiers.ts';
 import { renderNewTier, initNewTier, renderEditTier, initEditTier } from '@/pages/authorTiers/newTier.ts';
 import { renderPostEditor, initPostEditor } from '@/pages/postEditor/postEditor.ts';
@@ -50,6 +51,7 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.publicProfile]: { title: 'Профиль', render: renderPublicProfile, init: initPublicProfile, layout: 'sidebar' },
   [ROUTES.subscription]: { title: 'Подписка', render: renderSubscription, init: initSubscription, layout: 'sidebar' },
   [ROUTES.settings]: { title: 'Настройки профиля', render: renderSettings, init: initSettings, layout: 'sidebar' },
+  [ROUTES.settingsPayouts]: { title: 'Выплаты', render: renderPayouts, init: initPayouts, layout: 'sidebar' },
   [ROUTES.settingsTiers]: { title: 'Уровни подписки', render: renderAuthorTiers, init: initAuthorTiers, layout: 'sidebar' },
   [ROUTES.settingsTierNew]: { title: 'Новый уровень', render: renderNewTier, init: initNewTier, layout: 'sidebar' },
   [ROUTES.settingsTierEdit]: { title: 'Редактировать уровень', render: renderEditTier, init: initEditTier, layout: 'sidebar' },
@@ -67,10 +69,12 @@ const PRIVATE_ROUTES: readonly RoutePattern[] = [
   ROUTES.profile, ROUTES.becomeAuthor, ROUTES.settings, ROUTES.settingsTiers, ROUTES.donations, ROUTES.postNew, ROUTES.postEdit,
   ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.statistics,
   ROUTES.notifications, ROUTES.notificationSettings,
+  ROUTES.settingsPayouts,
 ];
 
 const MOBILE_PLAIN_ROUTES: readonly RoutePattern[] = [
   ROUTES.paymentReturn,
+  ROUTES.settingsPayouts,
   ROUTES.postNew, ROUTES.postEdit, ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit,
 ];
 
@@ -275,13 +279,14 @@ export function initRouter(updateRefreshNotice: SetRefreshNotice): () => void {
       return;
     }
     const currentPattern = matchRoute(window.location.pathname)?.pattern;
-    if (viewerChanged && (currentPattern === ROUTES.subscription || currentPattern === ROUTES.paymentReturn)) {
+    if (viewerChanged && (currentPattern === ROUTES.subscription || currentPattern === ROUTES.paymentReturn
+      || currentPattern === ROUTES.settingsPayouts)) {
       renderCurrentRoute();
     } else if (isLoggedOut) {
       navigate(ROUTES.login, { replace: true, force: true });
     } else if ((status === 'unknown' && [ROUTES.profile, ROUTES.settings].some((path) => path === window.location.pathname))
       || ((status === 'unknown' || changedAccount)
-        && [ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.notificationSettings]
+        && [ROUTES.profile, ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.notificationSettings]
           .some((pattern) => pattern === matchRoute(window.location.pathname)?.pattern))) {
       renderCurrentRoute();
     } else {

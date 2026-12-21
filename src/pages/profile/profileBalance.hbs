@@ -1,0 +1,22 @@
+<section class="profile__payout" aria-labelledby="profile-payout-title" data-profile-balance>
+  <div class="profile__payout-content">
+    <h2 class="profile__payout-title" id="profile-payout-title">Баланс</h2>
+    <p class="profile__payout-text" role="status" data-balance-status>Загрузка…</p>
+    <dl class="profile__balance-values" data-balance-values hidden>
+      <div>
+        <dt class="profile__payout-text">Доступно к выводу</dt>
+        <dd data-balance-available></dd>
+      </div>
+      <div>
+        <dt class="profile__payout-text">Выведено</dt>
+        <dd data-balance-withdrawn></dd>
+      </div>
+    </dl>
+    <div data-balance-retry hidden>
+      <button class="button button_view_secondary" type="button">Повторить</button>
+    </div>
+  </div>
+  {{#if payoutsPath}}
+    <a class="button button_view_primary button_borderless profile__payout-button" href="{{payoutsPath}}" data-link>Выплаты</a>
+  {{/if}}
+</section>
