@@ -1,12 +1,30 @@
 import { request } from './request.ts';
-import type { AvatarResponse, AuthorCreationInput, CreatedAuthor, Profile, ProfilePosts, ProfilePostsQuery, ProfileUpdate, PublicProfile } from './profile.types.ts';
-import { DEFAULT_PROFILE_POSTS_QUERY } from './profile.constants.ts';
+import type { AvatarResponse, AuthorCreationInput, CreatedAuthor, Payout, PayoutHistory, PayoutMethodInput, PayoutRequestInput, PayoutSettings, Profile, ProfileBalance, ProfilePosts, ProfilePostsQuery, ProfileUpdate, PublicProfile } from './profile.types.ts';
+import { DEFAULT_PROFILE_POSTS_QUERY, PAYOUT_HISTORY_LIMIT } from './profile.constants.ts';
 
 /**
  * Получает профиль текущего пользователя.
  * @throws {ApiError}
  */
 export const getProfile = () => request<Profile>('/profile/me');
+
+export const getProfileBalance = (signal: AbortSignal) =>
+  request<ProfileBalance>('/profile/me/balance', { signal, cache: 'no-store' });
+
+export const getPayoutSettings = (signal: AbortSignal) =>
+  request<PayoutSettings>('/profile/me/payout-settings', { signal, cache: 'no-store' });
+
+export const bindPayoutMethod = (data: PayoutMethodInput, signal: AbortSignal) =>
+  request<void>('/profile/me/payout-method', { method: 'PUT', data, signal, responseType: 'empty' });
+
+export const revokePayoutMethod = (signal: AbortSignal) =>
+  request<void>('/profile/me/payout-method', { method: 'DELETE', signal, responseType: 'empty' });
+
+export const getPayoutHistory = (signal: AbortSignal) =>
+  request<PayoutHistory>(`/profile/me/payouts?limit=${PAYOUT_HISTORY_LIMIT}`, { signal, cache: 'no-store' });
+
+export const createPayout = (data: PayoutRequestInput, signal: AbortSignal) =>
+  request<Payout>('/profile/me/payouts', { method: 'POST', data, signal });
 
 /** Получает публичный профиль по имени пользователя. */
 export const getPublicProfile = (username: string) =>

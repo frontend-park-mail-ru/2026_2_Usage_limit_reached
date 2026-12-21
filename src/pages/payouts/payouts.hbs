@@ -1,0 +1,42 @@
+<section class="settings" aria-labelledby="payouts-title">
+  <a class="settings__back" href="{{profilePath}}" data-link>← Мой профиль</a>
+  <div class="settings__container">
+    <h1 class="settings__title" id="payouts-title">Выплаты</h1>
+    <div class="settings__card">
+      <p class="settings__hint" role="status" data-payouts-status></p>
+      <div data-payouts-retry hidden>
+        <button class="button button_view_secondary settings__button" type="button">Повторить</button>
+      </div>
+      <div class="payouts__section" data-payout-consent-panel hidden>
+        <label class="payouts__consent">
+          <input class="checkbox" type="checkbox">
+          <span>Согласен привязать карту для получения выплат через ЮKassa</span>
+        </label>
+        <button class="button button_view_primary settings__button" type="button" disabled>Привязать карту</button>
+      </div>
+      <div class="payouts__section" data-payout-widget-panel hidden>
+        <div class="payouts__widget" id="{{widgetId}}"></div>
+        <button class="button button_view_secondary settings__button" type="button">Отмена</button>
+      </div>
+      <div class="payouts__section" data-payout-card hidden>
+        <p class="settings__label" data-payout-mask></p>
+        <button class="button button_view_secondary settings__button" type="button">Отвязать карту</button>
+      </div>
+      {{> confirmDialog id="payout-revoke" title="Отвязать карту для выплат?" hideSubject=true
+        text="Выплаты, которые уже запрошены, продолжат обрабатываться."
+        confirmLabel="Отвязать карту" cancelLabel="Отмена" }}
+    </div>
+    <div class="payouts__author" data-payouts-author hidden>
+      {{{balanceHtml}}}
+      {{{requestHtml}}}
+      <section class="settings__card" aria-labelledby="payout-history-title">
+        <h2 class="settings__label" id="payout-history-title">История выплат</h2>
+        <p class="settings__hint" role="status" data-payout-history-status>Загрузка…</p>
+        <div data-payout-history-list hidden></div>
+        <div data-payout-history-retry hidden>
+          <button class="button button_view_secondary" type="button">Повторить</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
