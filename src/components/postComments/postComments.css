@@ -457,6 +457,9 @@
 }
 
 .post-comments__like {
+  --color-like-background: transparent;
+  --color-like-active-background: transparent;
+
   min-width: 32px;
   height: 24px;
   padding: 0;
@@ -465,17 +468,26 @@
 }
 
 .post-comments__like::before {
-  width: 18px;
-  height: 18px;
-  background-size: contain;
+  width: 16px;
+  height: 16px;
 }
 
-.post-comments__like:not(:hover) {
-  background: transparent;
+.post-comments__like .like-button__count {
+  text-align: start;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .post-comments__like:not([aria-disabled="true"]):hover {
+    color: var(--color-primary-hover);
+  }
+}
+
+.post-comments__like:not([aria-disabled="true"]):active {
+  color: var(--color-primary-pressed);
 }
 
 .post-comments__row-actions[data-like-count="0"] .like-button__count {
-  display: none;
+  visibility: hidden;
 }
 .post-comments__like[role="img"] {
   cursor: default;
