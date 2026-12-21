@@ -1,13 +1,15 @@
-<section class="settings subscription" aria-labelledby="subscription-heading">
+<section class="subscription {{#if paymentLayout}}payment-return{{else}}settings{{/if}}" aria-labelledby="subscription-heading">
   {{#if backHref}}
-    <a class="settings__back{{#unless confirmation}}{{#if postId}} subscription__back-to-post{{/if}}{{/unless}}" href="{{backHref}}" data-link>
+    {{#if paymentLayout}}<header class="payment-return__header">{{/if}}
+    <a class="{{#if paymentLayout}}payment-return__back{{else}}settings__back{{#unless confirmation}}{{#if postId}} subscription__back-to-post{{/if}}{{/unless}}{{/if}}" href="{{backHref}}" data-link>
       ← {{#if confirmation}}К выбору уровня{{else if postId}}К посту{{else}}К профилю автора{{/if}}
     </a>
+    {{#if paymentLayout}}</header>{{/if}}
   {{else if confirmationLoading}}
     <span class="settings__back subscription__back-placeholder" aria-hidden="true">← К выбору уровня</span>
   {{/if}}
-  <div class="settings__container">
-    <h1 class="settings__title{{#if headingPlaceholder}} subscription__heading-placeholder{{/if}}" id="subscription-heading">
+  <div{{#unless paymentLayout}} class="settings__container"{{/unless}}>
+    <h1 class="{{#if paymentLayout}}payment-return__title{{else}}settings__title{{/if}}{{#if headingPlaceholder}} subscription__heading-placeholder{{/if}}" id="subscription-heading">
       {{#if headingPlaceholder}}<span aria-hidden="true">{{headingPlaceholder}}</span><span>{{heading}}</span>{{else}}{{heading}}{{/if}}
     </h1>
     {{#if confirmationLoading}}
@@ -40,18 +42,21 @@
         </div>
       </div>
     {{else if confirmation}}
-      <div class="settings__card subscription__confirmation">
+      <div class="settings__card subscription__confirmation{{#if paymentLayout}} payment-return__card{{/if}}">
         <p>{{author.name}}</p>
-        <p>Уровень «{{confirmation.name}}»</p>
-        {{#if upgrade}}<p{{#if reservedHint}} class="subscription__replacement-reserve"{{/if}}>{{replacement}}</p>{{else if reservedHint}}<div class="subscription__replacement-reserve" aria-hidden="true"></div>{{/if}}
-        <p class="subscription__tier subscription__price">{{confirmation.price}} за 30 дней</p>
-        {{#if reservedHint}}
-          <div class="settings__hint subscription__heading-placeholder">
-            <span aria-hidden="true">{{reservedHint}}</span><span>{{confirmationHint}}</span>
-          </div>
-        {{else}}
-          <p class="settings__hint">{{confirmationHint}}</p>
+        <p{{#if paymentLayout}} class="settings__hint"{{/if}}>{{#if paymentLayout}}Подписка · {{confirmation.name}}{{else}}Уровень «{{confirmation.name}}»{{/if}}</p>
+        {{#if replacement}}{{#if upgrade}}<p>{{replacement}}</p>{{/if}}{{/if}}
+        <p class="{{#if paymentLayout}}payment-return__status{{else}}subscription__tier subscription__price{{/if}}">
+          <span{{#if paymentLayout}} class="subscription__payment-price"{{/if}}>{{confirmation.price}} за 30 дней</span>
+          {{#if paymentLayout}}<span class="payment-return__detail">{{confirmationHint}}</span>{{/if}}
+        </p>
+        {{#if paymentConsent}}
+          <label class="subscription__consent">
+            <input class="checkbox" type="checkbox" data-save-payment-method {{#if pending.body.save_payment_method}}checked{{/if}} {{#if pending}}disabled{{/if}}>
+            <span>Сохранить способ оплаты и продлевать подписку каждые 30 дней</span>
+          </label>
         {{/if}}
+        {{#if paymentLayout}}{{#if postTitle}}<p class="settings__hint">Пост «{{postTitle}}»{{#if upgrade}} · доступ проверим после оплаты{{else}} откроется после оплаты{{/if}}</p>{{/if}}{{/if}}
         {{#if sessionUnknown}}<p role="alert">Не удалось проверить, вошли ли вы в аккаунт</p>{{/if}}
         <p class="tier-form__status" role="status" data-subscription-notice>{{notice}}</p>
         <div class="subscription__actions">
@@ -61,9 +66,9 @@
             <a class="button button_view_primary tier-button" href="{{loginHref}}" data-link>Войти</a>
           {{else}}
             <button class="button button_view_primary tier-button" type="button" data-subscription-confirm
-              {{#unless canConfirm}}disabled{{/unless}}>{{#if upgrade}}Повысить уровень{{else}}Подтвердить подписку{{/if}}</button>
+              {{#unless canConfirm}}disabled{{/unless}}>{{#if pending}}Повторить запрос{{else}}Перейти к оплате{{/if}}</button>
           {{/if}}
-          <a class="button button_view_secondary tier-button subscription__back-button" href="{{backHref}}" data-link>Назад</a>
+          {{#if upgrade}}<a class="button button_view_secondary tier-button subscription__back-button" href="{{backHref}}" data-link>Назад</a>{{/if}}
         </div>
       </div>
     {{else}}

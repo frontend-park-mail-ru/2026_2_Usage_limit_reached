@@ -3,7 +3,7 @@ import { getProfile, getProfilePosts } from '@/modules/api/profile.ts';
 import type { LoginData, SignupData } from '@/modules/api/auth.types.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { invalidateCsrfRequests, notifyCsrfSessionChange, resetCsrfToken } from '@/modules/api/csrf.ts';
-import { authDispatcher } from './auth.dispatcher.ts';
+import { appDispatcher } from '@/modules/flux/appDispatcher.ts';
 import type { SessionContext } from './auth.types.ts';
 import type { Profile, ProfilePostsQuery } from '@/modules/api/profile.types.ts';
 import { captureOfflineToken, captureOfflineClearFallback, clearOfflineCopy, invalidateOfflineCopy, saveOfflineProfile, saveOfflinePosts } from '@/modules/offline/offline.storage.ts';
@@ -37,7 +37,7 @@ export async function expireSession(
   if (notifyTabs) {
     notifyCsrfSessionChange();
   }
-  authDispatcher.dispatch({ type: 'auth/guest' });
+  appDispatcher.dispatch({ type: 'auth/guest' });
   return true;
 }
 
@@ -89,7 +89,7 @@ async function loadSessionProfile(): Promise<Profile | undefined> {
       }
       confirmedSession = Object.freeze({ userId: profile.user.id, offlineToken: saved });
     }
-    authDispatcher.dispatch({ type: 'auth/authenticated', user: { ...profile.user, isAuthor: !!profile.author } });
+  appDispatcher.dispatch({ type: 'auth/authenticated', user: { ...profile.user, isAuthor: !!profile.author } });
     return profile;
   } catch (error) {
     if (!isCurrent()) {
@@ -120,7 +120,7 @@ export function invalidateSessionMemory(): void {
   sessionVersion += 1;
   confirmedSession = undefined;
   resetCsrfToken();
-  authDispatcher.dispatch({ type: 'auth/unknown' });
+  appDispatcher.dispatch({ type: 'auth/unknown' });
 }
 
 /** Инвалидирует только память вкладки после изменения ревизии в другой вкладке. */
@@ -134,7 +134,7 @@ export async function handleOfflineSessionChange(): Promise<void> {
     sessionVersion += 1;
     confirmedSession = undefined;
     resetCsrfToken();
-    authDispatcher.dispatch({ type: 'auth/unknown' });
+    appDispatcher.dispatch({ type: 'auth/unknown' });
   }
 }
 
@@ -274,7 +274,7 @@ async function authenticate(request: () => ReturnType<typeof authApi.login>): Pr
       confirmedSession = undefined;
       pendingChangeVersion = undefined;
       notifyCsrfSessionChange();
-      authDispatcher.dispatch({ type: 'auth/authenticated', user });
+      appDispatcher.dispatch({ type: 'auth/authenticated', user });
     }
   } finally {
     if (pendingChangeVersion === version) {

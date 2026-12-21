@@ -10,7 +10,8 @@
 }
 
 .donate-dialog__step[hidden],
-.donate-dialog__message[hidden] {
+.donate-dialog__message[hidden],
+.donate-dialog__button[hidden] {
   display: none;
 }
 
@@ -108,12 +109,39 @@
   margin-top: -8px;
 }
 
-.donate-dialog__amount {
+.donate-dialog__anonymous {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.donate-dialog__amounts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: baseline;
+  gap: 8px 12px;
+  margin: 0;
   padding-top: 24px;
   border-top: 1px solid var(--color-input-border);
+}
+
+.donate-dialog__amounts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.donate-dialog__amount {
   font-size: 32px;
   font-weight: 500;
   line-height: 39px;
+}
+
+@media (max-width: 480px) {
+  .donate-dialog__amount {
+    font-size: 24px;
+    line-height: 30px;
+  }
 }
 
 .donate-dialog__message {

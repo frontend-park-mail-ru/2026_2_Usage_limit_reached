@@ -29,6 +29,7 @@
   .post-access .select[aria-busy="true"] .select__input,
   .like-access__line,
   .like-access__actions[aria-busy="true"]::after,
+  .notifications__skeleton span,
   .post-editor_skeleton :is(.post-editor__skeleton-heading, .post-editor__skeleton-title div, .post-editor__skeleton-lines span,
     .post-editor__skeleton-media, .post-editor__skeleton-settings span, .post-editor__actions span),
   .settings__skeleton span,

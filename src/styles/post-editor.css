@@ -98,22 +98,53 @@
   height: 16px;
 }
 
-.post-editor__skeleton-back { visibility: hidden; }
+.post-editor__skeleton-back {
+  visibility: hidden;
+}
 
-.post-editor__skeleton-title div { width: min(100%, 490px); height: 25px; }
-.post-editor__skeleton-tools { opacity: 0.45; }
+.post-editor__skeleton-title div {
+  width: min(100%, 490px);
+  height: 25px;
+}
+
+.post-editor__skeleton-tools {
+  opacity: 0.45;
+}
 
 .post-editor_editing .rich-editor__content {
   display: none;
 }
 
-.post-editor__skeleton-lines { display: grid; gap: 12px; padding-block: 17px; }
-.post-editor__skeleton-lines span { height: 12px; }
-.post-editor__skeleton-lines span:nth-child(2) { width: 82%; }
-.post-editor__skeleton-lines span:nth-child(3) { width: 66%; }
-.post-editor__skeleton-lines span:nth-child(4) { width: 71%; }
-.post-editor__skeleton-lines span:nth-child(5) { width: 48%; }
-.post-editor__skeleton-media { height: 368px; border-radius: 12px; }
+.post-editor__skeleton-lines {
+  display: grid;
+  gap: 12px;
+  padding-block: 17px;
+}
+
+.post-editor__skeleton-lines span {
+  height: 12px;
+}
+
+.post-editor__skeleton-lines span:nth-child(2) {
+  width: 82%;
+}
+
+.post-editor__skeleton-lines span:nth-child(3) {
+  width: 66%;
+}
+
+.post-editor__skeleton-lines span:nth-child(4) {
+  width: 71%;
+}
+
+.post-editor__skeleton-lines span:nth-child(5) {
+  width: 48%;
+}
+
+.post-editor__skeleton-media {
+  height: 368px;
+  border-radius: 12px;
+}
 
 .post-editor__skeleton-settings > div {
   display: grid;
@@ -123,10 +154,25 @@
   background: var(--color-white);
 }
 
-.post-editor__skeleton-settings span { height: 44px; border-radius: 12px; }
-.post-editor__skeleton-settings span:first-child { width: 55%; height: 14px; }
-.post-editor__skeleton-settings span:nth-child(4) { width: 52%; height: 12px; }
-.post-editor__skeleton-settings > div + div span:last-child { height: 146px; }
+.post-editor__skeleton-settings span {
+  height: 44px;
+  border-radius: 12px;
+}
+
+.post-editor__skeleton-settings span:first-child {
+  width: 55%;
+  height: 14px;
+}
+
+.post-editor__skeleton-settings span:nth-child(4) {
+  width: 52%;
+  height: 12px;
+}
+
+.post-editor__skeleton-settings > div + div span:last-child {
+  height: 146px;
+}
+
 .post-editor_skeleton .post-editor__actions span {
   border-color: transparent;
   border-radius: 16px;
@@ -733,7 +779,9 @@ audio.post-editor__attachment-preview {
   }
 
   .post-editor__skeleton-lines span:nth-child(n + 4),
-  .post-editor__skeleton-settings { display: none; }
+  .post-editor__skeleton-settings {
+    display: none;
+  }
 
   .post-editor__skeleton-save {
     width: 100%;

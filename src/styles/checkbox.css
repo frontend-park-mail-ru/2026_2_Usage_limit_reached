@@ -1,0 +1,23 @@
+.checkbox {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  appearance: none;
+  border: 1px solid #8f94a6;
+  border-radius: 4px;
+}
+
+.checkbox:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary) url('/assets/select/check-white.svg') center no-repeat;
+}
+
+.checkbox:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+.checkbox:disabled {
+  opacity: 0.6;
+}

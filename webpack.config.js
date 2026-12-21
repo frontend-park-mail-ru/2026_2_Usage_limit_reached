@@ -5,6 +5,7 @@ import MinimizerPlugin from 'minimizer-webpack-plugin';
 import CopyWebpackPlugin from 'copy-webpack-plugin';
 import webpack from 'webpack';
 import { ServiceWorkerAssetsPlugin } from './webpack.service-worker.js';
+import { CompressionPlugin } from './webpack.compression.js';
 import { optimizeImage } from './webpack.images.js';
 import { SRC_DIR, DIST_DIR, COMPONENTS_DIR } from './webpack.constants.js';
 import { CONTENT_SECURITY_POLICY } from './webpack.csp.js';
@@ -88,6 +89,7 @@ export default (_env, argv) => ({
         transform: argv.mode === 'production' ? optimizeImage : undefined,
       }],
     }),
+    argv.mode === 'production' && new CompressionPlugin(),
     new ServiceWorkerAssetsPlugin(),
   ],
   devServer: {

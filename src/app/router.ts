@@ -2,18 +2,23 @@ import { cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import { renderLogin, initLogin } from '@/pages/login/login.ts';
 import { renderFeed, initFeed } from '@/pages/feed/feed.ts';
 import { renderSearch, initSearch } from '@/pages/search/search.ts';
+import { renderNotifications, initNotifications } from '@/pages/notifications/notifications.ts';
+import { initNotificationSettings, renderNotificationSettings } from '@/pages/notifications/notificationSettings.ts';
 import { renderRegister, initRegister } from '@/pages/register/register.ts';
 import { renderProfile, initProfile } from '@/pages/profile/profile.ts';
 import { renderBecomeAuthor, initBecomeAuthor } from '@/pages/becomeAuthor/becomeAuthor.ts';
 import { renderPublicProfile, initPublicProfile } from '@/pages/profile/publicProfile.ts';
 import { renderSubscription, initSubscription } from '@/pages/subscription/subscription.ts';
 import { renderSettings, initSettings } from '@/pages/settings/settings.ts';
+import { renderPayouts, initPayouts } from '@/pages/payouts/payouts.ts';
 import { renderAuthorTiers, initAuthorTiers } from '@/pages/authorTiers/authorTiers.ts';
 import { renderNewTier, initNewTier, renderEditTier, initEditTier } from '@/pages/authorTiers/newTier.ts';
 import { renderPostEditor, initPostEditor } from '@/pages/postEditor/postEditor.ts';
 import { renderPost, initPost } from '@/pages/post/post.ts';
 import { renderDonations, initDonations } from '@/pages/donations/donations.ts';
 import { renderStatistics, initStatistics } from '@/pages/statistics/statistics.ts';
+import { renderPaymentReturn, initPaymentReturn } from '@/pages/paymentReturn/paymentReturn.ts';
+import { PAYMENT_ORDER_ID, PAYMENT_ORDER_PARAM } from '@/pages/paymentReturn/paymentReturn.constants.ts';
 import { renderNotFound } from '@/pages/notFound/notFound.ts';
 import {
   renderSidebar,
@@ -37,6 +42,8 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.home]: feedRoute,
   [ROUTES.feed]: feedRoute,
   [ROUTES.search]: { title: 'Поиск авторов', render: renderSearch, init: initSearch, layout: 'sidebar' },
+  [ROUTES.notifications]: { title: 'Уведомления', render: renderNotifications, init: initNotifications, layout: 'sidebar' },
+  [ROUTES.notificationSettings]: { title: 'Настройки уведомлений', render: renderNotificationSettings, init: initNotificationSettings, layout: 'sidebar' },
   [ROUTES.login]: { title: 'Вход', render: renderLogin, init: initLogin },
   [ROUTES.register]: { title: 'Регистрация', render: renderRegister, init: initRegister },
   [ROUTES.profile]: { title: 'Мой профиль', render: renderProfile, init: initProfile, layout: 'sidebar' },
@@ -44,11 +51,13 @@ const routes: Record<RoutePattern, Route> = {
   [ROUTES.publicProfile]: { title: 'Профиль', render: renderPublicProfile, init: initPublicProfile, layout: 'sidebar' },
   [ROUTES.subscription]: { title: 'Подписка', render: renderSubscription, init: initSubscription, layout: 'sidebar' },
   [ROUTES.settings]: { title: 'Настройки профиля', render: renderSettings, init: initSettings, layout: 'sidebar' },
+  [ROUTES.settingsPayouts]: { title: 'Выплаты', render: renderPayouts, init: initPayouts, layout: 'sidebar' },
   [ROUTES.settingsTiers]: { title: 'Уровни подписки', render: renderAuthorTiers, init: initAuthorTiers, layout: 'sidebar' },
   [ROUTES.settingsTierNew]: { title: 'Новый уровень', render: renderNewTier, init: initNewTier, layout: 'sidebar' },
   [ROUTES.settingsTierEdit]: { title: 'Редактировать уровень', render: renderEditTier, init: initEditTier, layout: 'sidebar' },
   [ROUTES.donations]: { title: 'Пожертвования', render: renderDonations, init: initDonations, layout: 'sidebar' },
   [ROUTES.statistics]: { title: 'Статистика', render: renderStatistics, init: initStatistics, layout: 'sidebar' },
+  [ROUTES.paymentReturn]: { title: 'Оплата', render: renderPaymentReturn, init: initPaymentReturn, layout: 'sidebar' },
   [ROUTES.postNew]: { title: 'Новый пост', render: renderPostEditor, init: initPostEditor, layout: 'sidebar' },
   [ROUTES.post]: { title: 'Публикация', render: renderPost, init: initPost, layout: 'sidebar' },
   [ROUTES.postEdit]: { title: 'Редактирование поста', render: () => renderPostEditor(true), init: initPostEditor, layout: 'sidebar' },
@@ -59,9 +68,13 @@ const notFoundRoute: Route = { title: 'Страница не найдена', re
 const PRIVATE_ROUTES: readonly RoutePattern[] = [
   ROUTES.profile, ROUTES.becomeAuthor, ROUTES.settings, ROUTES.settingsTiers, ROUTES.donations, ROUTES.postNew, ROUTES.postEdit,
   ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.statistics,
+  ROUTES.notifications, ROUTES.notificationSettings,
+  ROUTES.settingsPayouts,
 ];
 
 const MOBILE_PLAIN_ROUTES: readonly RoutePattern[] = [
+  ROUTES.paymentReturn,
+  ROUTES.settingsPayouts,
   ROUTES.postNew, ROUTES.postEdit, ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit,
 ];
 
@@ -89,6 +102,10 @@ function getAuthRedirect(path: string, search: URLSearchParams): NavigationPath 
   const { status } = authStore.getState();
   const isAuthPage = path === ROUTES.login || path === ROUTES.register;
   if (status === 'authenticated' && isAuthPage) {
+    const orderId = path === ROUTES.login ? search.get(PAYMENT_ORDER_PARAM) : null;
+    if (orderId && PAYMENT_ORDER_ID.test(orderId)) {
+      return `${ROUTES.paymentReturn}?${new URLSearchParams({ [PAYMENT_ORDER_PARAM]: orderId })}`;
+    }
     const author = path === ROUTES.login && search.get('subscribe_to');
     if (author && author !== '.' && author !== '..') {
       const target = subscriptionRoute(author);
@@ -99,9 +116,16 @@ function getAuthRedirect(path: string, search: URLSearchParams): NavigationPath 
     if (commentPost && commentPost !== '.' && commentPost !== '..') {
       return postRoute(commentPost);
     }
+    const returnTo = search.get('returnTo');
+    if (path === ROUTES.login && (returnTo === ROUTES.notifications || returnTo === ROUTES.notificationSettings)) {
+      return returnTo;
+    }
     return ROUTES.profile;
   }
   const pattern = matchRoute(path)?.pattern;
+  if (status === 'guest' && (pattern === ROUTES.notifications || pattern === ROUTES.notificationSettings)) {
+    return `${ROUTES.login}?${new URLSearchParams({ returnTo: pattern })}`;
+  }
   if (status === 'guest' && pattern && PRIVATE_ROUTES.includes(pattern)) {
     return ROUTES.login;
   }
@@ -262,13 +286,15 @@ export function initRouter(updateRefreshNotice: SetRefreshNotice): () => void {
     if (!active) {
       return;
     }
-    if (viewerChanged && matchRoute(window.location.pathname)?.pattern === ROUTES.subscription) {
+    const currentPattern = matchRoute(window.location.pathname)?.pattern;
+    if (viewerChanged && (currentPattern === ROUTES.subscription || currentPattern === ROUTES.paymentReturn
+      || currentPattern === ROUTES.settingsPayouts)) {
       renderCurrentRoute();
     } else if (isLoggedOut) {
       navigate(ROUTES.login, { replace: true, force: true });
     } else if ((status === 'unknown' && [ROUTES.profile, ROUTES.settings].some((path) => path === window.location.pathname))
       || ((status === 'unknown' || changedAccount)
-        && [ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit]
+        && [ROUTES.profile, ROUTES.settingsTiers, ROUTES.settingsTierNew, ROUTES.settingsTierEdit, ROUTES.notificationSettings]
           .some((pattern) => pattern === matchRoute(window.location.pathname)?.pattern))) {
       renderCurrentRoute();
     } else {

@@ -6,6 +6,7 @@ import {
   DIM_ALPHA,
   OUTPUT_SIZE,
   RING_WIDTH,
+  WEBP_QUALITY,
   ZOOM_MAX,
   ZOOM_MIN,
   ZOOM_STEP,
@@ -87,31 +88,35 @@ export class AvatarCropper {
   }
 
   /**
-   * Квадрат под кругом в PNG.
+   * Экспортирует квадрат под кругом в WebP или PNG.
    * @throws {Error}
    */
-  toBlob(): Promise<Blob> {
-    return new Promise((resolve, reject) => {
-      const output = document.createElement('canvas');
-      output.width = OUTPUT_SIZE;
-      output.height = OUTPUT_SIZE;
-      const context = output.getContext('2d');
-      if (!this.image || !context) {
-        reject(new Error('Nothing to crop'));
-        return;
-      }
-      const size = CROP_DIAMETER / this.scale;
-      const x = (this.image.naturalWidth - size) / 2 - this.offsetX / this.scale;
-      const y = (this.image.naturalHeight - size) / 2 - this.offsetY / this.scale;
-      context.drawImage(this.image, x, y, size, size, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-      output.toBlob((blob) => {
-        if (blob) {
-          resolve(blob);
-        } else {
-          reject(new Error('Canvas export failed'));
-        }
-      }, 'image/png');
+  async toBlob(): Promise<Blob> {
+    const output = document.createElement('canvas');
+    output.width = OUTPUT_SIZE;
+    output.height = OUTPUT_SIZE;
+    const context = output.getContext('2d');
+    if (!this.image || !context) {
+      throw new Error('Nothing to crop');
+    }
+    const size = CROP_DIAMETER / this.scale;
+    const x = (this.image.naturalWidth - size) / 2 - this.offsetX / this.scale;
+    const y = (this.image.naturalHeight - size) / 2 - this.offsetY / this.scale;
+    context.drawImage(this.image, x, y, size, size, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
+
+    const encode = (type: string, quality?: number) => new Promise<Blob | null>((resolve) => {
+      output.toBlob(resolve, type, quality);
     });
+    const preferred = await encode('image/webp', WEBP_QUALITY);
+    // При отсутствии кодировщика WebP браузер может сразу вернуть PNG.
+    if (preferred?.size && (preferred.type === 'image/webp' || preferred.type === 'image/png')) {
+      return preferred;
+    }
+    const fallback = await encode('image/png');
+    if (fallback?.size && fallback.type === 'image/png') {
+      return fallback;
+    }
+    throw new Error('Canvas export failed');
   }
 
   /** Сбрасывает фото. */
