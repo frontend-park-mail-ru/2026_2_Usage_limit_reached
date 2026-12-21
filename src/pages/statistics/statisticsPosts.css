@@ -127,6 +127,48 @@
   overflow-x: auto;
 }
 
+.statistics-posts__views-tooltip {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-text);
+  color: var(--color-white);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.statistics-posts__views-details {
+  display: none;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.statistics-posts__views-details summary {
+  display: list-item;
+  width: fit-content;
+  box-sizing: border-box;
+  padding: 10px 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.statistics-posts__views-details summary:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.statistics-posts__views-details p {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-toggle-hover-background);
+}
+
 .statistics-posts table {
   width: 100%;
   table-layout: fixed;
@@ -358,7 +400,17 @@
   visibility: hidden;
 }
 
+@media (hover: none), (any-pointer: coarse) {
+  .statistics-posts__views-details {
+    display: block;
+  }
+}
+
 @container (width < 832px) {
+  .statistics-posts__views-details {
+    display: block;
+  }
+
   .statistics-posts .statistics-posts__sort-trigger {
     display: block;
   }
