@@ -45,6 +45,11 @@ export interface PayoutMethodInput {
   consent: true;
 }
 
+export interface PayoutRequestInput {
+  amount_minor: number;
+  request_key: string;
+}
+
 export type PayoutStatus = 'pending' | 'processing' | 'succeeded' | 'canceled';
 
 export interface Payout {

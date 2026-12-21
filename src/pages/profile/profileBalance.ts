@@ -15,11 +15,13 @@ export function bindProfileBalance(root: HTMLElement, context: SessionContext) {
   const controller = new AbortController();
   const isActive = () => !controller.signal.aborted && isSessionCurrent(context);
   let loadVersion = 0;
+  let availableMinor: number | undefined;
   const refresh = async () => {
     if (!isActive()) {
       return;
     }
     const version = ++loadVersion;
+    availableMinor = undefined;
     const isCurrent = () => isActive() && version === loadVersion;
     retry.hidden = true;
     status.hidden = false;
@@ -29,6 +31,7 @@ export function bindProfileBalance(root: HTMLElement, context: SessionContext) {
       if (!isCurrent() || !balance) {
         return;
       }
+      availableMinor = balance.available_minor;
       available.textContent = formatMoney(balance.available_minor, balance.currency);
       withdrawn.textContent = formatMoney(balance.withdrawn_minor, balance.currency);
       status.textContent = '';
@@ -44,5 +47,5 @@ export function bindProfileBalance(root: HTMLElement, context: SessionContext) {
 
   retryButton.addEventListener('click', () => { void refresh(); }, { signal: controller.signal });
   void refresh();
-  return { refresh, dispose: () => controller.abort() };
+  return { refresh, getAvailableMinor: () => availableMinor, dispose: () => controller.abort() };
 }
