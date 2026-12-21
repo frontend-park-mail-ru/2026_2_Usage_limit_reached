@@ -16,7 +16,7 @@ export function bindLockedLike(
       return;
     }
     const version = getSessionVersion();
-    parent.insertAdjacentHTML('beforeend', template({ message: 'Проверяем доступ к посту…' }));
+    parent.insertAdjacentHTML('beforeend', template({ loading: !post }));
     const dialog = requireElement<HTMLDialogElement>(parent, '.like-access');
     let focusTarget: HTMLButtonElement | null = button;
     const modal = new Modal(dialog, () => {
@@ -53,6 +53,7 @@ export function bindLockedLike(
         link.href = `${subscriptionRoute(current.author.username)}?${new URLSearchParams({ post_id: current.id })}`;
         link.hidden = false;
       }
+      requireElement(dialog, '.like-access__actions').removeAttribute('aria-busy');
     };
     modal.open();
     if (post) {

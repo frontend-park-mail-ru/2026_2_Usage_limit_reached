@@ -381,7 +381,10 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     select = undefined;
     input.disabled = true;
     retry.hidden = true;
+    root.setAttribute('aria-busy', 'true');
+    status.classList.add('skeleton-status');
     status.textContent = 'Загружаем уровни…';
+    let errorMessage = '';
     try {
       const response = await runSessionRequest(context, () => getMyTiers(signal));
       if (!response || signal.aborted || !isSessionCurrent(context)) {
@@ -391,12 +394,15 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       stageEditors.forEach((stage) => stage.refresh());
       input.disabled = false;
       renderOptions();
-      status.textContent = '';
     } catch {
       if (!signal.aborted && isSessionCurrent(context)) {
-        status.textContent = 'Не удалось загрузить уровни подписки';
-        retry.hidden = false;
+        errorMessage = 'Не удалось загрузить уровни подписки';
       }
+    } finally {
+      root.removeAttribute('aria-busy');
+      status.textContent = errorMessage;
+      status.classList.remove('skeleton-status');
+      retry.hidden = !errorMessage;
     }
   }
 }

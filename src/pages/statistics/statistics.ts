@@ -6,7 +6,7 @@ import { checkSession, getSessionContext, getSessionVersion } from '@/modules/au
 import { authStore } from '@/modules/auth/auth.store.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { bindActiveSubscribers } from './statisticsActiveSubscribers.ts';
-import { bindStatisticsIncome } from './statisticsIncome.ts';
+import { bindStatisticsIncome, showIncomeSkeleton } from './statisticsIncome.ts';
 import { bindStatisticsPeriod, DEFAULT_STATISTICS_PERIOD, STATISTICS_PERIOD_MENU } from './statisticsPeriod.ts';
 import { bindStatisticsPosts } from './statisticsPosts.ts';
 import { bindStatisticsSubscribers } from './statisticsSubscribers.ts';
@@ -20,7 +20,7 @@ const STATISTICS_TABS = [
 
 /** Показывает страницу на время проверки доступа. */
 export function renderStatistics(): string {
-  return statisticsTemplate({ loading: true });
+  return statisticsTemplate({ loading: true, tabs: STATISTICS_TABS, period: STATISTICS_PERIOD_MENU });
 }
 
 /** Проверяет профиль автора и обновляет страницу при смене сессии. */
@@ -47,7 +47,11 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     disposePosts = undefined;
     disposeSubscribers?.();
     disposeSubscribers = undefined;
-    root.innerHTML = renderStatistics();
+    if (!root.querySelector('[data-statistics-access]')) {
+      root.innerHTML = renderStatistics();
+    }
+    const incomePanel = requireElement<HTMLElement>(root, '#statistics-panel-income');
+    showIncomeSkeleton(incomePanel);
     const profile = await checkSession().catch(() => undefined);
     if (lifecycle.signal.aborted || id !== checkId) {
       return;
@@ -58,14 +62,15 @@ export function initStatistics(root: HTMLElement, navigate: Navigate): () => voi
     } else if (!profile.author) {
       navigate(ROUTES.profile, { replace: true });
     } else {
-      root.innerHTML = statisticsTemplate({ tabs: STATISTICS_TABS, period: STATISTICS_PERIOD_MENU });
+      requireElement(root, '[data-statistics-access]').remove();
+      requireElement<HTMLElement>(root, '.statistics__body').inert = false;
       let activeTab = 'income';
       let period: StatisticsPeriodQuery = { period: DEFAULT_STATISTICS_PERIOD };
       const panels = root.querySelectorAll<HTMLElement>('[data-statistics-panel]');
       const onAccessDenied = () => {
         navigate(ROUTES.profile, { replace: true });
       };
-      const income = bindStatisticsIncome(requireElement(root, '#statistics-panel-income'), context, onAccessDenied);
+      const income = bindStatisticsIncome(incomePanel, context, onAccessDenied);
       const posts = bindStatisticsPosts(requireElement(root, '#statistics-panel-posts'), context, onAccessDenied);
       const subscriberPanel = requireElement(root, '#statistics-panel-subscribers');
       subscriberPanel.innerHTML = '<div data-subscribers-trends tabindex="-1"></div><div data-active-subscribers tabindex="-1"></div>';

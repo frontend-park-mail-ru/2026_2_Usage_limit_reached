@@ -103,9 +103,17 @@
   border-radius: 8px;
 }
 
-.profile-skeleton__bio span:nth-child(2) { width: 84%; }
-.profile-skeleton__bio span:nth-child(3) { width: 64%; }
-.profile-skeleton__bio span:nth-child(4) { width: 47%; }
+.profile-skeleton__bio span:nth-child(2) {
+  width: 84%;
+}
+
+.profile-skeleton__bio span:nth-child(3) {
+  width: 64%;
+}
+
+.profile-skeleton__bio span:nth-child(4) {
+  width: 47%;
+}
 
 .profile-skeleton__actions {
   grid-area: 1 / 3 / 3;
@@ -525,6 +533,7 @@
 
 @media (max-width: 720px) {
   .profile .profile-skeleton {
+    grid-template-columns: 60px minmax(0, 1fr);
     gap: 12px;
     padding: 12px;
   }
@@ -534,7 +543,6 @@
   }
 
   .profile-skeleton__avatar {
-    flex-basis: 60px;
     height: 60px;
   }
 
@@ -544,10 +552,6 @@
 
   .profile-skeleton__identity span + span {
     width: min(96px, 70%);
-  }
-
-  .profile .profile-skeleton_author {
-    grid-template-columns: 60px minmax(0, 1fr);
   }
 
   .profile-skeleton_author .profile-skeleton__avatar {

@@ -9,11 +9,6 @@
   height: 24px;
   margin: 0;
   overflow: hidden;
-  font-size: 14px;
-  line-height: 16px;
-}
-
-.feed__loading-status:not([data-loading-visible]) {
   clip-path: inset(50%);
 }
 

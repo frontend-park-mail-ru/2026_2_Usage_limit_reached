@@ -49,7 +49,7 @@ export const createAuthor = (data: AuthorCreationInput) =>
  */
 export const uploadAvatar = (file: Blob) => {
   const data = new FormData();
-  data.append('avatar', file);
+  data.append('avatar', file, file.type === 'image/webp' ? 'avatar.webp' : 'avatar.png');
   return request<AvatarResponse>('/profile/me/avatar', { method: 'PUT', data });
 };
 

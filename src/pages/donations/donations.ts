@@ -1,4 +1,4 @@
-import { setLoadingText, cancelLoading } from '@/utils/helpers/delayedLoading.ts';
+import { bindPaginationSkeleton } from '@/utils/helpers/delayedLoading.ts';
 import donationsTemplate from './donations.hbs';
 import donationCardTemplate from '@/components/donationCard/donationCard.hbs';
 import { Modal } from '@/components/modal/modal.ts';
@@ -125,6 +125,7 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
   const list = requireElement<HTMLElement>(root, '[data-donations-list]');
   const results = requireElement(root, '[data-donations-results]');
   const skeleton = requireElement<HTMLElement>(root, '[data-donations-skeleton]');
+  const pagination = bindPaginationSkeleton(list, requireElement(skeleton, '.donation-card_skeleton'));
   const loadingStatus = requireElement(root, '[data-donations-loading-status]');
   const showSkeleton = (show: boolean) => {
     skeleton.hidden = !show;
@@ -178,7 +179,7 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
   };
 
   const resetList = () => {
-    cancelLoading(more);
+    pagination.cancel();
     moreText.textContent = '';
     listVersion += 1;
     isLoading = false;
@@ -205,13 +206,15 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
     const version = listVersion;
     isLoading = true;
     const firstPage = cursor === null;
+    scrollObserver.unobserve(more);
+    moreText.textContent = '';
     if (firstPage) {
-      moreText.textContent = '';
       showSkeleton(true);
     } else {
       results.setAttribute('aria-busy', 'true');
+      loadingStatus.textContent = LOADING_MESSAGE;
+      pagination.show();
     }
-    const stopLoading = firstPage ? undefined : setLoadingText(moreText, LOADING_MESSAGE);
     updateNotice();
     try {
       const context = getSessionContext();
@@ -241,9 +244,7 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
       list.insertAdjacentHTML('beforeend', items.map((donation) => donationCardTemplate(buildCard(donation, direction))).join(''));
       updateMoreLinks(list);
       empty.hidden = donations.size > 0;
-      moreText.textContent = '';
       more.hidden = !hasMore;
-      scrollObserver.unobserve(more);
       if (hasMore) {
         scrollObserver.observe(more);
       }
@@ -264,8 +265,8 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
       needsRetry = isBackendUnavailable(err);
       showError(donations.size > 0 ? 'Не удалось загрузить ещё пожертвования' : 'Не удалось загрузить пожертвования');
     } finally {
-      stopLoading?.();
       if (isCurrent(version)) {
+        pagination.cancel();
         showSkeleton(false);
         isLoading = false;
         updateNotice();
@@ -391,7 +392,7 @@ export function initDonations(root: HTMLElement, _navigate: Navigate, _params: R
     unsubscribe();
     unbindRecovery();
     disposeMessage();
-    cancelLoading(root);
+    pagination.cancel();
     listVersion += 1;
     tabs?.destroy();
     scrollObserver.disconnect();

@@ -1,5 +1,5 @@
 {{#if skeletonCards}}
-  <div class="posts-list__grid-container posts-list__skeletons" aria-hidden="true">
+  <div class="posts-list__grid-container posts-list__skeletons" aria-hidden="true"{{#if loadingMore}} data-loading-more{{/if}}>
     <div class="posts-list__grid">
       {{#each skeletonCards}}{{> postSkeleton hideAuthor=../hideSkeletonAuthor}}{{/each}}
     </div>

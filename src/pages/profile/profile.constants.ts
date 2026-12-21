@@ -1,5 +1,5 @@
 import { POST_SORT_OPTIONS } from '@/components/postsList/postsList.constants.ts';
-export { LIST_ERROR, LIST_LOADING_MESSAGE } from '@/components/postsList/postsList.constants.ts';
+export { LIST_ERROR } from '@/components/postsList/postsList.constants.ts';
 import type { ProfileTab, ProfileTabItem, SortOption } from './profile.types.ts';
 
 export const PROFILE_TABS: ProfileTabItem[] = [

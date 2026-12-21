@@ -1,6 +1,9 @@
 <section class="statistics" aria-labelledby="statistics-title">
   <a class="statistics__back" href="/profile" data-link><span aria-hidden="true">←</span> В профиль</a>
-  <div class="statistics__body">
+  {{#if loading}}
+    <p class="statistics__loading-status" role="status" data-statistics-access>Проверяем доступ…</p>
+  {{/if}}
+  <div class="statistics__body"{{#if loading}} inert{{/if}}>
     <header class="statistics__header">
       <h1 class="statistics__title" id="statistics-title">Статистика</h1>
       {{#if period}}
@@ -34,9 +37,7 @@
         </div>
       {{/if}}
     </header>
-    {{#if loading}}
-      <p role="status">Проверяем доступ…</p>
-    {{else if error}}
+    {{#if error}}
       <p role="alert">Не удалось проверить доступ к статистике</p>
       <button class="button button_view_secondary" type="button" data-statistics-retry>Повторить</button>
     {{else}}

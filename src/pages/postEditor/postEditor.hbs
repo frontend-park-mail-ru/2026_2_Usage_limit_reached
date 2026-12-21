@@ -1,12 +1,12 @@
-{{#if editing}}
-  <div class="post-editor post-editor_form post-editor_skeleton" aria-label="Редактор поста" data-editor-step="content">
+{{#if loading}}
+  <div class="post-editor post-editor_form post-editor_skeleton{{#if editing}} post-editor_editing{{/if}}" aria-label="Редактор поста" data-editor-step="content">
     <header class="post-editor__bar">
       <span class="post-editor__back post-editor__skeleton-back" aria-hidden="true" data-editor-exit>
         <span class="post-editor__back-profile">← Мой профиль</span><span class="post-editor__back-mobile">← Назад</span>
       </span>
       <div class="post-editor__skeleton-heading" aria-hidden="true"></div>
     </header>
-    <p class="post-editor__skeleton-status" role="status">{{message}}</p>
+    <p class="skeleton-status" role="status">{{message}}</p>
     <div class="post-editor__form" aria-busy="true">
       <div class="post-editor__card" data-editor-content aria-hidden="true">
         <div class="post-editor__skeleton-title"><div></div></div>
@@ -17,20 +17,32 @@
             </div>
           {{/richEditor}}
         </div>
-        <div class="post-editor__skeleton-lines"><span></span><span></span><span></span><span></span><span></span></div>
-        <div class="post-editor__skeleton-media"></div>
-        <div class="post-editor__skeleton-lines"><span></span><span></span><span></span></div>
+        {{#if editing}}
+          <div class="post-editor__skeleton-lines"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="post-editor__skeleton-media"></div>
+          <div class="post-editor__skeleton-lines"><span></span><span></span><span></span></div>
+        {{else}}
+          <div class="post-editor__status"></div>
+        {{/if}}
       </div>
       <div class="post-editor__settings post-editor__skeleton-settings" aria-hidden="true">
         <div><span></span><span></span><span></span><span></span><span></span></div>
         <div><span></span><span></span></div>
       </div>
     </div>
-    <div class="post-editor__actions" aria-hidden="true"><span></span></div>
+    <div class="post-editor__actions" aria-hidden="true" inert>
+      {{#if editing}}
+        <span class="post-editor__skeleton-save"></span>
+      {{else}}
+        <span class="button post-editor__button">{{saveLabel}}</span>
+        <span class="button post-editor__button post-editor__skeleton-publish">Опубликовать</span>
+        <span class="button post-editor__button post-editor__skeleton-next">Далее</span>
+      {{/if}}
+    </div>
   </div>
-{{else if message}}
+{{else if isError}}
   <section class="post-editor" aria-label="Редактор поста">
-    <p class="{{#if isError}}post-editor__load-error{{else}}post-editor__loading{{/if}}" role="status"{{#if loading}} data-loading-delay="{{message}}"{{/if}}>{{message}}</p>
+    <p class="post-editor__load-error" role="status">{{message}}</p>
   </section>
 {{else if unavailable}}
   <section class="post-editor" aria-labelledby="post-editor-unavailable">

@@ -1,6 +1,12 @@
 {{#> modal id="like-access" title="Пост для подписчиков" className="like-access"}}
-  <p class="like-access__message">{{message}}</p>
-  <div class="like-access__actions">
+  <p class="like-access__message" role="status">
+    {{#if loading}}
+      <span class="skeleton-status">Проверяем доступ к посту…</span>
+      <span class="like-access__line" aria-hidden="true"></span>
+      <span class="like-access__line" aria-hidden="true"></span>
+    {{/if}}
+  </p>
+  <div class="like-access__actions"{{#if loading}} aria-busy="true"{{/if}}>
     <button class="button button_view_secondary" type="button" data-modal-close>Отмена</button>
     <a class="button button_view_primary" hidden data-like-access-link data-link></a>
   </div>

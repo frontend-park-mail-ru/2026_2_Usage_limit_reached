@@ -60,6 +60,14 @@ function bindIncomeTooltip(chart: HTMLElement, data: ReturnType<typeof buildInco
   });
 }
 
+/** Сохраняет каркас при переходе от проверки доступа к загрузке дохода. */
+export function showIncomeSkeleton(root: HTMLElement): void {
+  if (!root.hasAttribute('aria-busy')) {
+    root.setAttribute('aria-busy', 'true');
+    root.innerHTML = incomeTemplate({ loading: true, breakdown: BREAKDOWN, sources: SOURCES });
+  }
+}
+
 /** Загружает доход для подтверждённой сессии и обновляет только его панель. */
 export function bindStatisticsIncome(root: HTMLElement, context: SessionContext, onAccessDenied: () => void) {
   const lifecycle = new AbortController();
@@ -78,8 +86,7 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
     request = controller;
     const { signal } = controller;
     const canRender = () => isCurrent() && !signal.aborted;
-    root.setAttribute('aria-busy', 'true');
-    root.innerHTML = incomeTemplate({ loading: true, breakdown: BREAKDOWN, sources: SOURCES });
+    showIncomeSkeleton(root);
     try {
       const income = await runSessionRequest(context, () => getStatisticsIncome(value, signal).catch((error: unknown) => {
         signal.throwIfAborted();
@@ -125,10 +132,9 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
       if (!visible) {
         tooltip?.close();
       }
-      if (!period || value.period !== period.period || value.from !== period.from || value.to !== period.to) {
+      if (period && (value.period !== period.period || value.from !== period.from || value.to !== period.to)) {
         request?.abort();
         request = undefined;
-        period = value;
         stopChartLabels?.();
         stopChartLabels = undefined;
         tooltip?.destroy();
@@ -136,6 +142,7 @@ export function bindStatisticsIncome(root: HTMLElement, context: SessionContext,
         root.removeAttribute('aria-busy');
         root.replaceChildren();
       }
+      period = value;
       if (visible && !request) {
         void load(value);
       }

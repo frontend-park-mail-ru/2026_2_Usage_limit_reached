@@ -1,9 +1,12 @@
 import path from 'node:path';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
 import MiniCssExtractPlugin from 'mini-css-extract-plugin';
+import MinimizerPlugin from 'minimizer-webpack-plugin';
 import CopyWebpackPlugin from 'copy-webpack-plugin';
 import webpack from 'webpack';
 import { ServiceWorkerAssetsPlugin } from './webpack.service-worker.js';
+import { CompressionPlugin } from './webpack.compression.js';
+import { optimizeImage } from './webpack.images.js';
 import { SRC_DIR, DIST_DIR, COMPONENTS_DIR } from './webpack.constants.js';
 import { CONTENT_SECURITY_POLICY } from './webpack.csp.js';
 
@@ -26,7 +29,17 @@ export default (_env, argv) => ({
     publicPath: '/',
     clean: true,
   },
-  devtool: 'source-map',
+  devtool: argv.mode === 'production' ? false : 'source-map',
+  optimization: {
+    minimizer: [
+      '...',
+      new MinimizerPlugin({
+        test: /\.css$/i,
+        minify: webpack.css.cssMinify,
+        minimizerOptions: { shortenMediaQueries: false },
+      }),
+    ],
+  },
   resolve: {
     alias: { '@': SRC_DIR },
   },
@@ -68,7 +81,15 @@ export default (_env, argv) => ({
       },
     }),
     new MiniCssExtractPlugin({ filename: '[name].[contenthash].css' }),
-    new CopyWebpackPlugin({ patterns: [{ from: path.join(SRC_DIR, 'assets'), to: 'assets' }] }),
+    new CopyWebpackPlugin({
+      patterns: [{
+        from: path.join(SRC_DIR, 'assets'),
+        to: 'assets',
+        filter: (filename) => path.normalize(filename) !== path.join(SRC_DIR, 'assets', 'fonts', 'inter-variable.woff2'),
+        transform: argv.mode === 'production' ? optimizeImage : undefined,
+      }],
+    }),
+    argv.mode === 'production' && new CompressionPlugin(),
     new ServiceWorkerAssetsPlugin(),
   ],
   devServer: {

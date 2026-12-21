@@ -1,6 +1,20 @@
+.skeleton-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 @keyframes skeleton-shimmer {
-  from { background-position: 115% 0; }
-  71.4286%, to { background-position: -15% 0; }
+  from {
+    background-position: 115% 0;
+  }
+
+  71.4286%, to {
+    background-position: -15% 0;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -12,6 +26,9 @@
   .author-search__lines span,
   .post-page__skeleton :is(span, .post-page__skeleton-media),
   .post-comments__skeleton span,
+  .post-access .select[aria-busy="true"] .select__input,
+  .like-access__line,
+  .like-access__actions[aria-busy="true"]::after,
   .notifications__skeleton span,
   .post-editor_skeleton :is(.post-editor__skeleton-heading, .post-editor__skeleton-title div, .post-editor__skeleton-lines span,
     .post-editor__skeleton-media, .post-editor__skeleton-settings span, .post-editor__actions span),
