@@ -12,7 +12,7 @@ export function initPayoutHistory(
   context: SessionContext,
   signal: AbortSignal,
   refreshBalance: () => Promise<void>
-): void {
+): () => void {
   const status = requireElement<HTMLElement>(root, '[data-payout-history-status]');
   const list = requireElement<HTMLElement>(root, '[data-payout-history-list]');
   const retry = requireElement<HTMLElement>(root, '[data-payout-history-retry]');
@@ -21,6 +21,7 @@ export function initPayoutHistory(
   let snapshot: string | undefined;
   let timer: number | undefined;
   let loading = false;
+  let reloadAfterCurrent = false;
 
   async function load(): Promise<void> {
     if (loading || document.hidden || !isActive()) {
@@ -66,6 +67,10 @@ export function initPayoutHistory(
     } finally {
       loading = false;
       retryButton.disabled = false;
+      if (reloadAfterCurrent) {
+        reloadAfterCurrent = false;
+        void load();
+      }
     }
   }
 
@@ -79,4 +84,11 @@ export function initPayoutHistory(
   }, { signal });
   signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true });
   void load();
+  return () => {
+    if (loading) {
+      reloadAfterCurrent = true;
+    } else {
+      void load();
+    }
+  };
 }

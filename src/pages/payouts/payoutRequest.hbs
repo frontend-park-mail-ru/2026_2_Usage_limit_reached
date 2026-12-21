@@ -1,0 +1,17 @@
+<div data-payout-request hidden>
+  <form class="settings__card" aria-labelledby="payout-request-title">
+    <h2 class="settings__label" id="payout-request-title">Вывод средств</h2>
+    <div class="form-field">
+      <label class="form-field__label" for="payout-amount">Сумма в рублях</label>
+      <input class="form-field__input" id="payout-amount" type="text" inputmode="decimal"
+        autocomplete="off" aria-describedby="payout-request-status">
+    </div>
+    <p class="settings__hint" id="payout-request-status" role="status" hidden></p>
+    <div class="settings__actions">
+      <button class="button button_view_primary settings__button" type="submit">Продолжить</button>
+    </div>
+  </form>
+  {{> confirmDialog id="payout-request-confirm" title="Запросить выплату?"
+    text="Сумма будет зарезервирована до завершения выплаты."
+    confirmLabel="Запросить выплату" cancelLabel="Отмена" errorConfirmLabel="Повторить запрос" }}
+</div>

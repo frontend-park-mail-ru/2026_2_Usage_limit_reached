@@ -2,6 +2,7 @@ import { ROUTES } from '@/app/paths.ts';
 import { ConfirmDialog } from '@/components/confirmDialog/confirmDialog.ts';
 import { bindPayoutMethod, getPayoutSettings, revokePayoutMethod } from '@/modules/api/profile.ts';
 import { checkSession, getSessionContext, isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions.ts';
+import type { PayoutSettings } from '@/modules/api/profile.types.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import profileBalanceTemplate from '@/pages/profile/profileBalance.hbs';
 import { bindProfileBalance } from '@/pages/profile/profileBalance.ts';
@@ -9,6 +10,8 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { PAYOUT_WIDGET_ID, PAYOUT_WIDGET_TIMEOUT_MS } from './payouts.constants.ts';
 import payoutsTemplate from './payouts.hbs';
 import { initPayoutHistory } from './payoutHistory.ts';
+import payoutRequestTemplate from './payoutRequest.hbs';
+import { initPayoutRequest } from './payoutRequest.ts';
 import './payoutHistory.css';
 import { loadPayoutWidget } from './payoutWidget.ts';
 import type { PayoutWidget } from './payoutWidget.types.ts';
@@ -19,6 +22,7 @@ export function renderPayouts(): string {
     profilePath: ROUTES.profile,
     widgetId: PAYOUT_WIDGET_ID,
     balanceHtml: profileBalanceTemplate({}),
+    requestHtml: payoutRequestTemplate({}),
   });
 }
 
@@ -46,6 +50,8 @@ export function initPayouts(root: HTMLElement): () => void {
   let widget: PayoutWidget | undefined;
   let dataContext: SessionContext | undefined;
   let dataLifecycle: AbortController | undefined;
+  let payoutSettings: PayoutSettings | undefined;
+  let syncRequest: (() => void) | undefined;
 
   function bindAuthorData(context: SessionContext): void {
     if (dataContext === context) {
@@ -58,7 +64,16 @@ export function initPayouts(root: HTMLElement): () => void {
     author.hidden = false;
     const balance = bindProfileBalance(author, context);
     dataLifecycle.signal.addEventListener('abort', balance.dispose, { once: true });
-    initPayoutHistory(author, context, dataLifecycle.signal, balance.refresh);
+    const refreshHistory = initPayoutHistory(author, context, dataLifecycle.signal, balance.refresh);
+    syncRequest = initPayoutRequest(author, context, dataLifecycle.signal, {
+      getSettings: () => payoutSettings,
+      getAvailableMinor: balance.getAvailableMinor,
+      refresh: () => {
+        void balance.refresh();
+        refreshHistory();
+      },
+      reloadSettings: () => { void load(); },
+    });
   }
 
   function setStatus(message: string, error = false): void {
@@ -70,6 +85,8 @@ export function initPayouts(root: HTMLElement): () => void {
     retry.hidden = true;
     consentPanel.hidden = true;
     card.hidden = true;
+    payoutSettings = undefined;
+    syncRequest?.();
     setStatus('Загрузка…');
     let checkingAccess = true;
     try {
@@ -91,6 +108,8 @@ export function initPayouts(root: HTMLElement): () => void {
       if (signal.aborted || !settings || !isSessionCurrent(context)) {
         return;
       }
+      payoutSettings = settings;
+      syncRequest?.();
       authorId = profile.user.id;
       accountId = settings.account_id;
       const { method_ready: ready, last4, card_type: cardType } = settings;
