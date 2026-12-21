@@ -1,0 +1,38 @@
+.payouts__author:not([hidden]) {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.payouts__author .profile__payout {
+  margin-top: 0;
+}
+
+.payout-history {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payout-history__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-settings-divider);
+  overflow-wrap: anywhere;
+}
+
+.payout-history__item time {
+  flex: 1 1 160px;
+}
+
+@media (max-width: 480px) {
+  .payout-history__item time {
+    flex-basis: 100%;
+    order: 1;
+  }
+}

@@ -45,6 +45,27 @@ export interface PayoutMethodInput {
   consent: true;
 }
 
+export interface PayoutRequestInput {
+  amount_minor: number;
+  request_key: string;
+}
+
+export type PayoutStatus = 'pending' | 'processing' | 'succeeded' | 'canceled';
+
+export interface Payout {
+  id: string;
+  amount_minor: number;
+  currency: string;
+  status: PayoutStatus;
+  created_at: string;
+  completed_at?: string;
+  failure_reason?: string;
+}
+
+export interface PayoutHistory {
+  items: Payout[];
+}
+
 export interface PublicProfile {
   user: Omit<ProfileUser, 'email'>;
   author?: Pick<ProfileAuthor, 'bio' | 'category'>;
