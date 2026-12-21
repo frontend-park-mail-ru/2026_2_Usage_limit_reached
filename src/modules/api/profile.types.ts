@@ -25,6 +25,47 @@ export interface ProfileBalance {
   currency: string;
 }
 
+export interface PayoutSettings {
+  account_id?: string;
+  method_ready: boolean;
+  last4?: string;
+  card_type?: string;
+  consent_at?: string;
+  min_withdrawal_minor: number;
+  max_withdrawal_minor: number;
+  min_subscription_price_minor: number;
+  commission_bps: number;
+  min_payment_minor: number;
+}
+
+export interface PayoutMethodInput {
+  payout_token: string;
+  last4: string;
+  card_type: string;
+  consent: true;
+}
+
+export interface PayoutRequestInput {
+  amount_minor: number;
+  request_key: string;
+}
+
+export type PayoutStatus = 'pending' | 'processing' | 'succeeded' | 'canceled';
+
+export interface Payout {
+  id: string;
+  amount_minor: number;
+  currency: string;
+  status: PayoutStatus;
+  created_at: string;
+  completed_at?: string;
+  failure_reason?: string;
+}
+
+export interface PayoutHistory {
+  items: Payout[];
+}
+
 export interface PublicProfile {
   user: Omit<ProfileUser, 'email'>;
   author?: Pick<ProfileAuthor, 'bio' | 'category'>;

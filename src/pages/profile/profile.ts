@@ -2,6 +2,7 @@ import { setLoadingText, cancelLoading } from '@/utils/helpers/delayedLoading.ts
 import { buildPostCard, postToPreview } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
 import profileTemplate from './profile.hbs';
+import profileBalanceTemplate from './profileBalance.hbs';
 import { bindProfileBalance } from './profileBalance.ts';
 import { bindProfileBio } from '@/components/profileBio/profileBio.ts';
 import { LikeButton } from '@/components/likeButton/likeButton.ts';
@@ -99,7 +100,9 @@ export function buildProfileViewModel(
     becomeAuthorHref: ROUTES.becomeAuthor,
     bio: profile?.author?.bio ?? '',
     avatarUrl: avatarUrl ?? AVATAR_PLACEHOLDER,
-    payoutsPath: !offline && profile?.author ? ROUTES.settingsPayouts : undefined,
+    balanceHtml: !offline && profile?.author
+      ? profileBalanceTemplate({ payoutsPath: ROUTES.settingsPayouts })
+      : '',
     tabs: PROFILE_TABS.map((item, index) => ({ ...item, selected: index === 0 })),
     profileMissing: !profile,
     postsMissing: !posts,
@@ -491,7 +494,7 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
     disposeBalance?.();
     root.innerHTML = html;
     disposeBio = bindProfileBio(root);
-    disposeBalance = balanceContext ? bindProfileBalance(root, balanceContext) : undefined;
+    disposeBalance = balanceContext ? bindProfileBalance(root, balanceContext).dispose : undefined;
   };
   const retry = () => { void load(); };
   const showRetry = () => {

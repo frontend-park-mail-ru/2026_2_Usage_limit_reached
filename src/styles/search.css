@@ -107,20 +107,6 @@
   }
 }
 
-.author-search__option input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  appearance: none;
-  border: 1px solid #8f94a6;
-  border-radius: 4px;
-}
-
-.author-search__option input:checked {
-  border-color: var(--color-primary);
-  background: var(--color-primary) url('/assets/select/check-white.svg') center no-repeat;
-}
-
 .author-search__option:has(:disabled) {
   color: rgb(61 64 91 / 60%);
   cursor: default;
