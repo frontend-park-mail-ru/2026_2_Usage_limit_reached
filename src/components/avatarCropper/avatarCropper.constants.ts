@@ -5,5 +5,6 @@ export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 3;
 export const ZOOM_STEP = 0.25;
 export const OUTPUT_SIZE = 512;
+export const WEBP_QUALITY = 0.9;
 export const DIM_ALPHA = 0.5;
 export const RING_WIDTH = 2;

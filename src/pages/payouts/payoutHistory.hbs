@@ -1,0 +1,9 @@
+<ul class="payout-history">
+  {{#each items}}
+    <li class="payout-history__item">
+      <strong>{{amount}}</strong>
+      <time class="settings__hint" datetime="{{dateTime}}">{{date}}</time>
+      <span>{{state}}</span>
+    </li>
+  {{/each}}
+</ul>
