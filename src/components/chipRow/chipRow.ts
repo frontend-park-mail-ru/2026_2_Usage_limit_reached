@@ -10,10 +10,14 @@ export function bindChipRow(root: HTMLElement, signal: AbortSignal): void {
   let drag: { pointerId: number; x: number; scrollLeft: number; moved: boolean } | undefined;
   let suppressClick = false;
   const sync = () => {
-    const maxScroll = viewport.scrollWidth - viewport.clientWidth;
-    viewport.toggleAttribute('data-draggable', maxScroll > 0);
-    back.setAttribute('aria-disabled', String(viewport.scrollLeft < 0.5));
-    forward.setAttribute('aria-disabled', String(maxScroll - viewport.scrollLeft < 0.5));
+    const view = viewport.getBoundingClientRect();
+    const content = items.getBoundingClientRect();
+    // Учитываем округление позиции прокрутки в координатах CSS-пикселей viewport.
+    const tolerance = 1;
+    const overflowing = content.width - view.width >= tolerance;
+    viewport.toggleAttribute('data-draggable', overflowing);
+    back.setAttribute('aria-disabled', String(!overflowing || view.left - content.left < tolerance));
+    forward.setAttribute('aria-disabled', String(!overflowing || content.right - view.right < tolerance));
   };
   const move = (button: HTMLButtonElement, direction: number) => {
     if (button.getAttribute('aria-disabled') !== 'true') {
