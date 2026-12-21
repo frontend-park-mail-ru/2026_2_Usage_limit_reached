@@ -122,6 +122,7 @@ export function initPayoutRequest(root: HTMLElement, context: SessionContext, si
     storageAvailable = false;
     show(PAYOUT_STORAGE_ERROR);
   }
+  input.addEventListener('input', () => show('', false), { signal });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!isActive() || button.disabled) {
