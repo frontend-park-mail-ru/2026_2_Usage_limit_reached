@@ -77,6 +77,14 @@ export interface PostCommentsPage extends PostCommentListPage {
   total_count: number;
 }
 
+export interface PostCommentContext {
+  root: ListedRootComment;
+  ancestors: ListedPostComment[];
+  comment: ListedPostComment;
+  depth: number;
+  reply_to: { author: Pick<PostAuthor, 'nickname'> | null } | null;
+}
+
 export interface PostCommentInput {
   text: string;
   parent_id?: string | null;

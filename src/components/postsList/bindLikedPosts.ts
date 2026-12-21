@@ -7,7 +7,8 @@ import { LikeButton } from '@/components/likeButton/likeButton.ts';
 import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
 import { sendLike } from '@/components/likeButton/sendLike.ts';
 import { showToast } from '@/components/toast/toast.ts';
-import { ROUTES } from '@/app/paths.ts';
+import { postRoute, ROUTES } from '@/app/paths.ts';
+import { getPostListPath, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import type { Navigate } from '@/app/paths.ts';
 import type { FeedQuery, PostsPage, PostsQuery } from '@/modules/api/posts.types.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
@@ -33,6 +34,7 @@ export function bindLikedPosts(
   readOnly = false,
   setRefreshNotice?: SetRefreshNotice,
 ) {
+  const returnTo = getPostListPath(window.location.pathname + window.location.search);
   const pendingLikes = new Map<ReturnType<typeof sendLike>, SessionContext>();
   let offline = false;
   let filters: FeedFilters = {};
@@ -63,7 +65,7 @@ export function bindLikedPosts(
       offline = page.savedAt !== undefined;
     }
     return page;
-  }, (button, item, unlock) => {
+  }, (item) => withPostReturnPath(postRoute(item.id), returnTo), (button, item, unlock) => {
     if (item.locked) {
       bindLockedLike(button, item.id, undefined, unlock);
       return;

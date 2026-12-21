@@ -45,17 +45,7 @@
     {{/if}}
   </div>
 
-  {{#unless offline}}
-    {{#if needsPayout}}
-      <section class="profile__payout" aria-labelledby="profile-payout-title">
-        <div class="profile__payout-content">
-          <h2 class="profile__payout-title" id="profile-payout-title">Настройте приём пожертвований</h2>
-          <p class="profile__payout-text">Посты можно публиковать сразу. Чтобы получать пожертвования, настройте оплату</p>
-        </div>
-        <a class="button button_view_primary button_borderless profile__payout-button" href="/settings" data-link>Настроить оплату</a>
-      </section>
-    {{/if}}
-  {{/unless}}
+  {{{balanceHtml}}}
 
   {{#if showPosts}}
   <section class="profile__posts" aria-label="Публикации">

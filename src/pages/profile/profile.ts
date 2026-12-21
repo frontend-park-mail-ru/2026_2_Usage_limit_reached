@@ -2,6 +2,8 @@ import { cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import { buildPostCard, postToPreview } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
 import profileTemplate from './profile.hbs';
+import profileBalanceTemplate from './profileBalance.hbs';
+import { bindProfileBalance } from './profileBalance.ts';
 import { bindProfileBio } from '@/components/profileBio/profileBio.ts';
 import { LikeButton } from '@/components/likeButton/likeButton.ts';
 import { bindLockedLike } from '@/components/likeButton/likeAccessDialog.ts';
@@ -42,7 +44,7 @@ import { SortMenu } from '@/components/sortMenu/sortMenu.ts';
 import { Tabs } from '@/components/tabs/tabs.ts';
 import { showToast } from '@/components/toast/toast.ts';
 import { postEditRoute, postRoute, ROUTES } from '@/app/paths.ts';
-import { withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
+import { getPostListPath, withPostReturnPath } from '@/utils/helpers/postNavigation.ts';
 import type { Navigate } from '@/app/paths.ts';
 import type { RouteParams } from '@/app/router.types.ts';
 import type { SetRefreshNotice } from '@/components/refreshNotice/refreshNotice.types.ts';
@@ -89,10 +91,6 @@ export function buildProfileViewModel(
   const avatarUrl = profile && 'avatar_url' in profile.user
     ? profile.user.avatar_url
     : undefined;
-  const needsPayout = !offline && !!profile?.author
-    && 'payout_provider' in profile.author
-    && !profile.author.payout_provider;
-
   return {
     name: profile?.user.nickname ?? '',
     username: profile ? `@${profile.user.username}` : '',
@@ -102,7 +100,9 @@ export function buildProfileViewModel(
     becomeAuthorHref: ROUTES.becomeAuthor,
     bio: profile?.author?.bio ?? '',
     avatarUrl: avatarUrl ?? AVATAR_PLACEHOLDER,
-    needsPayout,
+    balanceHtml: !offline && profile?.author
+      ? profileBalanceTemplate({ payoutsPath: ROUTES.settingsPayouts })
+      : '',
     tabs: PROFILE_TABS.map((item, index) => ({ ...item, selected: index === 0 })),
     profileMissing: !profile,
     postsMissing: !posts,
@@ -146,6 +146,7 @@ function bindPosts(
   let cardMenus: ActionMenu[] = [];
   let observer: IntersectionObserver | undefined;
   const pendingLikes = new Set<ReturnType<typeof sendLike>>();
+  const returnTo = getPostListPath(window.location.pathname + window.location.search);
   const isActive = () => active && panel.isConnected && isSessionCurrent(context);
   const setRetry = (action?: () => void) => {
     retryAction = action;
@@ -175,7 +176,7 @@ function bindPosts(
   };
 
   const buildCard = (item: PostPreview) => ({
-    ...buildPostCard(item, tab === 'drafts'),
+    ...buildPostCard(item, withPostReturnPath(tab === 'drafts' ? postEditRoute(item.id) : postRoute(item.id), returnTo), tab === 'drafts'),
     canLike: tab === 'posts',
     liked: item.liked_by_user,
     canManage: tab === 'posts' && item.author.id === context.userId,
@@ -489,10 +490,13 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
   let displayedOwnerId: string | undefined;
   let disposePosts: (() => void) | undefined;
   let disposeBio: (() => void) | undefined;
-  const render = (html: string) => {
+  let disposeBalance: (() => void) | undefined;
+  const render = (html: string, balanceContext?: SessionContext) => {
     disposeBio?.();
+    disposeBalance?.();
     root.innerHTML = html;
     disposeBio = bindProfileBio(root);
+    disposeBalance = balanceContext ? bindProfileBalance(root, balanceContext).dispose : undefined;
   };
   const retry = () => { void load(); };
   const showRetry = () => {
@@ -540,7 +544,7 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
         displayedOwnerId = undefined;
       }
       if (profile.author && !displayedOwnerId) {
-        render(profileTemplate({ ...buildProfileViewModel(profile), skeletonCards: FEED_SKELETON_CARDS }));
+        render(profileTemplate({ ...buildProfileViewModel(profile), skeletonCards: FEED_SKELETON_CARDS }), context);
         initialPanel = requireElement(root, '[data-profile-panel]');
       }
       const posts = profile.author ? await loadProfilePosts(undefined, () => active) : undefined;
@@ -559,7 +563,7 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
       disposePosts?.();
       disposePosts = undefined;
       if (!initialPanel) {
-        render(profileTemplate(buildProfileViewModel(profile)));
+        render(profileTemplate(buildProfileViewModel(profile)), profile.author ? context : undefined);
       }
       displayedOwnerId = context.userId;
       needsRetry = false;
@@ -601,7 +605,8 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
       if (displayedOwnerId && (profile?.author || saved?.profile?.author)) {
         const ownerId = displayedOwnerId;
         disposePosts = bindPublicPosts(root, (query, current) => readOfflineOwnPosts(ownerId, query,
-          () => current() && active && version === getSessionVersion()), undefined, false, false, true,
+          () => current() && active && version === getSessionVersion()),
+        (item) => withPostReturnPath(postRoute(item.id), ROUTES.profile), undefined, false, false, true,
         (state) => setRefreshNotice(state, retry)).destroy;
       }
       showRetry();
@@ -632,6 +637,7 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
     window.removeEventListener('offline', handleOffline);
     disposePosts?.();
     disposeBio?.();
+    disposeBalance?.();
     unbind();
     setRefreshNotice(null);
   };

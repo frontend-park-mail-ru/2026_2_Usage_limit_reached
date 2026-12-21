@@ -10,7 +10,7 @@ import { getPublicProfile } from '@/modules/api/profile.ts';
 import { getPublicPosts } from '@/modules/api/posts.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { AVATAR_PLACEHOLDER } from '@/modules/profile/profile.constants.ts';
-import { isRoutePath, ROUTES, subscriptionRoute } from '@/app/paths.ts';
+import { isRoutePath, publicProfileRoute, ROUTES, subscriptionRoute } from '@/app/paths.ts';
 import type { Navigate } from '@/app/paths.ts';
 import type { RouteParams } from '@/app/router.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
@@ -161,7 +161,7 @@ export function initPublicProfile(root: HTMLElement, navigate: Navigate, params:
             if (!viewer) {
               navigate(ROUTES.login);
             } else if (viewer.user.id !== user.id) {
-              donateDialog.open(user, null);
+              donateDialog.open(user, null, publicProfileRoute(user.username), 'Вернуться к профилю');
             }
             updateDonate();
           } catch (error) {
