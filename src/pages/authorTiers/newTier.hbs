@@ -38,9 +38,9 @@
         </div>
         {{> formField id="tier-name" name="name" label="Название" type="text" large=true value=tier.name}}
         {{#if editing}}
-          {{> formField id="tier-price" name="price" label="Цена в месяц, ₽" type="text" inputMode="numeric" large=true value=price hint="Цена совпадает с ценой архивного уровня. Изменить её нельзя"}}
+          {{> formField id="tier-price" name="price" label="Цена в месяц, ₽" type="text" inputMode="numeric" large=true value=price hint=priceHint}}
         {{else}}
-          {{> formField id="tier-price" name="price" label="Цена за 30 дней, ₽" type="text" inputMode="numeric" large=true hint="Уровни располагаются по возрастанию цены"}}
+          {{> formField id="tier-price" name="price" label="Цена за 30 дней, ₽" type="text" inputMode="numeric" large=true hint=priceHint}}
         {{/if}}
         <div class="form-field">
           <label class="form-field__label" for="tier-description">Описание</label>

@@ -364,7 +364,6 @@
   }
 
   .tier-form__access,
-  .tier-form:not(.tier-form-edit) #tier-price-hint,
   .tier-form__submit-desktop {
     display: none;
   }
