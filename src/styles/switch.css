@@ -1,0 +1,80 @@
+.switch {
+  --switch-track: rgb(61 64 91 / 24%);
+  --switch-hover-track: rgb(61 64 91 / 32%);
+  --switch-active-track: rgb(61 64 91 / 40%);
+  --switch-thumb: var(--color-white);
+
+  display: flex;
+  flex: none;
+  align-items: center;
+  appearance: none;
+  box-sizing: border-box;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--switch-track);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.switch::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: var(--switch-thumb);
+}
+
+.switch:checked {
+  --switch-track: var(--color-primary);
+  --switch-hover-track: var(--color-primary-hover);
+  --switch-active-track: var(--color-primary-pressed);
+
+  justify-content: flex-end;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .switch:enabled:hover {
+    background-color: var(--switch-hover-track);
+  }
+}
+
+.switch:enabled:active {
+  background-color: var(--switch-active-track);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.switch:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .switch {
+    --switch-track: Canvas;
+    --switch-hover-track: Canvas;
+    --switch-active-track: Canvas;
+    --switch-thumb: ButtonText;
+
+    forced-color-adjust: none;
+    box-shadow: inset 0 0 0 1px ButtonText;
+  }
+
+  .switch:checked {
+    --switch-track: Highlight;
+    --switch-hover-track: Highlight;
+    --switch-active-track: Highlight;
+    --switch-thumb: HighlightText;
+  }
+
+  .switch:focus-visible {
+    outline-color: Highlight;
+  }
+}

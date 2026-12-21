@@ -579,23 +579,15 @@
   border-radius: 12px;
   background: var(--color-toggle-hover-background);
 }
-.notifications-settings input {
+.notifications-settings input[type='radio'] {
   accent-color: var(--color-primary);
 }
-.notifications-settings [role='switch'] {
-  appearance: none;
-  flex: 0 0 36px;
-  height: 20px;
-  margin: 0 0 0 auto;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  background: radial-gradient(circle at 8px center, white 8px, transparent 8px), var(--color-input-border);
-  cursor: pointer;
+
+.notifications-settings__row > .switch {
+  margin-left: auto;
 }
-.notifications-settings [role='switch']:checked {
-  background: radial-gradient(circle at 24px center, white 8px, transparent 8px), var(--color-primary);
-}
-.notifications-settings input:focus-visible {
+
+.notifications-settings input[type='radio']:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
