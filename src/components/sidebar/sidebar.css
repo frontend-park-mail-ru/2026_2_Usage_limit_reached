@@ -39,6 +39,10 @@
   margin-top: auto;
 }
 
+.sidebar__item.sidebar__guest-login {
+  display: none;
+}
+
 .sidebar__profile-menu {
   position: fixed;
   left: var(--sidebar-width);
@@ -249,6 +253,19 @@
     padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
     border-right: 0;
     border-top: 1px solid var(--color-sidebar-border);
+  }
+
+  .app-layout-wrapper_mobile-nav .sidebar[data-mobile-guest] {
+    justify-content: center;
+    gap: 48px;
+  }
+
+  .app-layout-wrapper_mobile-nav .sidebar[data-mobile-guest] [data-mobile-guest-hidden] {
+    display: none;
+  }
+
+  .app-layout-wrapper_mobile-nav .sidebar[data-mobile-guest] .sidebar__guest-login {
+    display: flex;
   }
 
   .app-layout-wrapper_mobile-nav .sidebar__top,

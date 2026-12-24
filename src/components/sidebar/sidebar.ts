@@ -22,8 +22,10 @@ function getAvatarUrl(): string | undefined {
 export function renderSidebar(): string {
   return sidebarTemplate({
     avatarUrl: getAvatarUrl(),
+    isGuest: authStore.getState().status === 'guest',
     feedHref: ROUTES.feed,
     searchHref: ROUTES.search,
+    loginHref: ROUTES.login,
     notificationsHref: ROUTES.notifications,
     statisticsHref: ROUTES.statistics,
   });
@@ -35,15 +37,15 @@ export function closeSidebarProfileMenu(): void {
   profileMenu?.closeLogoutConfirmation();
 }
 
-/** Показывает пункты меню для гостя или для вошедшего. */
-function updateSidebarMenu(): void {
+function updateSidebarMenu(sidebar: HTMLElement): void {
   const { status, user } = authStore.getState();
   const isGuest = status === 'guest';
-  const statistics = document.querySelector<HTMLElement>('#sidebar .sidebar__statistics');
+  sidebar.toggleAttribute('data-mobile-guest', isGuest);
+  const statistics = sidebar.querySelector<HTMLElement>('.sidebar__statistics');
   if (statistics) {
     statistics.hidden = status !== 'authenticated' || !user?.isAuthor;
   }
-  document.querySelectorAll<HTMLElement>('#sidebar [data-auth]').forEach((item) => {
+  sidebar.querySelectorAll<HTMLElement>('[data-auth]').forEach((item) => {
     item.hidden = (item.dataset.auth === 'guest') !== isGuest;
   });
 }
@@ -131,10 +133,10 @@ export function initSidebar(navigate: Navigate): void {
   document.addEventListener('scroll', hideHints, { signal, capture: true });
   profileMenu = new ProfileMenu(navigate);
   unbindSidebarLinks = bindLinks(sidebar, navigate);
-  updateSidebarMenu();
+  updateSidebarMenu(sidebar);
   unsubscribeAvatar = authStore.subscribe(() => {
     syncAvatar();
-    updateSidebarMenu();
+    updateSidebarMenu(sidebar);
   });
 }
 
