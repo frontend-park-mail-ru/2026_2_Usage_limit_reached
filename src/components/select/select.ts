@@ -2,6 +2,7 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 
 /** Выпадающий список. */
 export class Select {
+  private static opened: Select | undefined;
   private readonly root: HTMLElement;
   private readonly input: HTMLElement & { value: string };
   private readonly list: HTMLElement;
@@ -50,6 +51,8 @@ export class Select {
 
   /** Открывает список. */
   private open(highlightOption = false, direction: 'down' | 'up' = 'down'): void {
+    Select.opened?.close();
+    Select.opened = this;
     this.list.hidden = false;
     this.input.setAttribute('aria-expanded', 'true');
     const selected = this.options.findIndex((option) => option.getAttribute('aria-selected') === 'true');
@@ -61,30 +64,36 @@ export class Select {
     const activeOption = this.options[initialIndex];
     if (activeOption) {
       this.input.setAttribute('aria-activedescendant', activeOption.id);
-      const listBounds = this.list.getBoundingClientRect();
-      const optionBounds = activeOption.getBoundingClientRect();
-      if (optionBounds.bottom > listBounds.bottom) {
-        this.list.scrollTop += optionBounds.bottom - listBounds.bottom;
-      } else if (optionBounds.top < listBounds.top) {
-        this.list.scrollTop += optionBounds.top - listBounds.top;
-      }
       if (highlightOption) {
         activeOption.classList.add('select__option_active');
       }
     } else {
       this.input.removeAttribute('aria-activedescendant');
     }
+    const visibleOption = activeOption ?? this.list.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (visibleOption) {
+      const listBounds = this.list.getBoundingClientRect();
+      const optionBounds = visibleOption.getBoundingClientRect();
+      if (optionBounds.bottom > listBounds.bottom) {
+        this.list.scrollTop += optionBounds.bottom - listBounds.bottom;
+      } else if (optionBounds.top < listBounds.top) {
+        this.list.scrollTop += optionBounds.top - listBounds.top;
+      }
+    }
     document.addEventListener('click', this.onOutsideClick);
   }
 
   /** Закрывает список. */
-  private close(): void {
+  close(): void {
     this.list.hidden = true;
     this.input.setAttribute('aria-expanded', 'false');
     this.input.removeAttribute('aria-activedescendant');
     this.options[this.activeIndex]?.classList.remove('select__option_active');
     this.activeIndex = -1;
     document.removeEventListener('click', this.onOutsideClick);
+    if (Select.opened === this) {
+      Select.opened = undefined;
+    }
   }
 
   /** Открывает или закрывает список. */

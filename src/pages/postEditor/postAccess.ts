@@ -36,8 +36,11 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   let rejectedBindings = new Map<Element, string>();
   let tiers: SubscriptionTier[] = [];
   let select: Select | undefined;
+  let stageNumber = 0;
   const stageEditors = new Map<HTMLDetailsElement, {
     refresh: () => void;
+    destroy: () => void;
+    markSaved: () => void;
     value: () => PostAccessStage;
     keepVisible: () => boolean;
     setTier: (tierId: string | null) => void;
@@ -118,19 +121,38 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     const row = requireElement<HTMLDetailsElement>(fragment, 'details');
     const date = requireElement<HTMLInputElement>(row, 'input[type="date"]');
     const clock = requireElement<HTMLInputElement>(row, 'input[type="time"]');
-    const tierInput = requireElement<HTMLSelectElement>(row, 'select');
+    const stageRoot = requireElement<HTMLElement>(row, '.post-access__stage-select');
+    const tierInput = requireElement<HTMLButtonElement>(stageRoot, '.select__input');
+    const stageList = requireElement<HTMLElement>(stageRoot, '.select__list');
+    const stageLabel = requireElement<HTMLLabelElement>(row, '[data-stage-label]');
+    const stageValue = requireElement<HTMLElement>(tierInput, '[data-stage-value]');
+    const controller = new AbortController();
+    const stageSignal = controller.signal;
+    tierInput.id = `post-access-stage-${++stageNumber}`;
+    stageLabel.id = `${tierInput.id}-label`;
+    stageLabel.htmlFor = tierInput.id;
+    stageValue.id = `${tierInput.id}-value`;
+    stageList.id = `${tierInput.id}-list`;
+    tierInput.setAttribute('aria-controls', stageList.id);
+    tierInput.setAttribute('aria-labelledby', `${stageLabel.id} ${stageValue.id}`);
+    stageList.setAttribute('aria-labelledby', stageLabel.id);
+    let stageSelect: Select | undefined;
     const time = requireElement<HTMLTimeElement>(row, 'time');
     const title = requireElement(row, '[data-stage-tier]');
     const stagePrice = requireElement(row, '[data-tier-price]');
     const stageArchived = requireElement<HTMLElement>(row, '[data-tier-archived]');
-    const dateError = requireElement(row, '[data-stage-date-error]');
+    const dateError = requireElement<HTMLElement>(row, '[data-stage-date-error]');
+    dateError.id = `${tierInput.id}-error`;
+    for (const field of [date, clock, tierInput]) {
+      field.setAttribute('aria-describedby', dateError.id);
+    }
     const originalTime = initial ? toLocalMinute(new Date(initial.starts_at)) : '';
     let start = initial?.starts_at ?? '';
     let tierId = initial?.min_tier_id ?? null;
+    let draftTierId = tierId;
+    let savedStage = initial;
     let edited = false;
-    const keepsStageBinding = (id: string, date: string) => keepsBinding(id, date) && (
-      (id === tierId && date === start) || (id === initial?.min_tier_id && date === initial.starts_at)
-    );
+    const keepsStageBinding = (id: string, date: string) => savedStage?.min_tier_id === id && savedStage.starts_at === date;
     if (originalTime) {
       [date.value, clock.value] = originalTime.split('T');
     }
@@ -139,34 +161,53 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       time.textContent = start ? `${stageDate.format(new Date(start))}, ${stageTime.format(new Date(start))}` : 'Новое изменение';
       renderTier(tierId, title, stagePrice, stageArchived);
     }
-    function refresh(): void {
-      const selected = tierInput.selectedIndex < 0 ? tierId ?? '' : tierInput.value;
-      const options = tiers.filter(({ id, status }) => status === 'open'
-        || (id === tierId && keepsBinding(id, start))
-        || (id === initial?.min_tier_id && keepsBinding(id, initial.starts_at)))
-        .map((tier) => new Option(tierLabel(tier), tier.id));
-      if (selected && !options.some(({ value }) => value === selected)) {
-        const tier = tiers.find(({ id }) => id === selected);
-        options.push(new Option(tier ? tierLabel(tier) : tierInput.selectedOptions[0]?.text ?? savedLabel, selected));
-      }
-      tierInput.replaceChildren(new Option(publicLabel, ''), ...options);
-      tierInput.value = selected;
-      updateTitle();
-    }
     const enteredTime = () => `${date.value}T${clock.value}`;
-    const unfinished = () => !start || enteredTime() !== toLocalMinute(new Date(start)) || (tierInput.value || null) !== tierId;
+    const draftStart = () => {
+      const entered = enteredTime();
+      if (savedStage && entered === toLocalMinute(new Date(savedStage.starts_at))) {
+        return savedStage.starts_at;
+      }
+      if (start && entered === toLocalMinute(new Date(start))) {
+        return start;
+      }
+      const next = new Date(entered);
+      return Number.isFinite(+next) && toLocalMinute(next) === entered ? next.toISOString() : '';
+    };
+    const renderStageValue = () => {
+      const tier = tiers.find(({ id }) => id === draftTierId);
+      stageValue.textContent = tier ? tierLabel(tier) : draftTierId ? savedLabel : publicLabel;
+      tierInput.value = draftTierId ?? '';
+    };
+    function refresh(): void {
+      stageSelect?.destroy();
+      stageSelect = undefined;
+      tierInput.disabled = input.disabled;
+      renderStageValue();
+      updateTitle();
+      if (!tierInput.disabled) {
+        const start = draftStart();
+        renderTierOptions(stageList, tierInput.id, draftTierId, savedStage?.min_tier_id,
+          (id, tier) => tier?.status === 'open' || keepsStageBinding(id, start));
+        stageSelect = new Select(stageRoot);
+      }
+    }
+    const unfinished = () => !start || enteredTime() !== toLocalMinute(new Date(start)) || draftTierId !== tierId;
     stageEditors.set(row, {
       refresh,
       value: () => ({ starts_at: start, min_tier_id: tierId }),
+      destroy() {
+        stageSelect?.destroy();
+        controller.abort();
+      },
+      markSaved() {
+        savedStage = { starts_at: start, min_tier_id: tierId };
+        refresh();
+      },
       setTier(nextTierId) {
-        const keepDraft = (tierInput.value || null) !== tierId;
+        if (draftTierId === tierId) {
+          draftTierId = nextTierId;
+        }
         tierId = nextTierId;
-        if (!keepDraft && ![...tierInput.options].some(({ value }) => value === (tierId ?? ''))) {
-          tierInput.add(new Option(tiers.find(({ id }) => id === tierId)?.name ?? savedLabel, tierId ?? ''));
-        }
-        if (!keepDraft) {
-          tierInput.value = tierId ?? '';
-        }
         refresh();
       },
       unfinished,
@@ -181,20 +222,32 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       },
     });
     refresh();
-    row.addEventListener('input', () => { dateError.textContent = ''; });
-    row.addEventListener('toggle', updateTimeline, { signal });
+    tierInput.addEventListener('input', () => {
+      draftTierId = tierInput.value || null;
+      renderStageValue();
+    }, { signal: stageSignal });
+    row.addEventListener('input', (event) => {
+      dateError.textContent = '';
+      if (event.target === date || event.target === clock) {
+        refresh();
+      }
+    }, { signal: stageSignal });
+    row.addEventListener('toggle', () => {
+      if (!row.open) {
+        stageSelect?.close();
+      }
+      updateTimeline();
+    }, { signal: stageSignal });
     requireElement(row, '[data-stage-done]').addEventListener('click', () => {
       if (!date.reportValidity() || !clock.reportValidity()) {
         return;
       }
-      const entered = enteredTime();
-      const next = new Date(entered);
-      if (!Number.isFinite(+next) || toLocalMinute(next) !== entered) {
+      const nextStart = draftStart();
+      if (!nextStart) {
         dateError.textContent = 'Этого времени нет в выбранную дату. Укажите другое время';
         return;
       }
-      const nextStart = initial && entered === originalTime ? initial.starts_at : next.toISOString();
-      const nextTierId = tierInput.value;
+      const nextTierId = draftTierId;
       if (nextTierId && !keepsStageBinding(nextTierId, nextStart)
         && !isOpenTier(nextTierId)) {
         dateError.textContent = 'Выберите открытый уровень или «Для всех»';
@@ -216,14 +269,15 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       syncActiveStage();
       (row.hidden ? input : requireElement<HTMLElement>(row, 'summary')).focus();
       form.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    }, { signal: stageSignal });
     requireElement(row, '[data-stage-delete]').addEventListener('click', () => {
+      stageEditors.get(row)?.destroy();
       stageEditors.delete(row);
       row.remove();
       syncActiveStage();
       addStage.focus();
       form.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    }, { signal: stageSignal });
     row.open = !initial;
     stages.append(fragment);
     updateTimeline();
@@ -261,6 +315,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   document.addEventListener('visibilitychange', syncActiveStage, { signal });
   signal.addEventListener('abort', () => {
     select?.destroy();
+    stageEditors.forEach((stage) => stage.destroy());
   }, { once: true });
 
   void load();
@@ -314,7 +369,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     markSaved() {
       rejectedBindings.clear();
       savedSchedule = currentSchedule();
-      stageEditors.forEach((stage) => stage.refresh());
+      stageEditors.forEach((stage) => stage.markSaved());
       if (selectedTierId !== savedTierId) {
         savedTierId = selectedTierId;
       }
@@ -353,14 +408,23 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       return;
     }
 
-    list.replaceChildren();
+    renderTierOptions(list, input.id, shownId, savedId, (id, tier) =>
+      (id === savedId || tier?.status === 'open') && (Boolean(active) || id !== rejectedTierId));
+    select = new Select(root);
+  }
+
+  function renderTierOptions(
+    targetList: HTMLElement, inputId: string, shownId: string | null, savedId: string | null | undefined,
+    canChoose: (id: string, tier?: SubscriptionTier) => boolean,
+  ): void {
+    targetList.replaceChildren();
     const addOption = (id: string | null, label: string, tier?: SubscriptionTier) => {
       const option = document.createElement('li');
-      option.id = `${input.id}-option-${list.children.length}`;
+      option.id = `${inputId}-option-${targetList.children.length}`;
       option.className = 'select__option';
       option.setAttribute('role', 'option');
       option.setAttribute('aria-selected', String(id === shownId));
-      if ((tier?.status === 'archived' && id !== savedId) || (!active && id === rejectedTierId)) {
+      if (id && !canChoose(id, tier)) {
         option.setAttribute('aria-disabled', 'true');
       }
       option.dataset.value = id ?? '';
@@ -381,27 +445,29 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
         }
         option.append(detail);
       }
-      list.append(option);
+      targetList.append(option);
     };
     addOption(null, publicLabel);
-    if (tiers.length || savedId) {
+    if (tiers.length || savedId || shownId) {
       const caption = document.createElement('li');
       caption.className = 'post-access__option-caption';
       caption.setAttribute('role', 'presentation');
       caption.textContent = 'Выбранный уровень и выше';
-      list.append(caption);
+      targetList.append(caption);
     }
     tiers.forEach((tier) => addOption(tier.id, tier.name, tier));
-    if (savedId && !tiers.some(({ id }) => id === savedId)) {
-      addOption(savedId, savedLabel);
+    for (const id of new Set([savedId, shownId])) {
+      if (id && !tiers.some((tier) => tier.id === id)) {
+        addOption(id, savedLabel);
+      }
     }
-    select = new Select(root);
   }
 
   async function load(): Promise<void> {
     select?.destroy();
     select = undefined;
     input.disabled = true;
+    stageEditors.forEach((stage) => stage.refresh());
     retry.hidden = true;
     root.setAttribute('aria-busy', 'true');
     status.classList.add('skeleton-status');
@@ -413,8 +479,8 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
         return;
       }
       tiers = response.items;
-      stageEditors.forEach((stage) => stage.refresh());
       input.disabled = false;
+      stageEditors.forEach((stage) => stage.refresh());
       renderOptions();
     } catch {
       if (!signal.aborted && isSessionCurrent(context)) {
