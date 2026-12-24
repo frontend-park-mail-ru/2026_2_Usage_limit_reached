@@ -1,4 +1,4 @@
-<nav class="sidebar" aria-label="Основная навигация"{{#if isGuest}} data-mobile-guest{{/if}}>
+<nav class="sidebar" aria-label="Основная навигация"{{#if isGuest}} data-mobile-guest{{/if}}{{#if isAuthenticated}} data-mobile-profile{{/if}}>
   <div class="sidebar__top">
     <a class="sidebar__logo-link" href="/" data-link aria-label="На главную">
       <img class="sidebar__logo" src="/assets/sidebar/logo.svg" alt="">
@@ -37,6 +37,10 @@
       <img class="sidebar__avatar"{{#if avatarUrl}} src="{{avatarUrl}}"{{/if}} alt="" aria-hidden="true"{{#unless avatarUrl}} hidden{{/unless}}>
       <span class="sidebar__label" aria-hidden="true" hidden>Профиль</span>
     </button>
+    <a class="sidebar__item sidebar__item-link sidebar__mobile-profile" href="{{profileHref}}" data-link aria-label="Профиль">
+      <img class="sidebar__profile-icon" src="/assets/sidebar/profile.svg" alt="" aria-hidden="true">
+      <span class="sidebar__label" aria-hidden="true" hidden>Профиль</span>
+    </a>
     {{> profileMenu className="sidebar__profile-menu"}}
   </div>
   <a class="sidebar__item sidebar__item-link sidebar__guest-login" href="{{loginHref}}" data-link aria-label="Войти">
@@ -47,6 +51,4 @@
     <span class="sidebar__label" aria-hidden="true" hidden>Войти</span>
   </a>
 </nav>
-{{> confirmDialog id="logout-confirm" title="Выйти из аккаунта?" hideSubject=true
-    text="Вы выйдете из аккаунта на этом устройстве. Чтобы продолжить работу, войдите снова"
-    errorTitle="Не удалось выйти" cancelLabel="Отмена" confirmLabel="Выйти"}}
+{{> logoutConfirmation id="logout-confirm"}}

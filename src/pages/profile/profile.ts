@@ -2,6 +2,8 @@ import { cancelLoading } from '@/utils/helpers/delayedLoading.ts';
 import { buildPostCard, postToPreview } from '@/components/postCard/buildPostCard.ts';
 import { bindPostCardCovers } from '@/components/postCard/bindPostCardCovers.ts';
 import profileTemplate from './profile.hbs';
+import profilePageTemplate from './profilePage.hbs';
+import { bindLogoutConfirmation } from '@/components/logoutConfirmation/logoutConfirmation.ts';
 import profileBalanceTemplate from './profileBalance.hbs';
 import { bindProfileBalance } from './profileBalance.ts';
 import { bindProfileBio } from '@/components/profileBio/profileBio.ts';
@@ -471,21 +473,34 @@ function bindPosts(
 /** Возвращает нейтральный каркас профиля. */
 export function renderProfile(): string {
   const hasAuthor = authStore.getState().user?.isAuthor;
-  return profileTemplate({
+  const contentHtml = profileTemplate({
     message: LOADING_MESSAGE, loading: true, hasAuthor,
     skeletonCards: hasAuthor ? FEED_SKELETON_CARDS : undefined,
     tabs: PROFILE_TABS.map((item, index) => ({ ...item, selected: index === 0 })),
   });
+  return profilePageTemplate({ contentHtml });
 }
 
 /**
  * Загружает профиль и подключает восстановление до ухода со страницы.
- * @param root
+ * @param page
  * @param navigate
  * @param _params
  * @param setRefreshNotice
  */
-export function initProfile(root: HTMLElement, navigate: Navigate, _params: RouteParams, setRefreshNotice: SetRefreshNotice): () => void {
+export function initProfile(page: HTMLElement, navigate: Navigate, _params: RouteParams, setRefreshNotice: SetRefreshNotice): () => void {
+  const root = requireElement<HTMLElement>(page, '[data-profile-content]');
+  const logoutButton = requireElement<HTMLButtonElement>(page, '[data-profile-logout]');
+  const logoutDialog = requireElement<HTMLDialogElement>(page, '#profile-logout-confirm-dialog');
+  const logoutConfirmation = bindLogoutConfirmation(logoutButton, logoutDialog);
+  const updateLogout = () => {
+    logoutButton.hidden = authStore.getState().status !== 'authenticated';
+    if (logoutButton.hidden) {
+      logoutConfirmation.close();
+    }
+  };
+  const unsubscribeLogout = authStore.subscribe(updateLogout);
+  updateLogout();
   let active = true;
   let busy = false;
   let needsRetry = false;
@@ -635,6 +650,8 @@ export function initProfile(root: HTMLElement, navigate: Navigate, _params: Rout
   void load(saved && isSessionCurrent(saved.context) ? saved.profile : undefined);
   return () => {
     cancelLoading(root);
+    unsubscribeLogout();
+    logoutConfirmation.destroy();
     active = false;
     window.removeEventListener('offline', handleOffline);
     disposePosts?.();

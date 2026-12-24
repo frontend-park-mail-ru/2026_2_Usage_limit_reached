@@ -8,6 +8,10 @@
   box-sizing: border-box;
 }
 
+.button.profile-page__logout {
+  display: none;
+}
+
 .profile__error {
   margin: 0 0 -7px;
   padding: 0 3px;
@@ -532,6 +536,14 @@
 }
 
 @media (max-width: 720px) {
+  .button.profile-page__logout:not([hidden]) {
+    display: block;
+    width: auto;
+    min-width: 88px;
+    height: 44px;
+    margin: 16px 16px 0 auto;
+  }
+
   .profile .profile-skeleton {
     grid-template-columns: 60px minmax(0, 1fr);
     gap: 12px;

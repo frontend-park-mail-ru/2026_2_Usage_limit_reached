@@ -20,12 +20,15 @@ function getAvatarUrl(): string | undefined {
 
 /** Возвращает HTML сайдбара. */
 export function renderSidebar(): string {
+  const { status } = authStore.getState();
   return sidebarTemplate({
     avatarUrl: getAvatarUrl(),
-    isGuest: authStore.getState().status === 'guest',
+    isGuest: status === 'guest',
+    isAuthenticated: status === 'authenticated',
     feedHref: ROUTES.feed,
     searchHref: ROUTES.search,
     loginHref: ROUTES.login,
+    profileHref: ROUTES.profile,
     notificationsHref: ROUTES.notifications,
     statisticsHref: ROUTES.statistics,
   });
@@ -41,6 +44,7 @@ function updateSidebarMenu(sidebar: HTMLElement): void {
   const { status, user } = authStore.getState();
   const isGuest = status === 'guest';
   sidebar.toggleAttribute('data-mobile-guest', isGuest);
+  sidebar.toggleAttribute('data-mobile-profile', status === 'authenticated');
   const statistics = sidebar.querySelector<HTMLElement>('.sidebar__statistics');
   if (statistics) {
     statistics.hidden = status !== 'authenticated' || !user?.isAuthor;
