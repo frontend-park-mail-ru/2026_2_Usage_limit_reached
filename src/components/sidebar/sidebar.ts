@@ -37,21 +37,21 @@ export function renderSidebar(): string {
 /** Закрывает меню профиля. */
 export function closeSidebarProfileMenu(): void {
   profileMenu?.close();
-  profileMenu?.closeLogoutConfirmation();
 }
 
 function updateSidebarMenu(sidebar: HTMLElement): void {
   const { status, user } = authStore.getState();
   const isGuest = status === 'guest';
+  const isAuthenticated = status === 'authenticated';
   sidebar.toggleAttribute('data-mobile-guest', isGuest);
-  sidebar.toggleAttribute('data-mobile-profile', status === 'authenticated');
+  sidebar.toggleAttribute('data-profile-authenticated', isAuthenticated);
+  if (isAuthenticated) {
+    profileMenu?.close();
+  }
   const statistics = sidebar.querySelector<HTMLElement>('.sidebar__statistics');
   if (statistics) {
-    statistics.hidden = status !== 'authenticated' || !user?.isAuthor;
+    statistics.hidden = !isAuthenticated || !user?.isAuthor;
   }
-  sidebar.querySelectorAll<HTMLElement>('[data-auth]').forEach((item) => {
-    item.hidden = (item.dataset.auth === 'guest') !== isGuest;
-  });
 }
 
 /**
@@ -172,13 +172,4 @@ export function updateSidebarCurrentPage(path: string): void {
       link.removeAttribute('aria-current');
     }
   });
-  const profileButton = document.querySelector('.sidebar__item-profile');
-  if (!profileButton) {
-    return;
-  }
-  if (path === ROUTES.profile) {
-    profileButton.setAttribute('aria-current', 'page');
-  } else {
-    profileButton.removeAttribute('aria-current');
-  }
 }

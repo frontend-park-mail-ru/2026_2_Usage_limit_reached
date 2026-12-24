@@ -40,8 +40,14 @@
 }
 
 .sidebar__item.sidebar__guest-login,
-.sidebar__item.sidebar__mobile-profile {
+.sidebar__item.sidebar__profile-link,
+.sidebar[data-profile-authenticated] .sidebar__guest-profile,
+.sidebar[data-profile-authenticated] .sidebar__profile-menu {
   display: none;
+}
+
+.sidebar[data-profile-authenticated] .sidebar__profile-link {
+  display: flex;
 }
 
 .sidebar__profile-menu {
@@ -269,13 +275,9 @@
     display: flex;
   }
 
-  .app-layout-wrapper_mobile-nav .sidebar__item-profile,
+  .app-layout-wrapper_mobile-nav .sidebar__guest-profile,
   .app-layout-wrapper_mobile-nav .sidebar__profile-menu {
     display: none;
-  }
-
-  .app-layout-wrapper_mobile-nav .sidebar[data-mobile-profile] .sidebar__mobile-profile {
-    display: flex;
   }
 
   .app-layout-wrapper_mobile-nav .sidebar__top,
@@ -324,7 +326,7 @@
     color: var(--color-primary);
   }
 
-  .app-layout-wrapper_mobile-nav .sidebar__mobile-profile:active {
+  .app-layout-wrapper_mobile-nav .sidebar__profile-link:active {
     background: var(--color-sidebar-pressed);
   }
 }
