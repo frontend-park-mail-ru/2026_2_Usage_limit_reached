@@ -207,13 +207,21 @@ function bindPublishSettings(
       resizeTitle();
     }
     if (focus && changed) {
-      heading.focus();
+      heading.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
+    return changed;
   };
 
   back.addEventListener('click', () => showStep(false), { signal });
   next.addEventListener('click', () => showStep(true), { signal });
-  mobile.addEventListener('change', () => showStep(false, false), { signal });
+  mobile.addEventListener('change', () => {
+    const focused = document.activeElement;
+    showStep(false, false);
+    if (focused instanceof HTMLElement && page.contains(focused) && !focused.getClientRects().length) {
+      heading.focus();
+    }
+  }, { signal });
   showStep(false, false);
 
   const focusInvalid = () => {
@@ -350,14 +358,19 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
     if (isSaving || !isSessionCurrent(context)) {
       return;
     }
-    if (!publicationEnd.validate() || access.needsSelection() || access.finishStageBeforeSaving()) {
-      publishSettings.showSettings();
+    const invalidSettings = () => !publicationEnd.validate() || access.needsSelection() || access.finishStageBeforeSaving();
+    if (invalidSettings()) {
+      if (publishSettings.showSettings()) {
+        invalidSettings();
+      }
       return;
     }
     const end = publicationEnd.getChange();
     const effectiveEnd = end === undefined ? publicationEnd.getSavedEnd() : end;
     if (access.needsScheduleFix(effectiveEnd)) {
-      publishSettings.showSettings();
+      if (publishSettings.showSettings()) {
+        access.needsScheduleFix(effectiveEnd);
+      }
       return;
     }
     const snapshot: EditorSnapshot = { title: titleInput.value, body: editor.getHtml() };
