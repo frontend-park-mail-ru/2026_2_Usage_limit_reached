@@ -1,12 +1,15 @@
 import { requireElement } from '@/utils/helpers/dom.ts';
-import { toLocalMinute } from './postDate.ts';
+import { FUTURE_DATE_ERROR, isFutureMinute, toLocalMinute } from './postDate.ts';
 
 const dateLabel = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
 const zoneLabel = new Intl.DateTimeFormat('en', { timeZoneName: 'shortOffset' });
 const emptyHint = 'Пост вернётся в черновики в выбранное время';
 
 /** Подключает поля и проверку даты снятия с публикации. */
-export function bindPublicationEnd(form: HTMLFormElement, savedEnd: string | null, signal: AbortSignal) {
+export function bindPublicationEnd(
+  form: HTMLFormElement, savedEnd: string | null, signal: AbortSignal,
+  hasStageAtOrAfter: (end: string) => boolean,
+) {
   const panel = requireElement(form, '[data-publication-end]');
   const details = requireElement<HTMLDetailsElement>(panel, 'details');
   const summary = requireElement<HTMLElement>(details, 'summary');
@@ -83,6 +86,17 @@ export function bindPublicationEnd(form: HTMLFormElement, savedEnd: string | nul
     }
     return moment.toISOString();
   };
+  const validateEnd = (end: string, requireFuture: boolean) => {
+    if (requireFuture && !isFutureMinute(end)) {
+      showError(FUTURE_DATE_ERROR, time);
+      return false;
+    }
+    if (hasStageAtOrAfter(end)) {
+      showError('Пост должен быть снят с публикации позже последнего изменения доступа', time);
+      return false;
+    }
+    return true;
+  };
   const apply = (end: string | null) => {
     appliedEnd = end;
     render();
@@ -100,7 +114,7 @@ export function bindPublicationEnd(form: HTMLFormElement, savedEnd: string | nul
   details.addEventListener('input', () => { error.textContent = ''; }, { signal });
   done.addEventListener('click', () => {
     const end = readEnd();
-    if (end) {
+    if (end && validateEnd(end, end !== savedEnd)) {
       apply(end);
     }
   }, { signal });
@@ -108,17 +122,22 @@ export function bindPublicationEnd(form: HTMLFormElement, savedEnd: string | nul
   render();
 
   return {
-    validate() {
+    validate(publishing: boolean) {
       if (!hasPendingInput()) {
+        if (appliedEnd && (publishing || appliedEnd !== savedEnd) && !isFutureMinute(appliedEnd)) {
+          showError(FUTURE_DATE_ERROR, time);
+          return false;
+        }
         return true;
       }
-      if (readEnd()) {
+      const end = readEnd();
+      if (end && validateEnd(end, publishing || end !== savedEnd)) {
         showError('Нажмите «Готово», чтобы применить дату и время', done);
       }
       return false;
     },
     showError,
-    getSavedEnd: () => savedEnd,
+    getAppliedEnd: () => appliedEnd,
     hasChanges: () => appliedEnd !== savedEnd || hasPendingInput(),
     getChange: () => appliedEnd === savedEnd ? undefined : appliedEnd,
     markSaved(change: string | null | undefined) {
