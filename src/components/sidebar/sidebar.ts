@@ -37,6 +37,7 @@ export function renderSidebar(): string {
 /** Закрывает меню профиля. */
 export function closeSidebarProfileMenu(): void {
   profileMenu?.close();
+  profileMenu?.closeLogoutConfirmation();
 }
 
 function updateSidebarMenu(sidebar: HTMLElement): void {
@@ -44,10 +45,12 @@ function updateSidebarMenu(sidebar: HTMLElement): void {
   const isGuest = status === 'guest';
   const isAuthenticated = status === 'authenticated';
   sidebar.toggleAttribute('data-mobile-guest', isGuest);
-  sidebar.toggleAttribute('data-profile-authenticated', isAuthenticated);
-  if (isAuthenticated) {
+  if (sidebar.hasAttribute('data-profile-authenticated') !== isAuthenticated) {
     profileMenu?.close();
   }
+  sidebar.toggleAttribute('data-profile-authenticated', isAuthenticated);
+  requireElement<HTMLElement>(sidebar, '[data-profile-login]').hidden = isAuthenticated;
+  requireElement<HTMLElement>(sidebar, '[data-profile-logout]').hidden = !isAuthenticated;
   const statistics = sidebar.querySelector<HTMLElement>('.sidebar__statistics');
   if (statistics) {
     statistics.hidden = !isAuthenticated || !user?.isAuthor;
@@ -76,25 +79,26 @@ export function initSidebar(navigate: Navigate): void {
 
   hintController = new AbortController();
   const { signal } = hintController;
-  const icon = requireElement<HTMLElement>(sidebar, '.sidebar__profile-icon');
-  const avatar = requireElement<HTMLImageElement>(sidebar, '.sidebar__avatar');
-  const syncAvatarVisibility = () => {
-    const showAvatar = avatar.hasAttribute('src') && (!avatar.complete || avatar.naturalWidth > 0);
-    avatar.hidden = !showAvatar;
-    icon.hidden = showAvatar;
-  };
-  const syncAvatar = () => {
-    const url = getAvatarUrl();
-    if (url) {
-      avatar.src = url;
-    } else {
-      avatar.removeAttribute('src');
-    }
-    syncAvatarVisibility();
-  };
-  avatar.addEventListener('load', syncAvatarVisibility, { signal });
-  avatar.addEventListener('error', syncAvatarVisibility, { signal });
-  syncAvatarVisibility();
+  const updateAvatars = [...sidebar.querySelectorAll<HTMLElement>('.sidebar__item-profile')].map((item) => {
+    const icon = requireElement<HTMLImageElement>(item, '.sidebar__profile-icon');
+    const avatar = requireElement<HTMLImageElement>(item, '.sidebar__avatar');
+    const syncVisibility = () => {
+      const showAvatar = avatar.hasAttribute('src') && (!avatar.complete || avatar.naturalWidth > 0);
+      avatar.hidden = !showAvatar;
+      icon.hidden = showAvatar;
+    };
+    avatar.addEventListener('load', syncVisibility, { signal });
+    avatar.addEventListener('error', syncVisibility, { signal });
+    syncVisibility();
+    return (url: string | undefined) => {
+      if (url) {
+        avatar.src = url;
+      } else {
+        avatar.removeAttribute('src');
+      }
+      syncVisibility();
+    };
+  });
   const hideHints = () => document.querySelectorAll<HTMLElement>('.sidebar__hint').forEach((hint) => {
     hint.hidden = true;
   });
@@ -139,7 +143,8 @@ export function initSidebar(navigate: Navigate): void {
   unbindSidebarLinks = bindLinks(sidebar, navigate);
   updateSidebarMenu(sidebar);
   unsubscribeAvatar = authStore.subscribe(() => {
-    syncAvatar();
+    const url = getAvatarUrl();
+    updateAvatars.forEach((updateAvatar) => updateAvatar(url));
     updateSidebarMenu(sidebar);
   });
 }
@@ -163,6 +168,14 @@ export function destroySidebar(): void {
  * @param path
  */
 export function updateSidebarCurrentPage(path: string): void {
+  const ownProfile = path === ROUTES.profile;
+  document.querySelector('.sidebar')?.toggleAttribute('data-own-profile', ownProfile);
+  const trigger = document.querySelector('.sidebar__profile-trigger');
+  if (ownProfile) {
+    trigger?.setAttribute('aria-current', 'page');
+  } else {
+    trigger?.removeAttribute('aria-current');
+  }
   const current = path === ROUTES.home ? ROUTES.feed
     : path === ROUTES.notificationSettings ? ROUTES.notifications : path;
   document.querySelectorAll<HTMLAnchorElement>('.sidebar__item-link').forEach((link) => {
