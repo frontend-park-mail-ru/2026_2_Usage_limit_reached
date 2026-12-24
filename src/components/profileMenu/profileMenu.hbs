@@ -1,3 +1,4 @@
 <div class="profile-menu{{#if className}} {{className}}{{/if}}" id="profile-menu" role="menu" aria-label="Меню профиля" hidden>
-  <a class="profile-menu__item" href="{{loginHref}}" data-link role="menuitem">Войти</a>
+  <a class="profile-menu__item" href="{{loginHref}}" data-link role="menuitem" data-profile-login>Войти</a>
+  <button class="profile-menu__item" type="button" role="menuitem" data-profile-logout hidden>Выйти</button>
 </div>

@@ -3,7 +3,7 @@ import { authStore } from '@/modules/auth/auth.store.ts';
 import { ApiError } from '@/modules/api/request.ts';
 import { ConfirmDialog } from '@/components/confirmDialog/confirmDialog.ts';
 
-export function bindLogoutConfirmation(button: HTMLButtonElement, element: HTMLDialogElement) {
+export function bindLogoutConfirmation(button: HTMLButtonElement, element: HTMLDialogElement, beforeOpen: () => void) {
   const dialog = new ConfirmDialog(element, true);
   let pending = false;
   let destroyed = false;
@@ -33,7 +33,7 @@ export function bindLogoutConfirmation(button: HTMLButtonElement, element: HTMLD
       return;
     }
     let version = getSessionVersion();
-    button.focus();
+    beforeOpen();
     dialog.open(null, () => {
       if (!canLogout() || version !== getSessionVersion()) {
         return Promise.resolve(null);

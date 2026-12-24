@@ -1,3 +1,4 @@
+import { bindLogoutConfirmation } from '@/components/logoutConfirmation/logoutConfirmation.ts';
 import { bindLinks } from '@/utils/helpers/bindLinks.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import type { Navigate } from '@/app/paths.ts';
@@ -9,6 +10,7 @@ export class ProfileMenu {
   private readonly onOutsideClick: (event: MouseEvent) => void;
   private readonly onKeydown: (event: KeyboardEvent) => void;
   private readonly unbindLinks: () => void;
+  private readonly logoutConfirmation: ReturnType<typeof bindLogoutConfirmation>;
   private destroyed = false;
 
   /**
@@ -20,10 +22,13 @@ export class ProfileMenu {
   constructor(
     navigate: Navigate,
     menuSelector = '.profile-menu',
-    buttonSelector = '.sidebar__guest-profile',
+    buttonSelector = '.sidebar__profile-trigger',
   ) {
     this.menuElement = requireElement<HTMLElement>(document, menuSelector);
     this.buttonElement = requireElement<HTMLButtonElement>(document, buttonSelector);
+    const logoutButton = requireElement<HTMLButtonElement>(this.menu, '[data-profile-logout]');
+    const logoutDialog = requireElement<HTMLDialogElement>(document, '#logout-confirm-dialog');
+    this.logoutConfirmation = bindLogoutConfirmation(logoutButton, logoutDialog, () => this.close(true));
 
     this.onToggle = this.toggle.bind(this);
     this.onOutsideClick = this.handleOutsideClick.bind(this);
@@ -123,9 +128,14 @@ export class ProfileMenu {
   }
 
   /** Снимает обработчики перед удалением сайдбара. */
+  closeLogoutConfirmation(): void {
+    this.logoutConfirmation.close();
+  }
+
   destroy(): void {
     this.destroyed = true;
     this.close();
+    this.logoutConfirmation.destroy();
     this.unbindLinks();
     this.button.removeEventListener('click', this.onToggle);
   }
