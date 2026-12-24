@@ -499,10 +499,11 @@
 
 .post-access__schedule {
   display: grid;
-  gap: 12px;
+  gap: 0;
 }
 
-.post-access__schedule > :empty:not(template) {
+.post-access__schedule > :empty:not(template),
+.post-access__stage[hidden] {
   display: none;
 }
 
@@ -510,35 +511,54 @@
   height: 44px;
 }
 
+.post-access__current,
 .post-access__stage {
-  border-bottom: 1px solid var(--color-input-border);
+  position: relative;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.post-access__stage summary {
-  display: grid;
-  gap: 4px;
-  padding: 12px 12px 12px 45px;
-  background: url('/assets/profile/chevron.svg') 21px center / 12px 7px no-repeat;
-  cursor: pointer;
-  font-weight: 500;
-}
-
-.post-access__stage[open] summary {
-  background-image: none;
-  position: relative;
-}
-
-.post-access__stage[open] summary::before {
+.post-access__schedule:has(.post-access__stage:not([hidden])) .post-access__current::before,
+.post-access__stage::before {
   position: absolute;
-  inset: 0;
-  background: url('/assets/profile/chevron.svg') 21px center / 12px 7px no-repeat;
-  transform: scaleY(-1);
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  width: 2px;
+  background: #e4e4e8;
   content: '';
+  pointer-events: none;
 }
 
-.post-access__stage summary time {
-  font-weight: 400;
+.post-access__schedule:has(.post-access__stage:not([hidden])) .post-access__current::before {
+  top: 20px;
+}
+
+.post-access__stage:not(:has(~ .post-access__stage:not([hidden])))::before {
+  bottom: auto;
+  height: 20px;
+}
+
+.post-access__trigger {
+  position: relative;
+  box-sizing: border-box;
+}
+
+.post-access__stage .post-access__trigger::before {
+  background: radial-gradient(circle, var(--color-white) 3px, var(--color-primary) 3px 5px, transparent 5px);
+}
+
+.post-access__stage summary::-webkit-details-marker {
+  display: none;
+}
+
+.post-access__stage[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.post-access__stage-fields,
+.post-access__current .select__list {
+  position: relative;
 }
 
 .post-access__stage-fields {
@@ -1254,7 +1274,6 @@ audio.post-editor__attachment-preview {
     line-height: 1.25;
   }
 
-  .post-access__stage summary,
   .post-access__stage-actions .post-cover__remove {
     min-height: 44px;
     box-sizing: border-box;

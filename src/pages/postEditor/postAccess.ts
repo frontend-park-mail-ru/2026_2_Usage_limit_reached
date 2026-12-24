@@ -39,6 +39,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   const stageEditors = new Map<HTMLDetailsElement, {
     refresh: () => void;
     value: () => PostAccessStage;
+    keepVisible: () => boolean;
     setTier: (tierId: string | null) => void;
     unfinished: () => boolean;
     reveal: () => void;
@@ -52,7 +53,20 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   const zoneName = new Intl.DateTimeFormat('ru-RU', { timeZoneName: seasonal ? 'shortGeneric' : 'shortOffset' })
     .formatToParts(now).find(({ type }) => type === 'timeZoneName')?.value.replace('GMT', 'UTC');
   zone.textContent = zoneName ?? stageDate.resolvedOptions().timeZone;
-  const updateZone = () => { zone.toggleAttribute('hidden', !stageEditors.size); };
+  let timelineNow = +now;
+  function updateTimeline(): void {
+    let hasRows = false;
+    stageEditors.forEach((stage, row) => {
+      const visible = Date.parse(stage.value().starts_at) > timelineNow || stage.keepVisible();
+      if (!visible && row.contains(document.activeElement)) {
+        (input.disabled ? addStage : input).focus();
+      }
+      row.hidden = !visible;
+      hasRows ||= visible;
+    });
+    zone.toggleAttribute('hidden', !hasRows);
+    addStage.textContent = hasRows ? 'Добавить изменение' : 'Запланировать изменение';
+  }
   const compareStages = (a: PostAccessStage, b: PostAccessStage) => Date.parse(a.starts_at) - Date.parse(b.starts_at);
   let savedSchedule = [...post?.access_schedule ?? []].sort(compareStages);
   const keepsBinding = (id: string, start: string) =>
@@ -74,21 +88,22 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   }
   function showScheduleError(message: string): void {
     scheduleError.textContent = message;
-    schedule.scrollIntoView({ block: 'nearest' });
+    scheduleError.scrollIntoView({ block: 'nearest' });
   }
   const currentSchedule = () => [...stageEditors.values()].map((stage) => stage.value()).sort(compareStages);
   function syncActiveStage(): void {
-    const now = Date.now();
+    timelineNow = Date.now();
     let activeStart = -Infinity;
     let active: typeof activeStage;
     for (const stage of stageEditors.values()) {
       const start = Date.parse(stage.value().starts_at);
-      if (start <= now && start > activeStart) {
+      if (start <= timelineNow && start > activeStart) {
         active = stage;
         activeStart = start;
       }
     }
     activeStage = active;
+    updateTimeline();
     renderOptions();
   }
   const hasUnfinishedStages = () => [...stageEditors.values()].some((stage) => stage.unfinished());
@@ -105,11 +120,14 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     const clock = requireElement<HTMLInputElement>(row, 'input[type="time"]');
     const tierInput = requireElement<HTMLSelectElement>(row, 'select');
     const time = requireElement<HTMLTimeElement>(row, 'time');
-    const title = requireElement(row, 'summary span');
+    const title = requireElement(row, '[data-stage-tier]');
+    const stagePrice = requireElement(row, '[data-tier-price]');
+    const stageArchived = requireElement<HTMLElement>(row, '[data-tier-archived]');
     const dateError = requireElement(row, '[data-stage-date-error]');
     const originalTime = initial ? toLocalMinute(new Date(initial.starts_at)) : '';
     let start = initial?.starts_at ?? '';
     let tierId = initial?.min_tier_id ?? null;
+    let edited = false;
     const keepsStageBinding = (id: string, date: string) => keepsBinding(id, date) && (
       (id === tierId && date === start) || (id === initial?.min_tier_id && date === initial.starts_at)
     );
@@ -118,9 +136,8 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     }
     function updateTitle(): void {
       time.dateTime = start;
-      time.textContent = start ? `${stageDate.format(new Date(start))}, ${stageTime.format(new Date(start))}` : '';
-      const tier = tiers.find(({ id }) => id === tierId);
-      title.textContent = tier ? tierLabel(tier) : tierId ? savedLabel : publicLabel;
+      time.textContent = start ? `${stageDate.format(new Date(start))}, ${stageTime.format(new Date(start))}` : 'Новое изменение';
+      renderTier(tierId, title, stagePrice, stageArchived);
     }
     function refresh(): void {
       const selected = tierInput.selectedIndex < 0 ? tierId ?? '' : tierInput.value;
@@ -137,6 +154,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       updateTitle();
     }
     const enteredTime = () => `${date.value}T${clock.value}`;
+    const unfinished = () => !start || enteredTime() !== toLocalMinute(new Date(start)) || (tierInput.value || null) !== tierId;
     stageEditors.set(row, {
       refresh,
       value: () => ({ starts_at: start, min_tier_id: tierId }),
@@ -151,15 +169,20 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
         }
         refresh();
       },
-      unfinished: () => !start || enteredTime() !== toLocalMinute(new Date(start)) || (tierInput.value || null) !== tierId,
+      unfinished,
+      keepVisible: () => row.open || unfinished() || ((edited || stageEditors.get(row) !== activeStage)
+        && !savedSchedule.some((stage) => stage.starts_at === start && stage.min_tier_id === tierId)),
       reveal() {
+        row.hidden = false;
         row.open = true;
+        updateTimeline();
         dateError.textContent ||= 'Нажмите «Готово», чтобы применить изменения этапа';
         row.scrollIntoView({ block: 'nearest' });
       },
     });
     refresh();
     row.addEventListener('input', () => { dateError.textContent = ''; });
+    row.addEventListener('toggle', updateTimeline, { signal });
     requireElement(row, '[data-stage-done]').addEventListener('click', () => {
       if (!date.reportValidity() || !clock.reportValidity()) {
         return;
@@ -182,6 +205,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
         dateError.textContent = 'На это время уже есть этап. Укажите другое время';
         return;
       }
+      edited ||= start !== nextStart || tierId !== (nextTierId || null);
       start = nextStart;
       tierId = nextTierId || null;
       dateError.textContent = '';
@@ -190,20 +214,19 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       const following = others.find((item) => !item.dateTime || Date.parse(item.dateTime) > Date.parse(start));
       stages.insertBefore(row, following?.closest('details') ?? null);
       syncActiveStage();
-      requireElement<HTMLElement>(row, 'summary').focus();
+      (row.hidden ? input : requireElement<HTMLElement>(row, 'summary')).focus();
       form.dispatchEvent(new Event('input', { bubbles: true }));
     });
     requireElement(row, '[data-stage-delete]').addEventListener('click', () => {
       stageEditors.delete(row);
       row.remove();
-      updateZone();
       syncActiveStage();
       addStage.focus();
       form.dispatchEvent(new Event('input', { bubbles: true }));
     });
     row.open = !initial;
     stages.append(fragment);
-    updateZone();
+    updateTimeline();
     if (!initial) {
       date.focus();
       form.dispatchEvent(new Event('input', { bubbles: true }));
@@ -218,6 +241,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     if (activeStage) {
       activeStage.setTier(selected);
       renderCurrent(selected);
+      updateTimeline();
       return;
     }
     selectedTierId = selected;
@@ -294,7 +318,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       if (selectedTierId !== savedTierId) {
         savedTierId = selectedTierId;
       }
-      renderOptions();
+      syncActiveStage();
     },
   };
 
@@ -307,11 +331,15 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       : 'Этот уровень больше недоступен. Выберите другой вариант';
   }
 
-  function renderCurrent(tierId: string | null): void {
+  function renderTier(tierId: string | null, label: Element, amount: Element, badge: HTMLElement): void {
     const tier = tiers.find(({ id }) => id === tierId);
-    value.textContent = tier ? `«${tier.name}» и выше` : tierId ? savedLabel : publicLabel;
-    price.textContent = tier ? formatMoney(tier.price_minor, tier.currency) : '';
-    archived.hidden = tier?.status !== 'archived';
+    label.textContent = tier ? `«${tier.name}» и выше` : tierId ? savedLabel : publicLabel;
+    amount.textContent = tier ? formatMoney(tier.price_minor, tier.currency) : '';
+    badge.hidden = tier?.status !== 'archived';
+  }
+
+  function renderCurrent(tierId: string | null): void {
+    renderTier(tierId, value, price, archived);
   }
 
   function renderOptions(): void {
