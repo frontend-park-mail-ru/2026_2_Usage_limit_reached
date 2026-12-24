@@ -473,33 +473,107 @@
   background: none;
 }
 
-.publication-end summary {
-  display: flex;
+.post-editor__settings-body > .publication-end[data-publication-end] {
+  padding: 0;
+}
+
+.publication-end__summary {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
   align-items: center;
-  border-color: rgba(61, 64, 91, 0.5);
+  gap: 12px;
+  min-height: 88px;
+  padding-block: 8px;
+  box-sizing: border-box;
+  cursor: pointer;
 }
 
-.publication-end details[open] summary {
-  position: relative;
-  background-image: none;
+.publication-end__summary::-webkit-details-marker {
+  display: none;
 }
 
-.publication-end details[open] summary::before {
-  position: absolute;
-  inset: 0;
-  background: url('/assets/profile/chevron.svg') 16px center / 12px 7px no-repeat;
-  transform: scaleY(-1);
+.publication-end__summary::before,
+.publication-end__summary::after {
+  width: 20px;
+  height: 20px;
+  background: url('/assets/post/archive.svg') center no-repeat;
   content: '';
+}
+
+.publication-end__summary::after {
+  background-image: url('/assets/profile/chevron.svg');
+  background-size: 10px 5px;
+}
+
+.publication-end details[open] .publication-end__summary::after {
+  transform: rotate(180deg);
+}
+
+.publication-end__summary-text {
+  display: grid;
+  gap: 4px;
 }
 
 .publication-end__fields {
   display: grid;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgb(61 64 91 / 4%);
 }
 
-.publication-end .button {
+.publication-end__fields .publication-end__dates {
+  grid-template-columns: minmax(0, 1fr) 80px;
+}
+
+.publication-end__dates label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: rgb(61 64 91 / 80%);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.publication-end__dates .form-field__input {
+  min-width: 0;
   height: 44px;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+
+.publication-end__dates input[type='date']::-webkit-calendar-picker-indicator {
+  width: 16px;
+  height: 16px;
+  background: url('/assets/post/calendar.svg') center no-repeat;
+}
+
+.publication-end__fields .post-cover__status:empty {
+  position: absolute;
+}
+
+.publication-end__actions .button,
+.publication-end__actions .post-cover__remove {
+  height: 44px;
+}
+
+.publication-end__actions .button {
+  line-height: 42px;
+}
+
+.publication-end__actions .post-cover__remove {
+  min-width: 72px;
+  text-align: center;
+}
+
+.publication-end__actions .post-cover__remove[data-end-clear] {
+  padding-inline: 8px;
+}
+
+.publication-end__summary:focus-visible,
+.publication-end__actions .post-cover__remove:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 .post-access .form-field__label,
@@ -1160,10 +1234,6 @@ audio.post-editor__attachment-preview {
 
   .post-access__stage-fields .select__input {
     padding-left: 44px;
-    background-position: 20px center;
-  }
-
-  .publication-end details[open] summary::before {
     background-position: 20px center;
   }
 
