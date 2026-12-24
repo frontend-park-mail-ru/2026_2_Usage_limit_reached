@@ -1,5 +1,7 @@
 import { uploadAttachment } from '@/modules/api/attachments.ts';
+import { ApiError } from '@/modules/api/request.ts';
 import { isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions.ts';
+import { authStore } from '@/modules/auth/auth.store.ts';
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { getAttachmentUrl } from '@/utils/helpers/attachments.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
@@ -19,6 +21,7 @@ export function bindPostCover(
   const input = requireElement<HTMLInputElement>(block, 'input[type="file"]');
   const choose = requireElement<HTMLButtonElement>(block, '[data-cover-choose]');
   const remove = requireElement<HTMLButtonElement>(block, '[data-cover-remove]');
+  const other = requireElement<HTMLButtonElement>(block, '[data-cover-other]');
   let preview = requireElement<HTMLImageElement>(block, '[data-cover-preview]');
   const status = requireElement<HTMLElement>(block, '[data-cover-status]');
   const { extensions, maxMiB } = ATTACHMENT_OPTIONS.image;
@@ -27,6 +30,11 @@ export function bindPostCover(
   let url = originalUrl;
   let coverId: string | null | undefined;
   let uploading = false;
+  let retryFile: File | undefined;
+
+  const sizeError = `Выберите изображение размером до ${maxMiB} МиБ`;
+  const formatError = 'Выберите изображение в формате JPEG, PNG или WebP';
+  const canUpload = () => !uploading && !form.inert && !signal.aborted && isSessionCurrent(context);
 
   const render = () => {
     const src = url && getAttachmentUrl(url);
@@ -37,28 +45,41 @@ export function bindPostCover(
       preview.removeAttribute('src');
       preview.hidden = true;
     }
-    choose.textContent = url ? 'Изменить обложку' : 'Добавить обложку';
-    choose.disabled = uploading;
+    block.toggleAttribute('data-cover-existing', Boolean(url));
+    const failed = status.classList.contains('post-cover__message_error');
+    choose.textContent = url ? 'Заменить' : failed ? 'Повторить' : 'Добавить обложку';
+    other.hidden = !retryFile;
     remove.hidden = !url;
-    remove.disabled = uploading;
+    choose.disabled = other.disabled = remove.disabled = uploading || !isSessionCurrent(context);
   };
 
   const showStatus = (message: string, error = false) => {
     status.textContent = message;
-    status.classList.toggle('post-cover__status_error', error);
+    status.classList.toggle('post-cover__message_error', error);
   };
 
-  preview.addEventListener('error', (event) => {
-    if (event.currentTarget === preview && url) {
-      preview.hidden = true;
-      if (!status.textContent) {
-        showStatus('Не удалось открыть обложку', true);
+  const watchPreview = (image: HTMLImageElement) => {
+    image.addEventListener('error', () => {
+      if (image === preview && url) {
+        image.hidden = true;
+        if (!status.textContent) {
+          showStatus('Не удалось открыть сохранённую обложку', true);
+        }
       }
+    }, { signal });
+  };
+  watchPreview(preview);
+
+  choose.addEventListener('click', () => {
+    if (retryFile) {
+      void upload(retryFile);
+    } else {
+      input.click();
     }
   }, { signal });
-
-  choose.addEventListener('click', () => input.click(), { signal });
+  other.addEventListener('click', () => input.click(), { signal });
   remove.addEventListener('click', () => {
+    retryFile = undefined;
     url = null;
     coverId = savedUrl ? null : undefined;
     showStatus('');
@@ -68,10 +89,18 @@ export function bindPostCover(
   }, { signal });
 
   async function upload(file: File): Promise<void> {
+    if (!canUpload()) {
+      return;
+    }
+    const restoreFocus = document.activeElement === choose || document.activeElement === other;
+    retryFile = undefined;
     const issue = validateAttachment(file, 'image');
     if (issue) {
-      showStatus(issue === 'size' ? `Выберите изображение размером до ${maxMiB} МиБ`
-        : 'Выберите изображение в формате JPEG, PNG или WebP', true);
+      showStatus(issue === 'size' ? sizeError : formatError, true);
+      render();
+      if (restoreFocus) {
+        choose.focus();
+      }
       return;
     }
 
@@ -85,43 +114,64 @@ export function bindPostCover(
         return;
       }
       const src = getAttachmentUrl(attachment.url);
-      if (src) {
-        const candidate = preview.cloneNode(false) as HTMLImageElement;
-        let cancelPreview!: () => void;
-        const cancelled = new Promise<false>((resolve) => {
-          cancelPreview = () => resolve(false);
-        });
-        signal.addEventListener('abort', cancelPreview, { once: true });
-        const timeout = window.setTimeout(cancelPreview, COVER_PREVIEW_TIMEOUT_MS);
-        candidate.src = src;
-        const decoded = await Promise.race([candidate.decode().then(() => true, () => false), cancelled]);
-        window.clearTimeout(timeout);
-        signal.removeEventListener('abort', cancelPreview);
-        if (signal.aborted || !isSessionCurrent(context)) {
-          candidate.removeAttribute('src');
-          return;
-        }
-        if (decoded) {
-          candidate.hidden = false;
-          preview.replaceWith(candidate);
-          preview = candidate;
-          coverId = attachment.id;
-          url = attachment.url;
-          showStatus('');
-          return;
-        }
-        candidate.removeAttribute('src');
+      if (!src) {
+        showStatus('Сервер вернул неверную ссылку на обложку. Выберите другой файл', true);
+        return;
       }
-      showStatus('Не удалось открыть обложку. Выберите изображение ещё раз', true);
-    } catch {
+
+      const candidate = preview.cloneNode(false) as HTMLImageElement;
+      let cancelPreview!: () => void;
+      const cancelled = new Promise<'timeout'>((resolve) => {
+        cancelPreview = () => resolve('timeout');
+      });
+      signal.addEventListener('abort', cancelPreview, { once: true });
+      const timeout = window.setTimeout(cancelPreview, COVER_PREVIEW_TIMEOUT_MS);
+      candidate.src = src;
+      const decoded = await Promise.race([candidate.decode().then(() => true, () => false), cancelled]);
+      window.clearTimeout(timeout);
+      signal.removeEventListener('abort', cancelPreview);
+      if (decoded !== true || signal.aborted || !isSessionCurrent(context)) {
+        candidate.removeAttribute('src');
+        if (!signal.aborted && isSessionCurrent(context)) {
+          showStatus(decoded === 'timeout' ? 'Обложка не открылась вовремя. Выберите другой файл'
+            : 'Не удалось открыть изображение. Выберите другой файл', true);
+        }
+        return;
+      }
+
+      candidate.hidden = false;
+      watchPreview(candidate);
+      preview.replaceWith(candidate);
+      preview = candidate;
+      coverId = attachment.id;
+      url = attachment.url;
+      showStatus('');
+    } catch (error) {
       if (!signal.aborted && isSessionCurrent(context)) {
-        showStatus('Не удалось загрузить обложку. Выберите изображение ещё раз', true);
+        let message = url ? 'Не удалось заменить обложку' : 'Не удалось загрузить обложку';
+        if (error instanceof ApiError) {
+          if (error.status === 413) {
+            message = sizeError;
+          } else if (error.status === 415) {
+            message = formatError;
+          } else if (error.status === 400 || error.status === 422) {
+            message = 'Сервер не принял изображение. Выберите другой файл';
+          } else if (error.isMutationTimeout || error.isCsrfError) {
+            message = error.text;
+          } else if (!url && (error.status === 503 || (error.status === 0 && error.code === 'network error'))) {
+            retryFile = file;
+          }
+        }
+        showStatus(message, true);
       }
     } finally {
       uploading = false;
       if (!signal.aborted) {
         render();
         onChange();
+        if (restoreFocus && document.activeElement === document.body) {
+          choose.focus();
+        }
       }
     }
   }
@@ -129,14 +179,24 @@ export function bindPostCover(
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     input.value = '';
-    if (file && !uploading && !form.inert && isSessionCurrent(context)) {
+    if (file) {
       void upload(file);
     }
   }, { signal });
-  render();
+  const unsubscribe = authStore.subscribe(() => {
+    if (!isSessionCurrent(context)) {
+      retryFile = undefined;
+      render();
+    }
+  });
+  signal.addEventListener('abort', () => {
+    retryFile = undefined;
+    unsubscribe();
+  }, { once: true });
   if (originalUrl && !getAttachmentUrl(originalUrl)) {
-    showStatus('Не удалось открыть обложку', true);
+    showStatus('Не удалось открыть сохранённую обложку', true);
   }
+  render();
 
   return {
     getCoverId: () => coverId,

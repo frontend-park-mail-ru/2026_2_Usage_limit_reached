@@ -539,11 +539,78 @@
   line-height: 19px;
 }
 
-.post-cover__preview {
+.post-cover .post-cover__heading {
+  font-weight: 700;
+}
+
+.post-cover__preview,
+.post-cover:not([data-cover-existing]) .post-cover__message_error {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  max-height: 192px;
+  aspect-ratio: 344 / 192;
   border-radius: 12px;
-  object-fit: contain;
+  box-sizing: border-box;
+}
+
+.post-cover__preview {
+  object-fit: cover;
+}
+
+.post-cover__message {
+  margin: 0;
+  color: rgb(61 64 91 / 80%);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.post-cover__message:empty {
+  position: absolute;
+}
+
+.post-cover__message_error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-error);
+}
+
+.post-cover__message_error::before {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  background: url('/assets/post/cover-error.svg') center / contain no-repeat;
+  content: '';
+}
+
+.post-cover:not([data-cover-existing]) .post-cover__message_error {
+  flex-direction: column;
+  justify-content: center;
+  padding-inline: 12px;
+  background: rgb(61 64 91 / 4%);
+  text-align: center;
+}
+
+.post-cover__actions {
+  display: flex;
+  gap: 16px;
+}
+
+.post-cover .post-cover__remove {
+  min-height: 44px;
+}
+
+.post-cover__actions .post-cover__remove {
+  flex: 0 0 80px;
+  text-align: center;
+}
+
+.post-cover .post-cover__remove:not(:disabled):active {
+  color: var(--color-primary-pressed);
+}
+
+.post-cover .post-cover__remove:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 .post-cover__choose {
@@ -1107,15 +1174,6 @@ audio.post-editor__attachment-preview {
   .post-editor_form[data-editor-step='settings'] .post-editor__actions {
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     border: 0;
-  }
-
-  .post-editor_form[data-editor-step='settings'] .post-cover__preview {
-    aspect-ratio: 16 / 7;
-    object-fit: cover;
-  }
-
-  .post-editor_form[data-editor-step='settings'] .post-cover__remove {
-    min-height: 44px;
   }
 
   .post-editor_form[data-editor-step='settings'] .post-editor__actions > .post-editor__button {
