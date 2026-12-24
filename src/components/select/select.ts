@@ -3,7 +3,7 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 /** Выпадающий список. */
 export class Select {
   private readonly root: HTMLElement;
-  private readonly input: HTMLInputElement;
+  private readonly input: HTMLElement & { value: string };
   private readonly list: HTMLElement;
   private readonly options: HTMLElement[];
   private readonly onInputClick: () => void;
@@ -18,9 +18,9 @@ export class Select {
    */
   constructor(root: HTMLElement) {
     this.root = root;
-    this.input = requireElement<HTMLInputElement>(root, '.select__input');
+    this.input = requireElement<HTMLInputElement | HTMLButtonElement>(root, '.select__input');
     this.list = requireElement<HTMLElement>(root, '.select__list');
-    this.options = [...this.list.querySelectorAll<HTMLElement>('[role="option"]')];
+    this.options = [...this.list.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])')];
 
     this.onInputClick = this.toggle.bind(this);
     this.onKeydown = this.handleKeydown.bind(this);
@@ -61,6 +61,13 @@ export class Select {
     const activeOption = this.options[initialIndex];
     if (activeOption) {
       this.input.setAttribute('aria-activedescendant', activeOption.id);
+      const listBounds = this.list.getBoundingClientRect();
+      const optionBounds = activeOption.getBoundingClientRect();
+      if (optionBounds.bottom > listBounds.bottom) {
+        this.list.scrollTop += optionBounds.bottom - listBounds.bottom;
+      } else if (optionBounds.top < listBounds.top) {
+        this.list.scrollTop += optionBounds.top - listBounds.top;
+      }
       if (highlightOption) {
         activeOption.classList.add('select__option_active');
       }
@@ -114,7 +121,7 @@ export class Select {
     if (!option) {
       return;
     }
-    for (const item of this.options) {
+    for (const item of this.list.querySelectorAll('[role="option"]')) {
       item.setAttribute('aria-selected', String(item === option));
     }
     this.input.value = option.dataset.value ?? '';
@@ -128,6 +135,9 @@ export class Select {
    */
   private handleKeydown(event: KeyboardEvent): void {
     const count = this.options.length;
+    if (!count) {
+      return;
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!this.isOpen) {

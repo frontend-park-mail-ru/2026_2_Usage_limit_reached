@@ -129,14 +129,30 @@
         <h2 class="post-editor__settings-heading" id="post-editor-settings-heading">Настройки поста</h2>
         <div class="post-editor__settings-body">
           <section class="post-access" aria-labelledby="post-access-heading">
-            <h2 class="post-cover__heading" id="post-access-heading">Доступ к посту</h2>
-            {{> select id="post-access-tier" name="post-access-tier" label="От уровня и выше"}}
-            <p class="post-cover__hint" data-post-access-hint></p>
+            <div class="post-access__heading">
+              <h2 class="post-cover__heading" id="post-access-heading">Доступ к содержимому</h2>
+              <span class="post-cover__hint" data-stage-zone hidden></span>
+            </div>
+            <div class="select">
+              <button class="select__input post-access__trigger" id="post-access-tier" type="button" role="combobox"
+                aria-expanded="false" aria-controls="post-access-tier-list" aria-labelledby="post-access-moment post-access-value"
+                aria-describedby="post-access-detail post-access-tier-error" disabled>
+                <span class="post-access__tier">
+                  <span id="post-access-moment">{{#if isPublished}}Сейчас{{else}}При публикации{{/if}}</span>
+                  <span class="post-cover__hint" id="post-access-value"></span>
+                </span>
+                <span class="post-access__tier-detail" id="post-access-detail">
+                  <span data-tier-price></span>
+                  <span data-tier-archived hidden>В архиве</span>
+                </span>
+              </button>
+              <ul class="select__list" id="post-access-tier-list" role="listbox" aria-labelledby="post-access-heading" hidden></ul>
+            </div>
+            <p class="post-cover__status post-cover__status_error" id="post-access-tier-error" role="status"></p>
             <p class="post-cover__status" data-post-access-status role="status"></p>
             <button class="button button_view_secondary" type="button" data-post-access-retry hidden>Повторить</button>
             <button class="button button_view_secondary" type="button" data-post-access-reset-initial hidden>Отменить правку начального доступа</button>
             <div class="post-access__schedule" data-access-schedule role="group" aria-label="Этапы доступа">
-              <p class="post-cover__hint" data-stage-zone hidden></p>
               <p class="post-cover__status post-cover__status_error" data-schedule-error role="status"></p>
               <div data-access-stages></div>
               <button class="button button_view_secondary" type="button" data-stage-add aria-describedby="post-access-schedule-hint">Добавить этап</button>

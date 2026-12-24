@@ -356,17 +356,145 @@
   gap: 12px;
 }
 
+.post-access {
+  gap: 8px;
+}
+
+.post-access__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.post-access__heading .post-cover__heading {
+  font-weight: 700;
+}
+
+.post-access .post-access__trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 64px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  line-height: 19px;
+  text-align: left;
+}
+
+.post-access__trigger::before,
+.post-access__trigger::after {
+  flex: 0 0 20px;
+  height: 20px;
+  content: '';
+}
+
+.post-access__trigger::before {
+  align-self: flex-start;
+  margin-top: 6px;
+  background: radial-gradient(circle, var(--color-primary) 5px, transparent 5px);
+}
+
+.post-access__trigger::after {
+  background: url('/assets/profile/chevron.svg') center / 10px 5px no-repeat;
+}
+
+.post-access__trigger[aria-expanded='true']::after {
+  transform: rotate(180deg);
+}
+
+.post-access__trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.post-access__tier,
+.post-access__option-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.post-access__tier,
+.post-access__tier-detail {
+  display: grid;
+  gap: 4px;
+}
+
+.post-access__tier .post-cover__hint,
+.post-access__tier-detail,
+.post-access__option-caption {
+  color: rgb(61 64 91 / 80%);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 17px;
+}
+
+.post-access__tier-detail {
+  flex: 0 1 auto;
+  max-width: 42%;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.post-access__tier-detail:has([data-tier-price]:empty) {
+  display: none;
+}
+
 .post-access .select__list {
   position: static;
-  margin-top: 4px;
+  max-height: min(384px, 60dvh);
+  padding: 8px;
+  border-color: rgb(61 64 91 / 12%);
+  box-shadow: 0 6px 20px rgb(61 64 91 / 14%);
 }
 
-.post-access .form-field {
-  gap: 12px;
+.post-access .select__list:not([hidden]) {
+  display: grid;
+  align-content: start;
+  gap: 2px;
 }
 
-.post-access .select__label-mobile {
-  display: none;
+.post-access .select__option {
+  min-height: 46px;
+  padding-block: 4px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 19px;
+}
+
+.post-access .post-access__option_archived {
+  min-height: 56px;
+}
+
+.post-access__option-caption {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding-inline: 12px;
+}
+
+.post-access .select__option[aria-disabled='true'] {
+  background: none;
+  cursor: default;
+}
+
+.post-access .select__option[aria-selected='true'] {
+  background: rgb(224 122 95 / 12%);
+}
+
+.post-access .select__option[aria-selected='true']::before {
+  background: var(--color-primary);
+  mask: url('/assets/select/check.svg') center / contain no-repeat;
 }
 
 .post-access__schedule {
@@ -576,34 +704,21 @@
   outline-offset: -2px;
 }
 
-.post-access .form-field__label,
-.post-access .form-field__error {
-  margin: 0;
-  padding: 0;
-}
-
 .post-access [data-post-access-retry][hidden],
-.post-access [data-post-access-reset-initial][hidden],
-.post-access:has([data-stage-zone]:not([hidden])) [data-post-access-hint]:not([data-archived]),
-.post-access:has(.select__input[aria-invalid="true"]) [data-post-access-hint] {
+.post-access [data-post-access-reset-initial][hidden] {
   display: none;
 }
 
-.post-access .select__input {
-  height: 44px;
-  border-radius: 16px;
-  font-size: 14px;
-  text-overflow: ellipsis;
-}
-
-.post-access .select[aria-busy="true"] .select__input {
-  border: 0;
-  background-color: rgb(61 64 91 / 12%);
+.post-access .select[aria-busy='true'] .post-access__trigger {
+  border-radius: 12px;
+  background: rgb(61 64 91 / 12%);
   color: transparent;
 }
 
-.post-access__option-detail {
-  display: none;
+.post-access .select[aria-busy='true'] .post-access__trigger > *,
+.post-access .select[aria-busy='true'] .post-access__trigger::before,
+.post-access .select[aria-busy='true'] .post-access__trigger::after {
+  visibility: hidden;
 }
 
 .post-cover__heading {
@@ -1130,93 +1245,6 @@ audio.post-editor__attachment-preview {
 
   .post-editor__next:not([hidden]) {
     display: flex;
-  }
-
-  .post-access .select__label-desktop {
-    display: none;
-  }
-
-  .post-access .select__label-mobile {
-    display: inline;
-  }
-
-  .post-access .form-field__label {
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 19px;
-  }
-
-  .post-access .select__input:not([aria-invalid='true']) {
-    border-color: var(--color-input-placeholder);
-  }
-
-  .post-access .select > .select__input:enabled {
-    padding-left: 44px;
-    background-image: none;
-  }
-
-  .post-access .select:has(.select__input:enabled)::before {
-    position: absolute;
-    top: 0;
-    left: 20px;
-    width: 12px;
-    height: 44px;
-    background: url('/assets/profile/chevron.svg') center / 12px 7px no-repeat;
-    content: '';
-    pointer-events: none;
-  }
-
-  .post-access .select:has(.select__input[aria-expanded='true'])::before {
-    transform: rotate(180deg);
-  }
-
-  .post-access .select__list {
-    position: static;
-    max-height: min(320px, 50dvh);
-    margin-top: 12px;
-    padding: 8px;
-    box-shadow: none;
-  }
-
-  .post-access .select__list:not([hidden]) {
-    display: grid;
-    gap: 8px;
-  }
-
-  .post-access .select__option {
-    position: relative;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    min-height: 76px;
-    padding: 12px 16px;
-    box-sizing: border-box;
-    overflow-wrap: anywhere;
-  }
-
-  .post-access__option-name {
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 19px;
-  }
-
-  .post-access__option-detail {
-    display: block;
-    color: var(--color-input-placeholder);
-    font-weight: 400;
-    line-height: 17px;
-  }
-
-  .post-access .select__option[aria-selected='true'] {
-    padding-right: 40px;
-    background-color: var(--color-toggle-hover-background);
-  }
-
-  .post-access .select__option[aria-selected='true']::before {
-    position: absolute;
-    top: 50%;
-    right: 16px;
-    transform: translateY(-50%);
   }
 
   .post-access .button {
