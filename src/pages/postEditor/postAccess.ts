@@ -25,6 +25,8 @@ export function bindPostAccess(
   const retry = requireElement<HTMLButtonElement>(form, '[data-post-access-retry]');
   const resetInitial = requireElement<HTMLButtonElement>(form, '[data-post-access-reset-initial]');
   const publicLabel = 'Для всех';
+  const redundantTierError = 'Этот уровень доступа уже будет действовать в выбранное время';
+  const redundantPublicError = 'В выбранное время пост уже будет доступен всем';
   const endConflict = 'Изменение доступа должно произойти до снятия поста с публикации';
   const savedLabel = 'Сохранённый уровень';
   const unavailableTier = 'Один из уровней больше недоступен. Выберите другой уровень или «Для всех»';
@@ -50,7 +52,9 @@ export function bindPostAccess(
     setTier: (tierId: string | null) => void;
     unfinished: () => boolean;
     isDateExpired: () => boolean;
-    reveal: (message?: string) => void;
+    reveal: (message?: string, field?: HTMLElement) => void;
+    warnIfRedundant: (redundant: boolean) => void;
+    clearObsoleteTransitionError: () => void;
   }>();
   let activeStage: ReturnType<typeof stageEditors.get>;
   const addStage = requireElement<HTMLButtonElement>(schedule, '[data-stage-add]');
@@ -72,6 +76,7 @@ export function bindPostAccess(
       row.hidden = !visible;
       hasRows ||= visible;
     });
+    updateTransitionWarnings();
     zone.toggleAttribute('hidden', !hasRows);
     addStage.textContent = hasRows ? 'Добавить изменение' : 'Запланировать изменение';
   }
@@ -99,6 +104,28 @@ export function bindPostAccess(
     scheduleError.scrollIntoView({ block: 'nearest' });
   }
   const currentSchedule = () => [...stageEditors.values()].map((stage) => stage.value()).sort(compareStages);
+  function confirmedTransitions() {
+    return [...stageEditors.entries()].flatMap(([row, editor]) => {
+      const stage = editor.value();
+      return stage.starts_at ? [{ row, editor, stage }] : [];
+    }).sort((a, b) => compareStages(a.stage, b.stage));
+  }
+
+  function updateTransitionWarnings(): void {
+    stageEditors.forEach((stage) => stage.clearObsoleteTransitionError());
+    let previousTierId = selectedTierId;
+    for (const { editor, stage } of confirmedTransitions()) {
+      editor.warnIfRedundant(previousTierId === stage.min_tier_id);
+      previousTierId = stage.min_tier_id;
+    }
+  }
+
+  function previousTierAt(row: HTMLDetailsElement, startsAt: string): string | null {
+    const targetTime = Date.parse(startsAt);
+    const previous = confirmedTransitions().reverse().find((item) =>
+      item.row !== row && Date.parse(item.stage.starts_at) < targetTime);
+    return previous ? previous.stage.min_tier_id : selectedTierId;
+  }
   function syncActiveStage(): void {
     timelineNow = Date.now();
     let activeStart = -Infinity;
@@ -146,6 +173,8 @@ export function bindPostAccess(
     const title = requireElement(row, '[data-stage-tier]');
     const stagePrice = requireElement(row, '[data-tier-price]');
     const stageArchived = requireElement<HTMLElement>(row, '[data-tier-archived]');
+    const summary = requireElement<HTMLElement>(row, 'summary');
+    const warning = requireElement<HTMLElement>(row, '[data-stage-transition-warning]');
     const dateError = requireElement<HTMLElement>(row, '[data-stage-date-error]');
     dateError.id = `${tierInput.id}-error`;
     for (const field of [date, clock, tierInput]) {
@@ -198,20 +227,23 @@ export function bindPostAccess(
     }
     const isDateExpired = (candidate: string) => !!candidate && candidate !== savedStage?.starts_at
       && !isFutureMinute(candidate);
-    const reveal = (message?: string) => {
+    const reveal = (message?: string, field: HTMLElement = clock) => {
       row.hidden = false;
       row.open = true;
-      updateTimeline();
       if (message) {
         dateError.textContent = message;
-        clock.focus({ preventScroll: true });
+        updateTimeline();
+        field.focus({ preventScroll: true });
         dateError.scrollIntoView({ block: 'nearest' });
       } else {
+        updateTimeline();
         dateError.textContent ||= 'Нажмите «Готово», чтобы применить изменения этапа';
         row.scrollIntoView({ block: 'nearest' });
       }
     };
     const unfinished = () => !start || enteredTime() !== toLocalMinute(new Date(start)) || draftTierId !== tierId;
+    const hasTransitionError = () => dateError.textContent === redundantTierError
+      || dateError.textContent === redundantPublicError;
     stageEditors.set(row, {
       refresh,
       value: () => ({ starts_at: start, min_tier_id: tierId }),
@@ -235,6 +267,18 @@ export function bindPostAccess(
         && !savedSchedule.some((stage) => stage.starts_at === start && stage.min_tier_id === tierId)),
       isDateExpired: () => isDateExpired(start),
       reveal,
+      warnIfRedundant(redundant) {
+        warning.hidden = row.hidden || !redundant || (row.open && hasTransitionError());
+      },
+      clearObsoleteTransitionError() {
+        if (!hasTransitionError()) {
+          return;
+        }
+        const candidate = draftStart();
+        if (candidate && previousTierAt(row, candidate) !== draftTierId) {
+          dateError.textContent = '';
+        }
+      },
     });
     refresh();
     tierInput.addEventListener('input', () => {
@@ -243,6 +287,7 @@ export function bindPostAccess(
     }, { signal: stageSignal });
     row.addEventListener('input', (event) => {
       dateError.textContent = '';
+      updateTransitionWarnings();
       if (event.target === date || event.target === clock) {
         refresh();
       }
@@ -282,7 +327,12 @@ export function bindPostAccess(
         reveal('На это время уже запланировано изменение доступа');
         return;
       }
-      edited ||= start !== nextStart || tierId !== (nextTierId || null);
+      const changed = start !== nextStart || tierId !== nextTierId;
+      if (changed && previousTierAt(row, nextStart) === nextTierId) {
+        reveal(nextTierId === null ? redundantPublicError : redundantTierError, tierInput);
+        return;
+      }
+      edited ||= changed;
       start = nextStart;
       tierId = nextTierId || null;
       dateError.textContent = '';
@@ -291,7 +341,7 @@ export function bindPostAccess(
       const following = others.find((item) => !item.dateTime || Date.parse(item.dateTime) > Date.parse(start));
       stages.insertBefore(row, following?.closest('details') ?? null);
       syncActiveStage();
-      (row.hidden ? input : requireElement<HTMLElement>(row, 'summary')).focus();
+      (row.hidden ? input : summary).focus();
       form.dispatchEvent(new Event('input', { bubbles: true }));
     }, { signal: stageSignal });
     requireElement(row, '[data-stage-delete]').addEventListener('click', () => {
@@ -324,6 +374,7 @@ export function bindPostAccess(
     }
     selectedTierId = selected;
     renderCurrent(selected);
+    updateTransitionWarnings();
     if (selectedTierId !== rejectedTierId) {
       renderTierError();
     }
@@ -331,6 +382,7 @@ export function bindPostAccess(
   resetInitial.addEventListener('click', () => {
     selectedTierId = savedTierId;
     rejectedTierId = undefined;
+    updateTransitionWarnings();
     renderOptions();
     input.focus({ preventScroll: true });
     form.dispatchEvent(new Event('input', { bubbles: true }));

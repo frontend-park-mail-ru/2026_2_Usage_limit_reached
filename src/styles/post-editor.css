@@ -557,6 +557,26 @@
   transform: rotate(180deg);
 }
 
+.post-access__stage .post-access__trigger:has(.post-access__stage-warning:not([hidden])) {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) fit-content(42%) 20px;
+  grid-template-rows: minmax(56px, auto) auto;
+  row-gap: 0;
+}
+
+.post-access__stage .post-access__trigger:has(.post-access__stage-warning:not([hidden]))::after {
+  grid-area: 1 / 4;
+}
+
+.post-access__stage .post-access__trigger:has(.post-access__stage-warning:not([hidden])) .post-access__tier-detail {
+  max-width: none;
+}
+
+.post-access__stage-warning {
+  grid-area: 2 / 2 / 3 / -1;
+  padding-bottom: 4px;
+}
+
 .post-access__stage-fields,
 .post-access__current .select__list {
   position: relative;
