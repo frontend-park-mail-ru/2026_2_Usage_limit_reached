@@ -4,6 +4,7 @@ import type { RouteParams } from '@/app/router.types.ts';
 import { setAlert } from '@/components/alert/alert.ts';
 import { ConfirmDialog } from '@/components/confirmDialog/confirmDialog.ts';
 import { ApiError } from '@/modules/api/request.ts';
+import { getPayoutSettings } from '@/modules/api/profile.ts';
 import { createTier, getMyTiers, updateTier } from '@/modules/api/tiers.ts';
 import type { SubscriptionTier } from '@/modules/api/tiers.ts';
 import { checkSession, getSessionContext, isSessionCurrent, runSessionMutation, runSessionRequest } from '@/modules/auth/auth.actions.ts';
@@ -12,7 +13,7 @@ import { bindValidation, setFieldError } from '@/modules/validation/bindForm.ts'
 import { maxLength, minLength, required } from '@/modules/validation/rules.ts';
 import type { FormValues, Schema } from '@/modules/validation/validation.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
-import { toMinor } from '@/utils/helpers/money.ts';
+import { formatMoney, toMinor } from '@/utils/helpers/money.ts';
 import { MINOR_IN_MAJOR } from '@/utils/helpers/money.constants.ts';
 import { getTierPriceRules } from './tierPrice.ts';
 import template from './newTier.hbs';
@@ -26,18 +27,26 @@ const newTierTemplate = (data: object) => template({
 
 const NAME_ERROR = 'Введите от 3 до 64 символов';
 const DESCRIPTION_ERROR = 'Введите не больше 1000 символов';
-const PRICE_ERROR = 'Введите целое число от 1 до 999 999 ₽';
+const MAX_PRICE = 999_999;
+const PRICE_SETTINGS_ERROR = 'Не удалось получить минимальную цену. Попробуйте сохранить ещё раз';
 const schema: Schema = {
   name: [(value) => minLength(3, NAME_ERROR)(value.trim()) ?? maxLength(64, NAME_ERROR)(value.trim())],
   description: [required('Введите описание уровня'), (value) => maxLength(1000, DESCRIPTION_ERROR)(value.trim())],
-  price: [(value) => /^\d+$/.test(value.trim()) && Number(value) >= 1 && Number(value) <= 999_999 ? null : PRICE_ERROR],
 };
 
 const invalidFields = new Map([
   ['invalid_name', ['name', NAME_ERROR]],
   ['invalid_description', ['description', DESCRIPTION_ERROR]],
-  ['invalid_price', ['price', PRICE_ERROR]],
 ]);
+
+async function loadMinimumPrice(context: SessionContext, signal: AbortSignal): Promise<number | undefined> {
+  const settings = await runSessionRequest(context, () => getPayoutSettings(signal));
+  const minor = settings?.min_subscription_price_minor;
+  if (typeof minor !== 'number' || !Number.isSafeInteger(minor) || minor <= 0 || minor > toMinor(MAX_PRICE)) {
+    return undefined;
+  }
+  return Math.ceil(minor / MINOR_IN_MAJOR);
+}
 
 /** Возвращает страницу создания уровня в состоянии загрузки. */
 export function renderNewTier(): string {
@@ -54,7 +63,8 @@ const MISSING = 'Уровень не найден';
 
 type EditState = { tier: SubscriptionTier; items: SubscriptionTier[] };
 
-function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navigate, signal: AbortSignal, edit?: EditState): void {
+function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navigate, signal: AbortSignal,
+  initialMinimum: number | undefined, edit?: EditState): void {
   const form = requireElement<HTMLFormElement>(root, '.tier-form');
   const button = requireElement<HTMLButtonElement>(form, '[type="submit"]');
   const alert = requireElement<HTMLElement>(form, '[data-alert]');
@@ -75,6 +85,37 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
   let refreshRequired = false;
   let currentTier = edit?.tier;
   let priceRules = edit && getTierPriceRules(edit.tier, edit.items);
+  let minimum = initialMinimum;
+  const rubles = new Intl.NumberFormat('ru');
+  const rangeError = () => minimum === undefined
+    ? 'Введите цену целым числом в рублях'
+    : `Введите целое число от ${rubles.format(minimum)} до ${formatMoney(toMinor(MAX_PRICE))}`;
+  const isPriceInRange = (value: number) => minimum !== undefined
+    && Number.isInteger(value) && value >= minimum && value <= MAX_PRICE;
+  const fixedPriceTooLow = () => 'Фиксированная цена ниже действующего минимума. Уровень можно архивировать';
+  const unavailablePrice = () => {
+    if (minimum === undefined || !priceRules || !currentTier) {
+      return null;
+    }
+    if (priceRules.fixed) {
+      return currentTier.price_minor < toMinor(minimum) ? fixedPriceTooLow() : null;
+    }
+    return priceRules.hasAllowedPrice(toMinor(minimum), toMinor(MAX_PRICE)) ? null
+      : 'Минимальная стоимость и порядок уровней не позволяют выбрать цену. Уровень можно архивировать.';
+  };
+  const updatePriceHint = () => {
+    priceHint.textContent = unavailablePrice() ?? (priceRules?.fixed
+      ? 'Цена совпадает с ценой архивного уровня. Изменить её нельзя'
+      : minimum === undefined ? PRICE_SETTINGS_ERROR
+        : `Минимальная цена — ${formatMoney(toMinor(minimum))}. Уровни располагаются по возрастанию цены.`);
+  };
+  const refreshMinimum = async () => {
+    const latest = await loadMinimumPrice(context, signal).catch(() => undefined);
+    if (!signal.aborted && isSessionCurrent(context)) {
+      minimum = latest;
+      updatePriceHint();
+    }
+  };
 
   const setBusy = (pending: boolean, message = edit ? 'Сохраняем изменения…' : 'Создаём уровень…') => {
     busy = pending;
@@ -108,7 +149,7 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
       }
       currentTier = latest;
       priceRules = getTierPriceRules(latest, page.items);
-      priceHint.hidden = !priceRules.fixed;
+      updatePriceHint();
       if (priceRules.fixed) {
         price.value = String(latest.price_minor / MINOR_IN_MAJOR);
       }
@@ -134,16 +175,9 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
         description: values.description.trim(),
         price_minor: toMinor(Number(values.price)),
       };
-      if (currentTier && (refreshRequired || (!priceRules?.fixed && priceRules?.validate(input.price_minor)))) {
-        if (!await refreshPrice(currentTier.id) || priceRules?.fixed) {
-          return;
-        }
-      }
-      if (priceRules && !priceRules.fixed) {
-        const priceError = priceRules.validate(input.price_minor);
-        if (priceError) {
-          setFieldError(form, 'price', priceError);
-          price.focus();
+      const wasFixed = priceRules?.fixed;
+      if (currentTier && (refreshRequired || unavailablePrice() || (!wasFixed && priceRules?.validate(input.price_minor)))) {
+        if (!await refreshPrice(currentTier.id) || (!wasFixed && priceRules?.fixed)) {
           return;
         }
       }
@@ -159,6 +193,39 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
         navigate(ROUTES.settingsTiers, { replace: true });
         return;
       }
+      if (minimum === undefined) {
+        await refreshMinimum();
+        if (signal.aborted || !isSessionCurrent(context)) {
+          return;
+        }
+        if (minimum === undefined) {
+          setAlert(alert, PRICE_SETTINGS_ERROR, errorTitle);
+          return;
+        }
+      }
+      const unavailable = unavailablePrice();
+      if (unavailable) {
+        setAlert(alert, unavailable, errorTitle);
+        return;
+      }
+      const effectivePrice = (update ?? input).price_minor;
+      if ((!priceRules?.fixed && !/^\d+$/.test(values.price.trim())) || !isPriceInRange(effectivePrice / MINOR_IN_MAJOR)) {
+        if (priceRules?.fixed) {
+          setAlert(alert, fixedPriceTooLow(), errorTitle);
+        } else {
+          setFieldError(form, 'price', rangeError());
+          price.focus();
+        }
+        return;
+      }
+      if (priceRules && !priceRules.fixed) {
+        const priceError = priceRules.validate(effectivePrice);
+        if (priceError) {
+          setFieldError(form, 'price', priceError);
+          price.focus();
+          return;
+        }
+      }
       const tier = await runSessionMutation(context,
         () => currentTier && update ? updateTier(currentTier.id, update) : createTier(input));
       if (!signal.aborted && tier) {
@@ -169,6 +236,25 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
         return;
       }
       if (error instanceof ApiError) {
+        if (error.status === 400 && error.code === 'invalid_price') {
+          await refreshMinimum();
+          if (signal.aborted || !isSessionCurrent(context)) {
+            return;
+          }
+          if (minimum === undefined) {
+            setAlert(alert, PRICE_SETTINGS_ERROR, errorTitle);
+          } else {
+            const unavailable = unavailablePrice();
+            if (unavailable || priceRules?.fixed) {
+              setAlert(alert, unavailable ?? 'Сервер отклонил фиксированную цену. Уровень можно архивировать', errorTitle);
+            } else {
+              setFieldError(form, 'price', isPriceInRange(Number(price.value))
+                ? 'Сервер отклонил цену. Проверьте стоимость и попробуйте ещё раз' : rangeError());
+              price.focus();
+            }
+          }
+          return;
+        }
         if (error.isMutationResponseTimeout) {
           navigate(ROUTES.settingsTiers, { replace: true });
           return;
@@ -184,8 +270,13 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
         }
         if (currentTier && error.status === 409 && error.code === 'tier_price_out_of_order') {
           if (await refreshPrice(currentTier.id) && priceRules && !priceRules.fixed) {
-            setFieldError(form, 'price', priceRules.validate(toMinor(Number(price.value)))
-              ?? 'Порядок уровней изменился. Проверьте цену');
+            const unavailable = unavailablePrice();
+            if (unavailable) {
+              setAlert(alert, unavailable, errorTitle);
+            } else {
+              setFieldError(form, 'price', priceRules.validate(toMinor(Number(price.value)))
+                ?? 'Порядок уровней изменился. Проверьте цену');
+            }
           }
           return;
         }
@@ -210,10 +301,8 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
       setBusy(false);
     }
   }
-  if (edit) {
-    priceHint.hidden = !priceRules?.fixed;
-    price.readOnly = !!priceRules?.fixed;
-  }
+  updatePriceHint();
+  price.readOnly = !!priceRules?.fixed;
   if (archiveButton && archiveDialog) {
     const dialog = new ConfirmDialog(archiveDialog, true);
     const title = requireElement(archiveDialog, '.modal__title');
@@ -269,7 +358,20 @@ function bindTierForm(root: HTMLElement, context: SessionContext, navigate: Navi
     }, { signal });
     signal.addEventListener('abort', () => dialog.destroy(), { once: true });
   }
-  bindValidation(form, schema, (values) => { void submit(values); });
+  bindValidation(form, {
+    ...schema,
+    price: [(value) => {
+      if (priceRules?.fixed || unavailablePrice()) {
+        return null;
+      }
+      if (!/^\d+$/.test(value.trim()) || Number(value) > MAX_PRICE) {
+        return rangeError();
+      }
+      // Неизменённая форма может закрыться без записи устаревшей цены.
+      return minimum === undefined || (edit && toMinor(Number(value)) === edit.tier.price_minor)
+        || isPriceInRange(Number(value)) ? null : rangeError();
+    }],
+  }, (values) => { void submit(values); });
 }
 
 function initTierForm(root: HTMLElement, navigate: Navigate, tierId?: string): () => void {
@@ -289,10 +391,16 @@ function initTierForm(root: HTMLElement, navigate: Navigate, tierId?: string): (
         return;
       }
       if (context?.userId === profile.user.id) {
+        const [page, minimum] = await Promise.all([
+          tierId ? runSessionRequest(context, () => getMyTiers(signal)) : undefined,
+          loadMinimumPrice(context, signal).catch(() => undefined),
+        ]);
+        if (signal.aborted || !isSessionCurrent(context)) {
+          return;
+        }
         let edit: EditState | undefined;
         if (tierId) {
-          const page = await runSessionRequest(context, () => getMyTiers(signal));
-          if (signal.aborted || !page) {
+          if (!page) {
             return;
           }
           const tier = page.items.find((item) => item.id === tierId);
@@ -301,10 +409,12 @@ function initTierForm(root: HTMLElement, navigate: Navigate, tierId?: string): (
             return;
           }
           edit = { tier, items: page.items };
+        } else if (minimum === undefined) {
+          throw new Error(PRICE_SETTINGS_ERROR);
         }
         root.innerHTML = newTierTemplate({ ready: true, editing: !!edit, tier: edit?.tier,
-          price: edit && edit.tier.price_minor / MINOR_IN_MAJOR });
-        bindTierForm(root, context, navigate, signal, edit);
+          price: edit && edit.tier.price_minor / MINOR_IN_MAJOR, priceHint: 'Уровни располагаются по возрастанию цены' });
+        bindTierForm(root, context, navigate, signal, minimum, edit);
       }
     } catch {
       if (!signal.aborted) {
