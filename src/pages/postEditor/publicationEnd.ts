@@ -2,101 +2,128 @@ import { requireElement } from '@/utils/helpers/dom.ts';
 import { toLocalMinute } from './postDate.ts';
 
 const dateLabel = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
+const zoneLabel = new Intl.DateTimeFormat('en', { timeZoneName: 'shortOffset' });
+const emptyHint = 'Пост вернётся в черновики в выбранное время';
 
-/** Подключает поля и проверку даты завершения публикации. */
+/** Подключает поля и проверку даты снятия с публикации. */
 export function bindPublicationEnd(form: HTMLFormElement, savedEnd: string | null, signal: AbortSignal) {
   const panel = requireElement(form, '[data-publication-end]');
   const details = requireElement<HTMLDetailsElement>(panel, 'details');
   const summary = requireElement<HTMLElement>(details, 'summary');
+  const hint = requireElement(summary, '[data-end-hint]');
   const date = requireElement<HTMLInputElement>(details, 'input[type="date"]');
   const time = requireElement<HTMLInputElement>(details, 'input[type="time"]');
   const error = requireElement(details, '[data-publication-end-error]');
+  const done = requireElement<HTMLButtonElement>(details, '[data-end-done]');
   const clear = requireElement<HTMLButtonElement>(details, '[data-end-clear]');
-  let explicitlyCleared = false;
-  let savedMinute = '';
-  const enteredMinute = () => `${date.value}T${time.value}`;
-  const parsedDate = () => {
-    const parsed = new Date(`${date.value}T12:00`);
-    return /^\d{4}-\d{2}-\d{2}$/.test(date.value) && Number.isFinite(parsed.getTime()) ? parsed : null;
+  let appliedEnd = savedEnd;
+
+  const localMinute = (end: string | null) => {
+    const moment = end ? new Date(end) : null;
+    return moment && Number.isFinite(+moment) ? toLocalMinute(moment) : '';
   };
-  const invalidDate = 'Укажите дату с четырёхзначным годом';
-  const showError = (message: string) => {
-    details.open = true;
-    error.textContent = message;
-    error.scrollIntoView({ block: 'nearest' });
+  const enteredMinute = () => date.value || time.value ? `${date.value}T${time.value}` : '';
+  const hasPendingInput = () => date.validity.badInput || time.validity.badInput
+    || enteredMinute() !== localMinute(appliedEnd);
+
+  const resetFields = () => {
+    [date.value, time.value = ''] = localMinute(appliedEnd).split('T');
+    error.textContent = '';
   };
-  const validate = () => {
-    const invalid = date.value && !parsedDate();
-    const field = invalid || date.validity.badInput || (time.value && !date.value) ? date
-      : time.validity.badInput || (date.value && !time.value) ? time : null;
-    let message = invalid ? invalidDate : field === time ? 'Укажите время завершения' : 'Укажите дату завершения';
-    if (!field && !date.value && savedEnd && !explicitlyCleared) {
-      message = 'Чтобы убрать дату, нажмите «Убрать дату»';
-    } else if (!field && date.value && enteredMinute() !== savedMinute) {
-      const moment = new Date(enteredMinute());
-      if (Number.isFinite(+moment) && moment.getUTCFullYear() >= 1 && moment.getUTCFullYear() <= 9999
-        && toLocalMinute(moment) === enteredMinute()) {
-        return true;
-      }
-      message = 'Укажите другую дату или время завершения';
-    } else if (!field) {
-      return true;
+  const render = () => {
+    const minute = localMinute(appliedEnd);
+    if (minute && appliedEnd) {
+      const moment = new Date(appliedEnd);
+      const offset = zoneLabel.formatToParts(moment).find(({ type }) => type === 'timeZoneName')?.value ?? 'GMT';
+      hint.textContent = `${dateLabel.format(moment)}, ${minute.slice(11)} · ${offset.replace('GMT', 'UTC')}`;
+    } else {
+      hint.textContent = emptyHint;
     }
+    clear.textContent = appliedEnd ? 'Убрать дату' : 'Отмена';
+    resetFields();
+  };
+  const showError = (message: string, field: HTMLElement = date) => {
     details.open = true;
     error.textContent = message;
-    (field ?? (date.value ? time : clear)).focus();
-    return false;
+    const reveal = () => {
+      if (!signal.aborted) {
+        field.focus();
+        error.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    if (form.inert) {
+      // Ответ сервера приходит до снятия блокировки формы.
+      queueMicrotask(reveal);
+    } else {
+      reveal();
+    }
   };
-  const updateSummary = () => {
-    const parsed = parsedDate();
-    summary.textContent = parsed && time.value
-      ? `${dateLabel.format(parsed)} ${date.value.slice(0, 4)}, ${time.value}`
-      : 'Указать дату и время';
+  const readEnd = (): string | undefined => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) {
+      showError(date.value ? 'Укажите дату с четырёхзначным годом' : 'Укажите дату снятия с публикации');
+      return;
+    }
+    if (!time.value || time.validity.badInput) {
+      showError('Укажите время снятия с публикации', time);
+      return;
+    }
+    const minute = enteredMinute();
+    // Сохраняем исходную точность и смещение в двусмысленную минуту перевода часов.
+    if (appliedEnd && minute === localMinute(appliedEnd)) {
+      return appliedEnd;
+    }
+    if (savedEnd && minute === localMinute(savedEnd)) {
+      return savedEnd;
+    }
+    const moment = new Date(minute);
+    if (!Number.isFinite(+moment) || moment.getUTCFullYear() < 1 || moment.getUTCFullYear() > 9999
+      || toLocalMinute(moment) !== minute) {
+      showError('Укажите другую дату или время снятия с публикации', time);
+      return;
+    }
+    return moment.toISOString();
   };
-  const savedDate = savedEnd ? new Date(savedEnd) : null;
-  if (savedDate && Number.isFinite(+savedDate)) {
-    savedMinute = toLocalMinute(savedDate);
-    [date.value, time.value] = savedMinute.split('T');
-    updateSummary();
-  }
-  const close = () => {
-    updateSummary();
+  const apply = (end: string | null) => {
+    appliedEnd = end;
+    render();
     details.open = false;
     summary.focus();
+    form.dispatchEvent(new Event('input', { bubbles: true }));
   };
-  details.addEventListener('input', () => {
-    explicitlyCleared = false;
-    error.textContent = date.value && !parsedDate() ? invalidDate : '';
-    updateSummary();
-  }, { signal });
-  requireElement(details, '[data-end-done]').addEventListener('click', () => {
-    if (validate()) {
-      close();
+
+  summary.addEventListener('click', () => {
+    if (details.open) {
+      resetFields();
+      form.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }, { signal });
-  clear.addEventListener('click', () => {
-    explicitlyCleared = true;
-    date.value = time.value = error.textContent = '';
-    close();
-    form.dispatchEvent(new Event('input', { bubbles: true }));
+  details.addEventListener('input', () => { error.textContent = ''; }, { signal });
+  done.addEventListener('click', () => {
+    const end = readEnd();
+    if (end) {
+      apply(end);
+    }
   }, { signal });
+  clear.addEventListener('click', () => apply(null), { signal });
+  render();
+
   return {
-    validate,
+    validate() {
+      if (!hasPendingInput()) {
+        return true;
+      }
+      if (readEnd()) {
+        showError('Нажмите «Готово», чтобы применить дату и время', done);
+      }
+      return false;
+    },
     showError,
     getSavedEnd: () => savedEnd,
-    hasChanges: () => date.validity.badInput || time.validity.badInput
-      || (date.value || time.value ? enteredMinute() : '') !== savedMinute,
-    getChange() {
-      if (!date.value) {
-        return savedEnd && explicitlyCleared ? null : undefined;
-      }
-      return enteredMinute() === savedMinute ? undefined : new Date(enteredMinute()).toISOString();
-    },
+    hasChanges: () => appliedEnd !== savedEnd || hasPendingInput(),
+    getChange: () => appliedEnd === savedEnd ? undefined : appliedEnd,
     markSaved(change: string | null | undefined) {
       if (change !== undefined) {
         savedEnd = change;
-        savedMinute = change ? enteredMinute() : '';
-        explicitlyCleared = false;
       }
     },
   };
