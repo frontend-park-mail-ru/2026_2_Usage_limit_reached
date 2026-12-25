@@ -11,16 +11,17 @@ import { toLocalMinute } from './postDate.ts';
 /** Подключает выбор минимального уровня подписки. */
 export function bindPostAccess(form: HTMLFormElement, post: Post | null, context: SessionContext, signal: AbortSignal) {
   const initialTierId = post?.min_tier_id ?? null;
-  const input = requireElement<HTMLInputElement>(form, '#post-access-tier');
+  const input = requireElement<HTMLButtonElement>(form, '#post-access-tier');
   const root = requireElement<HTMLElement>(form, '.post-access .select');
   const list = requireElement<HTMLElement>(root, '.select__list');
-  const hint = requireElement<HTMLElement>(form, '[data-post-access-hint]');
+  const value = requireElement(input, '#post-access-value');
+  const price = requireElement(input, '[data-tier-price]');
+  const archived = requireElement<HTMLElement>(input, '[data-tier-archived]');
   const status = requireElement<HTMLElement>(form, '[data-post-access-status]');
   const error = requireElement<HTMLElement>(form, '#post-access-tier-error');
   const retry = requireElement<HTMLButtonElement>(form, '[data-post-access-retry]');
   const resetInitial = requireElement<HTMLButtonElement>(form, '[data-post-access-reset-initial]');
   const publicLabel = 'Для всех';
-  const mobile = window.matchMedia('(max-width: 1024px)');
   const savedLabel = 'Сохранённый уровень';
   const unavailableTier = 'Один из уровней больше недоступен. Выберите другой уровень или «Для всех»';
   const schedule = requireElement<HTMLElement>(form, '[data-access-schedule]');
@@ -44,13 +45,13 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   }>();
   let activeStage: ReturnType<typeof stageEditors.get>;
   const addStage = requireElement<HTMLButtonElement>(schedule, '[data-stage-add]');
-  const zone = requireElement(schedule, '[data-stage-zone]');
+  const zone = requireElement(form, '[data-stage-zone]');
   const now = new Date();
   const year = now.getFullYear();
   const seasonal = new Date(year, 0, 1).getTimezoneOffset() !== new Date(year, 6, 1).getTimezoneOffset();
   const zoneName = new Intl.DateTimeFormat('ru-RU', { timeZoneName: seasonal ? 'shortGeneric' : 'shortOffset' })
     .formatToParts(now).find(({ type }) => type === 'timeZoneName')?.value.replace('GMT', 'UTC');
-  zone.textContent = `Часовой пояс ${zoneName ?? stageDate.resolvedOptions().timeZone}`;
+  zone.textContent = zoneName ?? stageDate.resolvedOptions().timeZone;
   const updateZone = () => { zone.toggleAttribute('hidden', !stageEditors.size); };
   const compareStages = (a: PostAccessStage, b: PostAccessStage) => Date.parse(a.starts_at) - Date.parse(b.starts_at);
   let savedSchedule = [...post?.access_schedule ?? []].sort(compareStages);
@@ -211,22 +212,16 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
 
   savedSchedule.forEach(appendStage);
   addStage.addEventListener('click', () => appendStage(), { signal });
-  const updateHint = (tierId: string | null) => {
-    const archived = mobile.matches && tiers.some(({ id, status }) => id === tierId && status === 'archived');
-    hint.toggleAttribute('data-archived', archived);
-    hint.textContent = archived ? 'Можно сохранить архивный уровень или выбрать другой'
-      : tierId ? 'Пост увидят подписчики этого уровня и уровней выше' : 'Пост будет доступен всем';
-  };
   syncActiveStage();
   input.addEventListener('input', () => {
     const selected = list.querySelector<HTMLElement>('[aria-selected="true"]')?.dataset.tierId || null;
     if (activeStage) {
       activeStage.setTier(selected);
-      updateHint(selected);
+      renderCurrent(selected);
       return;
     }
     selectedTierId = selected;
-    updateHint(selected);
+    renderCurrent(selected);
     if (selectedTierId !== rejectedTierId) {
       renderTierError();
     }
@@ -239,11 +234,6 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     form.dispatchEvent(new Event('input', { bubbles: true }));
   }, { signal });
   retry.addEventListener('click', () => { void load(); }, { signal });
-  mobile.addEventListener('change', () => {
-    if (select && !input.disabled) {
-      renderOptions();
-    }
-  }, { signal });
   document.addEventListener('visibilitychange', syncActiveStage, { signal });
   signal.addEventListener('abort', () => {
     select?.destroy();
@@ -317,62 +307,66 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       : 'Этот уровень больше недоступен. Выберите другой вариант';
   }
 
+  function renderCurrent(tierId: string | null): void {
+    const tier = tiers.find(({ id }) => id === tierId);
+    value.textContent = tier ? `«${tier.name}» и выше` : tierId ? savedLabel : publicLabel;
+    price.textContent = tier ? formatMoney(tier.price_minor, tier.currency) : '';
+    archived.hidden = tier?.status !== 'archived';
+  }
+
   function renderOptions(): void {
     select?.destroy();
     const active = activeStage?.value();
     const shownId = active ? active.min_tier_id : selectedTierId;
     const savedId = active ? savedSchedule.find(({ starts_at }) => starts_at === active.starts_at)?.min_tier_id : savedTierId;
-    const shownTier = tiers.find(({ id }) => id === shownId);
-    input.value = shownTier ? tierLabel(shownTier) : shownId ? savedLabel : publicLabel;
+    renderCurrent(shownId);
     renderTierError();
-    updateHint(shownId);
     if (input.disabled) {
       return;
     }
+
     list.replaceChildren();
-    const options: { id: string | null; label: string; detail?: string }[] = [
-      { id: null, label: publicLabel, detail: 'Без подписки' },
-    ];
-    for (const tier of tiers) {
-      if (tier.id === savedId || (tier.status === 'open' && (active || tier.id !== rejectedTierId))) {
-        const option = {
-          id: tier.id,
-          label: tierLabel(tier),
-          detail: `${formatMoney(tier.price_minor, tier.currency)} в месяц`,
-        };
-        if (mobile.matches && tier.status === 'archived') {
-          options.unshift(option);
-        } else {
-          options.push(option);
-        }
-      }
-    }
-    if (savedId && !options.some(({ id }) => id === savedId)) {
-      options.push({ id: savedId, label: savedLabel });
-    }
-    options.forEach(({ id, label, detail }, index) => {
+    const addOption = (id: string | null, label: string, tier?: SubscriptionTier) => {
       const option = document.createElement('li');
-      option.id = `${input.id}-option-${index}`;
+      option.id = `${input.id}-option-${list.children.length}`;
       option.className = 'select__option';
       option.setAttribute('role', 'option');
       option.setAttribute('aria-selected', String(id === shownId));
-      option.dataset.value = label;
+      if ((tier?.status === 'archived' && id !== savedId) || (!active && id === rejectedTierId)) {
+        option.setAttribute('aria-disabled', 'true');
+      }
+      option.dataset.value = id ?? '';
       option.dataset.tierId = id ?? '';
       const name = document.createElement('span');
       name.className = 'post-access__option-name';
       name.textContent = label;
       option.append(name);
-      if (detail) {
-        const subtitle = document.createElement('span');
-        subtitle.className = 'post-access__option-detail';
-        subtitle.textContent = detail;
-        option.append(' ', subtitle);
+      if (tier) {
+        const detail = document.createElement('span');
+        detail.className = 'post-access__tier-detail';
+        detail.append(formatMoney(tier.price_minor, tier.currency));
+        if (tier.status === 'archived') {
+          option.classList.add('post-access__option_archived');
+          const badge = document.createElement('span');
+          badge.textContent = 'В архиве';
+          detail.append(badge);
+        }
+        option.append(detail);
       }
       list.append(option);
-      if (id === shownId) {
-        input.value = label;
-      }
-    });
+    };
+    addOption(null, publicLabel);
+    if (tiers.length || savedId) {
+      const caption = document.createElement('li');
+      caption.className = 'post-access__option-caption';
+      caption.setAttribute('role', 'presentation');
+      caption.textContent = 'Выбранный уровень и выше';
+      list.append(caption);
+    }
+    tiers.forEach((tier) => addOption(tier.id, tier.name, tier));
+    if (savedId && !tiers.some(({ id }) => id === savedId)) {
+      addOption(savedId, savedLabel);
+    }
     select = new Select(root);
   }
 
