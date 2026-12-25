@@ -35,23 +35,6 @@ export function closeSidebarProfileMenu(): void {
   profileMenu?.closeLogoutConfirmation();
 }
 
-/** Показывает аватар или иконку. */
-function updateSidebarAvatar(): void {
-  const icon = document.querySelector<HTMLElement>('#sidebar .sidebar__profile-icon');
-  const avatar = document.querySelector<HTMLImageElement>('#sidebar .sidebar__avatar');
-  if (!icon || !avatar) {
-    return;
-  }
-  const url = getAvatarUrl();
-  if (url) {
-    avatar.src = url;
-  } else {
-    avatar.removeAttribute('src');
-  }
-  avatar.hidden = !url;
-  icon.hidden = !!url;
-}
-
 /** Показывает пункты меню для гостя или для вошедшего. */
 function updateSidebarMenu(): void {
   const { status, user } = authStore.getState();
@@ -87,6 +70,25 @@ export function initSidebar(navigate: Navigate): void {
 
   hintController = new AbortController();
   const { signal } = hintController;
+  const icon = requireElement<HTMLElement>(sidebar, '.sidebar__profile-icon');
+  const avatar = requireElement<HTMLImageElement>(sidebar, '.sidebar__avatar');
+  const syncAvatarVisibility = () => {
+    const showAvatar = avatar.hasAttribute('src') && (!avatar.complete || avatar.naturalWidth > 0);
+    avatar.hidden = !showAvatar;
+    icon.hidden = showAvatar;
+  };
+  const syncAvatar = () => {
+    const url = getAvatarUrl();
+    if (url) {
+      avatar.src = url;
+    } else {
+      avatar.removeAttribute('src');
+    }
+    syncAvatarVisibility();
+  };
+  avatar.addEventListener('load', syncAvatarVisibility, { signal });
+  avatar.addEventListener('error', syncAvatarVisibility, { signal });
+  syncAvatarVisibility();
   const hideHints = () => document.querySelectorAll<HTMLElement>('.sidebar__hint').forEach((hint) => {
     hint.hidden = true;
   });
@@ -131,7 +133,7 @@ export function initSidebar(navigate: Navigate): void {
   unbindSidebarLinks = bindLinks(sidebar, navigate);
   updateSidebarMenu();
   unsubscribeAvatar = authStore.subscribe(() => {
-    updateSidebarAvatar();
+    syncAvatar();
     updateSidebarMenu();
   });
 }

@@ -3,8 +3,6 @@
   --color-sidebar-border: rgba(61, 64, 91, 0.12);
   --color-sidebar-hover: #f4f4f5;
   --color-sidebar-pressed: #fbefeb;
-  --color-sidebar-profile-hover: #f5dfd7;
-  --color-sidebar-profile-pressed: #efd0c5;
 }
 
 .sidebar {
@@ -141,25 +139,35 @@
 
 .sidebar__item-profile {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.sidebar__item-profile[aria-current='page'] {
-  background: var(--color-sidebar-pressed);
+@media (width > 720px) {
+  .sidebar__item-profile:has(.sidebar__avatar:not([hidden])) {
+    border-radius: 50%;
+  }
+
+  .sidebar__item-profile:not(:focus-visible) {
+    outline: 2px solid var(--sidebar-profile-outline);
+  }
+
+  .sidebar__item-profile[aria-current='page'] {
+    --sidebar-profile-outline: var(--color-primary);
+  }
+
+  .sidebar__item-profile:is(:active, [aria-expanded='true']) {
+    --sidebar-profile-outline: var(--color-primary-pressed);
+  }
 }
 
-.sidebar__item-profile:not([aria-current='page']):hover {
-  background: var(--color-sidebar-hover);
-}
+@media (width > 720px) and (hover: hover) and (pointer: fine) {
+  .sidebar__item-profile:hover:not(:active, [aria-expanded='true']) {
+    --sidebar-profile-outline: var(--color-primary);
+  }
 
-.sidebar__item-profile[aria-current='page']:hover {
-  background: var(--color-sidebar-profile-hover);
-}
-
-.sidebar__item-profile:active,
-.sidebar__item-profile:hover:active,
-.sidebar__item-profile[aria-expanded='true'],
-.sidebar__item-profile[aria-expanded='true']:hover {
-  background: var(--color-sidebar-profile-pressed);
+  .sidebar__item-profile[aria-current='page']:hover:not(:active, [aria-expanded='true']) {
+    --sidebar-profile-outline: var(--color-primary-hover);
+  }
 }
 
 .sidebar__avatar {
@@ -287,6 +295,10 @@
 
   .app-layout-wrapper_mobile-nav .sidebar__item[aria-current='page'] .sidebar__label {
     color: var(--color-primary);
+  }
+
+  .app-layout-wrapper_mobile-nav .sidebar__item-profile:is(:active, [aria-expanded='true']) {
+    background: var(--color-sidebar-pressed);
   }
 
   .app-layout-wrapper_mobile-nav .sidebar__profile-menu {
