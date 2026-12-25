@@ -372,33 +372,6 @@ html:has(.feed__filter-sheet[open]) {
   cursor: pointer;
 }
 
-.feed__access-filter input {
-  display: flex;
-  align-items: center;
-  appearance: none;
-  box-sizing: border-box;
-  width: 36px;
-  height: 20px;
-  margin: 0;
-  padding: 2px;
-  border-radius: 10px;
-  background: rgb(61 64 91 / 24%);
-  cursor: pointer;
-}
-
-.feed__access-filter input::before {
-  content: '';
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--color-white);
-}
-
-.feed__access-filter input:checked {
-  justify-content: flex-end;
-  background: var(--color-primary);
-}
-
 .feed__filter-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

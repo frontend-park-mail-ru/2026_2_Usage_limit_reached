@@ -13,30 +13,30 @@
         <label class="notifications-settings__row">
           <img src="/assets/sidebar/feed.svg" alt="">
           <span>Новые посты <small>От авторов, на которых вы подписаны</small></span>
-          <input type="checkbox" role="switch" name="new_posts.enabled" aria-controls="notification-new-posts-options">
+          <input class="switch" type="checkbox" role="switch" name="new_posts.enabled" aria-controls="notification-new-posts-options">
         </label>
         <fieldset id="notification-new-posts-options" class="notifications-settings__options" aria-label="Какие новые посты отслеживать" hidden>
-          <label><input type="radio" name="new_posts.scope" value="accessible"> Доступные мне</label>
-          <label><input type="radio" name="new_posts.scope" value="all"> Все посты</label>
+          <label class="notifications-settings__option"><input type="radio" name="new_posts.scope" value="accessible"> Доступные мне</label>
+          <label class="notifications-settings__option"><input type="radio" name="new_posts.scope" value="all"> Все посты</label>
         </fieldset>
       </div>
       <div class="notifications-settings__group">
         <label class="notifications-settings__row">
           <img src="/assets/notifications/comment.svg" alt=""> Комментарии
-          <input type="checkbox" role="switch" name="comments.enabled" aria-controls="notification-comments-options">
+          <input class="switch" type="checkbox" role="switch" name="comments.enabled" aria-controls="notification-comments-options">
         </label>
         <div id="notification-comments-options" class="notifications-settings__options notifications-settings__nested" hidden>
-          <label class="notifications-settings__row">Комментарии к моим постам <input type="checkbox" role="switch" name="comments.on_my_posts"></label>
-          <label class="notifications-settings__row">Ответы на мои комментарии <input type="checkbox" role="switch" name="comments.replies_to_me"></label>
+          <label class="notifications-settings__row">Комментарии к моим постам <input class="switch" type="checkbox" role="switch" name="comments.on_my_posts"></label>
+          <label class="notifications-settings__row">Ответы на мои комментарии <input class="switch" type="checkbox" role="switch" name="comments.replies_to_me"></label>
         </div>
       </div>
       <div class="notifications-settings__group">
         <h3>Лайки</h3>
-        <label class="notifications-settings__row">Лайки на моих постах <input type="checkbox" role="switch" name="likes.on_my_posts"></label>
-        <label class="notifications-settings__row">Лайки на моих комментариях <input type="checkbox" role="switch" name="likes.on_my_comments"></label>
+        <label class="notifications-settings__row">Лайки на моих постах <input class="switch" type="checkbox" role="switch" name="likes.on_my_posts"></label>
+        <label class="notifications-settings__row">Лайки на моих комментариях <input class="switch" type="checkbox" role="switch" name="likes.on_my_comments"></label>
       </div>
-      <label class="notifications-settings__group notifications-settings__row"><img src="/assets/notifications/subscriber.svg" alt=""> Новые подписчики <input type="checkbox" role="switch" name="new_subscribers"></label>
-      <label class="notifications-settings__group notifications-settings__row"><img src="/assets/notifications/donation.svg" alt=""> Пожертвования <input type="checkbox" role="switch" name="donations"></label>
+      <label class="notifications-settings__group notifications-settings__row"><img src="/assets/notifications/subscriber.svg" alt=""> Новые подписчики <input class="switch" type="checkbox" role="switch" name="new_subscribers"></label>
+      <label class="notifications-settings__group notifications-settings__row"><img src="/assets/notifications/donation.svg" alt=""> Пожертвования <input class="switch" type="checkbox" role="switch" name="donations"></label>
       <p data-notification-settings-save-error role="alert"></p>
     </form>
   </div>

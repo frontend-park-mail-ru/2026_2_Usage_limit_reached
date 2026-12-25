@@ -572,33 +572,105 @@
 .notifications-settings__options:not([hidden]):not(.notifications-settings__nested) {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 0 24px;
+  margin-top: 0;
 }
 .notifications-settings__nested {
   padding: 8px 12px;
   border-radius: 12px;
   background: var(--color-toggle-hover-background);
 }
-.notifications-settings input {
-  accent-color: var(--color-primary);
-}
-.notifications-settings [role='switch'] {
-  appearance: none;
-  flex: 0 0 36px;
-  height: 20px;
-  margin: 0 0 0 auto;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  background: radial-gradient(circle at 8px center, white 8px, transparent 8px), var(--color-input-border);
+.notifications-settings__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 17px;
   cursor: pointer;
 }
-.notifications-settings [role='switch']:checked {
-  background: radial-gradient(circle at 24px center, white 8px, transparent 8px), var(--color-primary);
+
+.notifications-settings__option input {
+  display: grid;
+  flex: none;
+  place-items: center;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(61 64 91 / 80%);
+  cursor: inherit;
+  -webkit-tap-highlight-color: transparent;
 }
-.notifications-settings input:focus-visible {
+
+.notifications-settings__option input::before,
+.notifications-settings__option input::after {
+  content: '';
+  grid-area: 1 / 1;
+  border-radius: 50%;
+}
+
+.notifications-settings__option input::before {
+  width: 16px;
+  height: 16px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.notifications-settings__option input:checked {
+  color: var(--color-primary);
+}
+
+.notifications-settings__option input:checked::after {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  transform: scale(0.875);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .notifications-settings__option:hover input:enabled {
+    color: var(--color-primary-hover);
+  }
+}
+
+.notifications-settings__option:active input:enabled {
+  color: var(--color-primary-pressed);
+}
+
+.notifications-settings__option input:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
+
+.notifications-settings__option:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .notifications-settings__option input {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .notifications-settings__option input:checked,
+  .notifications-settings__option:is(:hover, :active) input:enabled {
+    color: Highlight;
+  }
+
+  .notifications-settings__option input:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+.notifications-settings__row > .switch {
+  margin-left: auto;
+}
+
 .notifications-settings [data-notification-settings-save-error]:empty {
   display: none;
 }
@@ -613,5 +685,9 @@
   }
   .notifications-settings__group {
     padding-block: 12px;
+  }
+
+  .notifications-settings__options:not([hidden]):not(.notifications-settings__nested) {
+    column-gap: 16px;
   }
 }
