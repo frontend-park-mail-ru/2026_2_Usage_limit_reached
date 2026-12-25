@@ -1,23 +1,16 @@
-import { getSessionVersion, logout } from '@/modules/auth/auth.actions.ts';
-import { authStore } from '@/modules/auth/auth.store.ts';
-import { ApiError } from '@/modules/api/request.ts';
-import { ConfirmDialog } from '@/components/confirmDialog/confirmDialog.ts';
+import { bindLogoutConfirmation } from '@/components/logoutConfirmation/logoutConfirmation.ts';
 import { bindLinks } from '@/utils/helpers/bindLinks.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import type { Navigate } from '@/app/paths.ts';
 
-/** Управляет меню профиля и выходом из аккаунта. */
 export class ProfileMenu {
   private readonly menuElement: HTMLElement;
   private readonly buttonElement: HTMLButtonElement;
-  private readonly logoutButton: HTMLButtonElement;
-  private readonly logoutDialog: ConfirmDialog;
   private readonly onToggle: () => void;
   private readonly onOutsideClick: (event: MouseEvent) => void;
   private readonly onKeydown: (event: KeyboardEvent) => void;
-  private readonly onLogout: () => void;
   private readonly unbindLinks: () => void;
-  private pending = false;
+  private readonly logoutConfirmation: ReturnType<typeof bindLogoutConfirmation>;
   private destroyed = false;
 
   /**
@@ -29,24 +22,23 @@ export class ProfileMenu {
   constructor(
     navigate: Navigate,
     menuSelector = '.profile-menu',
-    buttonSelector = '.sidebar__item-profile',
+    buttonSelector = '.sidebar__profile-trigger',
   ) {
     this.menuElement = requireElement<HTMLElement>(document, menuSelector);
     this.buttonElement = requireElement<HTMLButtonElement>(document, buttonSelector);
-    this.logoutButton = requireElement<HTMLButtonElement>(this.menu, '[data-logout]');
-    this.logoutDialog = new ConfirmDialog(requireElement(document, 'dialog[aria-labelledby="logout-confirm-title"]'), true);
+    const logoutButton = requireElement<HTMLButtonElement>(this.menu, '[data-profile-logout]');
+    const logoutDialog = requireElement<HTMLDialogElement>(document, '#logout-confirm-dialog');
+    this.logoutConfirmation = bindLogoutConfirmation(logoutButton, logoutDialog, () => this.close(true));
 
     this.onToggle = this.toggle.bind(this);
     this.onOutsideClick = this.handleOutsideClick.bind(this);
     this.onKeydown = this.handleKeydown.bind(this);
-    this.onLogout = this.confirmLogout.bind(this);
 
     this.unbindLinks = bindLinks(this.menu, (path) => {
       this.close();
       navigate(path);
     });
     this.button.addEventListener('click', this.onToggle);
-    this.logoutButton.addEventListener('click', this.onLogout);
   }
 
   get button(): HTMLButtonElement {
@@ -135,60 +127,16 @@ export class ProfileMenu {
     items[(next + items.length) % items.length].focus();
   }
 
-  /** Закрывает подтверждение при смене страницы. */
-  closeLogoutConfirmation(): void {
-    this.logoutDialog.close();
-  }
-
-  /** Запрашивает подтверждение для текущей сессии. */
-  private confirmLogout(): void {
-    if (this.pending || this.destroyed || authStore.getState().status !== 'authenticated') {
-      return;
-    }
-    let version = getSessionVersion();
-    this.close(true);
-    this.logoutDialog.open(null, () => {
-      if (version !== getSessionVersion()) {
-        return Promise.resolve(null);
-      }
-      const result = this.handleLogout();
-      version = getSessionVersion();
-      return result;
-    });
-  }
-
-  /**
-   * Завершает сессию или показывает ошибку выхода.
-   */
-  private async handleLogout(): Promise<string | null> {
-    if (this.pending || this.destroyed || authStore.getState().status !== 'authenticated') {
-      return null;
-    }
-    this.pending = true;
-    this.logoutButton.disabled = true;
-    const request = logout();
-    const version = getSessionVersion();
-    try {
-      await request;
-      return null;
-    } catch (err) {
-      if (this.destroyed || version !== getSessionVersion() || (err instanceof ApiError && err.isUnauthorized)) {
-        return null;
-      }
-      return err instanceof ApiError ? err.text : 'Не удалось выйти. Попробуйте позже';
-    } finally {
-      this.pending = false;
-      this.logoutButton.disabled = false;
-    }
-  }
-
   /** Снимает обработчики перед удалением сайдбара. */
+  closeLogoutConfirmation(): void {
+    this.logoutConfirmation.close();
+  }
+
   destroy(): void {
     this.destroyed = true;
     this.close();
-    this.logoutDialog.destroy();
+    this.logoutConfirmation.destroy();
     this.unbindLinks();
     this.button.removeEventListener('click', this.onToggle);
-    this.logoutButton.removeEventListener('click', this.onLogout);
   }
 }

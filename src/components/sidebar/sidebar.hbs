@@ -1,4 +1,4 @@
-<nav class="sidebar" aria-label="Основная навигация"{{#if isGuest}} data-mobile-guest{{/if}}>
+<nav class="sidebar" aria-label="Основная навигация"{{#if isGuest}} data-mobile-guest{{/if}}{{#if isAuthenticated}} data-profile-authenticated{{/if}}>
   <div class="sidebar__top">
     <a class="sidebar__logo-link" href="/" data-link aria-label="На главную">
       <img class="sidebar__logo" src="/assets/sidebar/logo.svg" alt="">
@@ -32,11 +32,16 @@
     <a class="sidebar__item sidebar__item-link sidebar__statistics" href="{{statisticsHref}}" data-link aria-label="Статистика" hidden>
       <span class="sidebar__icon sidebar__icon-statistics" aria-hidden="true"></span>
     </a>
-    <button class="sidebar__item sidebar__item-profile" type="button" aria-label="Профиль" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu">
+    <button class="sidebar__item sidebar__item-profile sidebar__profile-trigger" type="button" aria-label="Профиль" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu">
+      <img class="sidebar__profile-icon" src="/assets/sidebar/profile.svg" alt=""{{#if avatarUrl}} hidden{{/if}}>
+      <img class="sidebar__avatar"{{#if avatarUrl}} src="{{avatarUrl}}"{{/if}} alt=""{{#unless avatarUrl}} hidden{{/unless}}>
+      <span class="sidebar__label" aria-hidden="true" hidden>Профиль</span>
+    </button>
+    <a class="sidebar__item sidebar__item-link sidebar__item-profile sidebar__profile-link" href="{{profileHref}}" data-link aria-label="Профиль">
       <img class="sidebar__profile-icon" src="/assets/sidebar/profile.svg" alt="" aria-hidden="true"{{#if avatarUrl}} hidden{{/if}}>
       <img class="sidebar__avatar"{{#if avatarUrl}} src="{{avatarUrl}}"{{/if}} alt="" aria-hidden="true"{{#unless avatarUrl}} hidden{{/unless}}>
       <span class="sidebar__label" aria-hidden="true" hidden>Профиль</span>
-    </button>
+    </a>
     {{> profileMenu className="sidebar__profile-menu"}}
   </div>
   <a class="sidebar__item sidebar__item-link sidebar__guest-login" href="{{loginHref}}" data-link aria-label="Войти">
@@ -47,6 +52,4 @@
     <span class="sidebar__label" aria-hidden="true" hidden>Войти</span>
   </a>
 </nav>
-{{> confirmDialog id="logout-confirm" title="Выйти из аккаунта?" hideSubject=true
-    text="Вы выйдете из аккаунта на этом устройстве. Чтобы продолжить работу, войдите снова"
-    errorTitle="Не удалось выйти" cancelLabel="Отмена" confirmLabel="Выйти"}}
+{{> logoutConfirmation id="logout-confirm"}}
