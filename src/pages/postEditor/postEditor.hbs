@@ -170,7 +170,14 @@
                       <label>Время<input class="form-field__input" type="time" required></label>
                     </div>
                     <p class="post-cover__status post-cover__status_error" data-stage-date-error role="status"></p>
-                    <label>Доступ с этого этапа<select class="form-field__input select__input"></select></label>
+                    <label data-stage-label>Доступ с этой даты</label>
+                    <div class="select post-access__stage-select">
+                      <button class="form-field__input select__input post-access__stage-picker" type="button"
+                        role="combobox" aria-expanded="false" disabled>
+                        <span data-stage-value></span>
+                      </button>
+                      <ul class="select__list" role="listbox" hidden></ul>
+                    </div>
                     <div class="post-access__stage-actions">
                       <button class="button button_view_secondary" type="button" data-stage-done>Готово</button>
                       <button class="post-cover__remove" type="button" data-stage-delete>Удалить</button>

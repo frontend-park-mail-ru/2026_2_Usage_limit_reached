@@ -450,6 +450,7 @@
 
 .post-access .select__list {
   position: static;
+  inset: auto;
   max-height: min(384px, 60dvh);
   padding: 8px;
   border-color: rgb(61 64 91 / 12%);
@@ -563,34 +564,33 @@
 
 .post-access__stage-fields {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  padding: 16px;
   border-radius: 12px;
-  background: rgba(61, 64, 91, 0.04);
+  background: rgb(61 64 91 / 4%);
 }
 
-.post-access__stage-fields label {
+.post-access__stage-fields label,
+.post-access__stage-dates label {
   display: grid;
   gap: 8px;
   min-width: 0;
+  color: rgb(61 64 91 / 80%);
   font-size: 14px;
   line-height: 17px;
-  color: rgba(61, 64, 91, 0.8);
 }
 
-.post-access__stage-fields .form-field__input {
+.post-access__stage-dates .form-field__input {
   min-width: 0;
   height: 44px;
+  padding-inline: 8px;
   font-size: 14px;
 }
 
-.post-access__stage-fields select {
-  appearance: none;
-  padding-left: 40px;
-}
-
-.post-access__stage-dates input {
-  padding-inline: 12px;
+.post-access__stage-dates input[type='date']::-webkit-calendar-picker-indicator {
+  width: 16px;
+  height: 16px;
+  background: url('/assets/post/calendar.svg') center no-repeat;
 }
 
 .post-access__stage-dates input[type='time']::-webkit-calendar-picker-indicator {
@@ -606,12 +606,54 @@
 }
 
 .post-access__stage-dates {
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 80px;
   gap: 8px;
 }
 
+.post-access__stage-fields .post-cover__status:empty {
+  position: absolute;
+}
+
+.post-access__stage-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  height: auto;
+  padding: 8px 16px;
+  background: var(--color-white);
+  font-size: 14px;
+  line-height: 17px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.post-access__stage-picker::after {
+  flex: 0 0 20px;
+  height: 20px;
+  background: url('/assets/profile/chevron.svg') center / 10px 5px no-repeat;
+  content: '';
+}
+
+.post-access__stage-picker[aria-expanded='true']::after {
+  transform: rotate(180deg);
+}
+
+.post-access__stage-select .select__list {
+  margin-top: 4px;
+}
+
 .post-access__stage-actions .post-cover__remove {
-  align-self: center;
+  min-width: 72px;
+  height: 44px;
+  text-align: center;
+}
+
+.post-access__stage-picker:focus-visible,
+.post-access__stage-actions .post-cover__remove:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 .post-editor__settings-body > .publication-end {
@@ -668,32 +710,6 @@
   padding: 16px;
   border-radius: 12px;
   background: rgb(61 64 91 / 4%);
-}
-
-.publication-end__fields .publication-end__dates {
-  grid-template-columns: minmax(0, 1fr) 80px;
-}
-
-.publication-end__dates label {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  color: rgb(61 64 91 / 80%);
-  font-size: 14px;
-  line-height: 17px;
-}
-
-.publication-end__dates .form-field__input {
-  min-width: 0;
-  height: 44px;
-  padding-inline: 8px;
-  font-size: 14px;
-}
-
-.publication-end__dates input[type='date']::-webkit-calendar-picker-indicator {
-  width: 16px;
-  height: 16px;
-  background: url('/assets/post/calendar.svg') center no-repeat;
 }
 
 .publication-end__fields .post-cover__status:empty {
@@ -1274,20 +1290,6 @@ audio.post-editor__attachment-preview {
     line-height: 1.25;
   }
 
-  .post-access__stage-actions .post-cover__remove {
-    min-height: 44px;
-    box-sizing: border-box;
-  }
-
-  .post-access__stage-fields .select__input {
-    padding-left: 44px;
-    background-position: 20px center;
-  }
-
-  .post-access__stage-dates {
-    grid-template-columns: minmax(0, 1fr) 80px;
-  }
-
   .post-editor_form[data-editor-step='settings'] .post-editor__actions {
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     border: 0;
@@ -1358,9 +1360,6 @@ audio.post-editor__attachment-preview {
     height: 58px;
   }
 
-  .post-access__stage-dates {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 1024px), (pointer: coarse) {
