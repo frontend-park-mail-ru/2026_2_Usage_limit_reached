@@ -6,10 +6,13 @@ import { isSessionCurrent, runSessionRequest } from '@/modules/auth/auth.actions
 import type { SessionContext } from '@/modules/auth/auth.types.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatMoney } from '@/utils/helpers/money.ts';
-import { toLocalMinute } from './postDate.ts';
+import { FUTURE_DATE_ERROR, isFutureMinute, toLocalMinute } from './postDate.ts';
 
 /** Подключает выбор минимального уровня подписки. */
-export function bindPostAccess(form: HTMLFormElement, post: Post | null, context: SessionContext, signal: AbortSignal) {
+export function bindPostAccess(
+  form: HTMLFormElement, post: Post | null, context: SessionContext, signal: AbortSignal,
+  getAppliedEnd: () => string | null,
+) {
   const initialTierId = post?.min_tier_id ?? null;
   const input = requireElement<HTMLButtonElement>(form, '#post-access-tier');
   const root = requireElement<HTMLElement>(form, '.post-access .select');
@@ -22,6 +25,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   const retry = requireElement<HTMLButtonElement>(form, '[data-post-access-retry]');
   const resetInitial = requireElement<HTMLButtonElement>(form, '[data-post-access-reset-initial]');
   const publicLabel = 'Для всех';
+  const endConflict = 'Изменение доступа должно произойти до снятия поста с публикации';
   const savedLabel = 'Сохранённый уровень';
   const unavailableTier = 'Один из уровней больше недоступен. Выберите другой уровень или «Для всех»';
   const schedule = requireElement<HTMLElement>(form, '[data-access-schedule]');
@@ -45,7 +49,8 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
     keepVisible: () => boolean;
     setTier: (tierId: string | null) => void;
     unfinished: () => boolean;
-    reveal: () => void;
+    isDateExpired: () => boolean;
+    reveal: (message?: string) => void;
   }>();
   let activeStage: ReturnType<typeof stageEditors.get>;
   const addStage = requireElement<HTMLButtonElement>(schedule, '[data-stage-add]');
@@ -191,6 +196,21 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
         stageSelect = new Select(stageRoot);
       }
     }
+    const isDateExpired = (candidate: string) => !!candidate && candidate !== savedStage?.starts_at
+      && !isFutureMinute(candidate);
+    const reveal = (message?: string) => {
+      row.hidden = false;
+      row.open = true;
+      updateTimeline();
+      if (message) {
+        dateError.textContent = message;
+        clock.focus({ preventScroll: true });
+        dateError.scrollIntoView({ block: 'nearest' });
+      } else {
+        dateError.textContent ||= 'Нажмите «Готово», чтобы применить изменения этапа';
+        row.scrollIntoView({ block: 'nearest' });
+      }
+    };
     const unfinished = () => !start || enteredTime() !== toLocalMinute(new Date(start)) || draftTierId !== tierId;
     stageEditors.set(row, {
       refresh,
@@ -213,13 +233,8 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       unfinished,
       keepVisible: () => row.open || unfinished() || ((edited || stageEditors.get(row) !== activeStage)
         && !savedSchedule.some((stage) => stage.starts_at === start && stage.min_tier_id === tierId)),
-      reveal() {
-        row.hidden = false;
-        row.open = true;
-        updateTimeline();
-        dateError.textContent ||= 'Нажмите «Готово», чтобы применить изменения этапа';
-        row.scrollIntoView({ block: 'nearest' });
-      },
+      isDateExpired: () => isDateExpired(start),
+      reveal,
     });
     refresh();
     tierInput.addEventListener('input', () => {
@@ -247,6 +262,15 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
         dateError.textContent = 'Этого времени нет в выбранную дату. Укажите другое время';
         return;
       }
+      if (isDateExpired(nextStart)) {
+        reveal(FUTURE_DATE_ERROR);
+        return;
+      }
+      const endsAt = getAppliedEnd();
+      if (endsAt && Date.parse(nextStart) >= Date.parse(endsAt)) {
+        reveal(endConflict);
+        return;
+      }
       const nextTierId = draftTierId;
       if (nextTierId && !keepsStageBinding(nextTierId, nextStart)
         && !isOpenTier(nextTierId)) {
@@ -255,7 +279,7 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
       }
       const others = [...stages.querySelectorAll('time')].filter((item) => item !== time);
       if (others.some((item) => Date.parse(item.dateTime) === Date.parse(nextStart))) {
-        dateError.textContent = 'На это время уже есть этап. Укажите другое время';
+        reveal('На это время уже запланировано изменение доступа');
         return;
       }
       edited ||= start !== nextStart || tierId !== (nextTierId || null);
@@ -322,9 +346,19 @@ export function bindPostAccess(form: HTMLFormElement, post: Post | null, context
   return {
     getChange: () => selectedTierId === savedTierId ? undefined : selectedTierId,
     scheduleChange,
+    hasStageAtOrAfter(endsAt: string) {
+      return currentSchedule().some(({ starts_at }) => Date.parse(starts_at) >= Date.parse(endsAt));
+    },
     needsScheduleFix(endsAt: string | null) {
-      if (endsAt && currentSchedule().some(({ starts_at }) => Date.parse(starts_at) >= Date.parse(endsAt))) {
-        showScheduleError('Этапы должны начинаться до завершения публикации');
+      const stages = [...stageEditors.values()];
+      const expired = stages.find((stage) => stage.isDateExpired());
+      if (expired) {
+        expired.reveal(FUTURE_DATE_ERROR);
+        return true;
+      }
+      const conflict = endsAt && stages.find(({ value }) => Date.parse(value().starts_at) >= Date.parse(endsAt));
+      if (conflict) {
+        conflict.reveal(endConflict);
         return true;
       }
       if (rejectedBindings.size) {

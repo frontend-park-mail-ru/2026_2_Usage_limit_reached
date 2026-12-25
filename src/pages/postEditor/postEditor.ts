@@ -282,8 +282,9 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
   const linkDialog = new LinkDialog(requireElement<HTMLDialogElement>(root, '.link-dialog'));
   const editor = new RichEditor(editorRoot, linkDialog, requireElement(root, '.post-editor__actions'));
   const cover = bindPostCover(form, loaded?.cover_url ?? null, context, signal, () => updateStatus());
-  const access = bindPostAccess(form, loaded, context, signal);
-  const publicationEnd = bindPublicationEnd(form, loaded?.publication_ends_at ?? null, signal);
+  const publicationEnd = bindPublicationEnd(form, loaded?.publication_ends_at ?? null, signal,
+    (end): boolean => access.hasStageAtOrAfter(end));
+  const access = bindPostAccess(form, loaded, context, signal, publicationEnd.getAppliedEnd);
   const showAttachmentErrors = (): boolean => {
     const unfinished = getUnfinished();
     setAlert(attachmentsAlert, unfinished.length
@@ -358,7 +359,9 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
     if (isSaving || !isSessionCurrent(context)) {
       return;
     }
-    const invalidSettings = () => !publicationEnd.validate() || access.needsSelection() || access.finishStageBeforeSaving();
+    const status = getTargetStatus(mode, intent);
+    const invalidSettings = () => !publicationEnd.validate(status === 'published') || access.needsSelection()
+      || access.finishStageBeforeSaving() || access.needsScheduleFix(publicationEnd.getAppliedEnd());
     if (invalidSettings()) {
       if (publishSettings.showSettings()) {
         invalidSettings();
@@ -366,15 +369,7 @@ function bindEditor(root: HTMLElement, loaded: Post | null, navigate: Navigate, 
       return;
     }
     const end = publicationEnd.getChange();
-    const effectiveEnd = end === undefined ? publicationEnd.getSavedEnd() : end;
-    if (access.needsScheduleFix(effectiveEnd)) {
-      if (publishSettings.showSettings()) {
-        access.needsScheduleFix(effectiveEnd);
-      }
-      return;
-    }
     const snapshot: EditorSnapshot = { title: titleInput.value, body: editor.getHtml() };
-    const status = getTargetStatus(mode, intent);
     const action = intent;
     const afterSave = leave;
     leave = null;
