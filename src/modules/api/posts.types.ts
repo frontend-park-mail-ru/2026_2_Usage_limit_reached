@@ -143,6 +143,10 @@ export interface Post {
   liked_by_user: boolean;
 }
 
+export interface PostResponse extends Post {
+  author_access?: Required<Pick<Post, 'min_tier_id' | 'access_schedule' | 'publication_ends_at'>>;
+}
+
 export interface PostInput {
   title: string;
   body: string;

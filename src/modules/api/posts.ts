@@ -2,7 +2,7 @@ import { request } from './request.ts';
 import type {
   CreatedPost, FeedQuery, Post, PostCommentContext, PostCommentInput, PostCommentLikes,
   PostCommentListPage, PostCommentMutationResult, PostCommentsPage, PostCommentsSort, PostCommentUpdate,
-  PostInput, PostLikes, PostsPage, PostsQuery, PostUpdate,
+  PostInput, PostLikes, PostResponse, PostsPage, PostsQuery, PostUpdate,
 } from './posts.types.ts';
 
 /**
@@ -69,7 +69,14 @@ export const getMyDrafts = (query: PostsQuery) => request<PostsPage>(`/profile/m
  * @param id
  * @throws {ApiError}
  */
-export const getPost = (id: string) => request<Post>(postPath(id));
+export async function getPost(id: string): Promise<Post> {
+  const { author_access, ...post } = await request<PostResponse>(postPath(id));
+  if (!author_access) {
+    return post;
+  }
+  const { min_tier_id, access_schedule, publication_ends_at } = author_access;
+  return { ...post, min_tier_id, access_schedule, publication_ends_at };
+}
 
 /** Записывает просмотр опубликованного поста текущим читателем. */
 export const recordPostView = (id: string, signal: AbortSignal) =>
