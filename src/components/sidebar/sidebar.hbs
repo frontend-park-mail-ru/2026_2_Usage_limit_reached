@@ -1,4 +1,4 @@
-<nav class="sidebar" aria-label="Основная навигация">
+<nav class="sidebar" aria-label="Основная навигация"{{#if isGuest}} data-mobile-guest{{/if}}>
   <div class="sidebar__top">
     <a class="sidebar__logo-link" href="/" data-link aria-label="На главную">
       <img class="sidebar__logo" src="/assets/sidebar/logo.svg" alt="">
@@ -12,14 +12,14 @@
         <span class="sidebar__icon sidebar__icon-search" aria-hidden="true"></span>
         <span class="sidebar__label" aria-hidden="true" hidden>Поиск</span>
       </a>
-      <a class="sidebar__item sidebar__item-link" href="{{notificationsHref}}" data-link data-notifications-bell aria-label="Уведомления">
+      <a class="sidebar__item sidebar__item-link" href="{{notificationsHref}}" data-link data-notifications-bell data-mobile-guest-hidden aria-label="Уведомления">
         <span class="sidebar__bell" aria-hidden="true">
           <span class="sidebar__icon sidebar__icon-notification"></span>
         </span>
         <span class="sidebar__label" aria-hidden="true" hidden>Уведомления</span>
         <span id="sidebar-notifications-unread" hidden>Есть непрочитанные уведомления</span>
       </a>
-      <div class="sidebar__unavailable" tabindex="0" role="group" aria-label="Подписки" aria-describedby="sidebar-subscribes-hint">
+      <div class="sidebar__unavailable" tabindex="0" role="group" data-mobile-guest-hidden aria-label="Подписки" aria-describedby="sidebar-subscribes-hint">
         <button class="sidebar__item sidebar__item-subscribes" type="button" disabled aria-label="Подписки">
           <span class="sidebar__icon sidebar__icon-subscribes" aria-hidden="true"></span>
           <span class="sidebar__label" aria-hidden="true" hidden>Подписки</span>
@@ -28,7 +28,7 @@
       </div>
     </div>
   </div>
-  <div class="sidebar__bottom">
+  <div class="sidebar__bottom" data-mobile-guest-hidden>
     <a class="sidebar__item sidebar__item-link sidebar__statistics" href="{{statisticsHref}}" data-link aria-label="Статистика" hidden>
       <span class="sidebar__icon sidebar__icon-statistics" aria-hidden="true"></span>
     </a>
@@ -39,6 +39,13 @@
     </button>
     {{> profileMenu className="sidebar__profile-menu"}}
   </div>
+  <a class="sidebar__item sidebar__item-link sidebar__guest-login" href="{{loginHref}}" data-link aria-label="Войти">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2"/>
+      <path d="M2.5 12h13m-4-4 4 4-4 4"/>
+    </svg>
+    <span class="sidebar__label" aria-hidden="true" hidden>Войти</span>
+  </a>
 </nav>
 {{> confirmDialog id="logout-confirm" title="Выйти из аккаунта?" hideSubject=true
     text="Вы выйдете из аккаунта на этом устройстве. Чтобы продолжить работу, войдите снова"
