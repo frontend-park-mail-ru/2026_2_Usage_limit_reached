@@ -13,6 +13,8 @@ import cardsTemplate from './statisticsPostsCards.hbs';
 import rowsTemplate from './statisticsPostsRows.hbs';
 import './statisticsPosts.css';
 
+const VIEWS_DESCRIPTION = 'Учитывается только первое открытие поста каждым авторизованным пользователем. Ваши просмотры не учитываются.';
+
 const SORT_COLUMNS = {
   published: { label: 'Опубликовано', short: 'Дата', descending: 'new', ascending: 'old' },
   donations: { label: 'Пожертвования', short: 'Сумма', descending: 'donations_desc', ascending: 'donations_asc' },
@@ -65,10 +67,71 @@ function preparePost(post: StatisticsPost, currency: string) {
   };
 }
 
+function bindViewsTooltip(table: HTMLElement, tooltip: HTMLElement, signal: AbortSignal): () => void {
+  const trigger = requireElement<HTMLButtonElement>(table, '[aria-describedby="statistics-posts-views-description"]');
+  const close = () => tooltip.hidePopover();
+
+  const show = () => {
+    const anchor = trigger.getBoundingClientRect();
+    const bounds = table.getBoundingClientRect();
+    const left = Math.max(anchor.left, bounds.left, 0);
+    const right = Math.min(anchor.right, bounds.right, document.documentElement.clientWidth);
+    if (left >= right || !anchor.height) {
+      return;
+    }
+
+    tooltip.showPopover();
+    const { width, height } = tooltip.getBoundingClientRect();
+    const inset = 8;
+    const maxLeft = document.documentElement.clientWidth - width - inset;
+    const bottom = document.documentElement.clientHeight - inset;
+    tooltip.style.left = `${Math.max(inset, Math.min(maxLeft, (left + right - width) / 2))}px`;
+    tooltip.style.top = `${anchor.bottom + height <= bottom ? anchor.bottom : Math.max(inset, anchor.top - height)}px`;
+  };
+
+  const leave = (event: PointerEvent) => {
+    if (event.relatedTarget instanceof Node
+      && (trigger.contains(event.relatedTarget) || tooltip.contains(event.relatedTarget))) {
+      return;
+    }
+    if (!trigger.matches(':focus-visible')) {
+      close();
+    }
+  };
+  trigger.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'mouse') {
+      show();
+    }
+  }, { signal });
+  trigger.addEventListener('pointerleave', leave, { signal });
+  tooltip.addEventListener('pointerleave', leave, { signal });
+  trigger.addEventListener('focus', () => {
+    if (trigger.matches(':focus-visible')) {
+      show();
+    }
+  }, { signal });
+  trigger.addEventListener('blur', () => {
+    if (!trigger.matches(':hover') && !tooltip.matches(':hover')) {
+      close();
+    }
+  }, { signal });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && tooltip.matches(':popover-open')) {
+      close();
+    }
+  }, { signal });
+  window.addEventListener('scroll', close, { signal, capture: true });
+  window.addEventListener('resize', close, { signal });
+  signal.addEventListener('abort', close, { once: true });
+  return close;
+}
+
 /** Подключает выдачу постов к панели статистики автора. */
 export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, onAccessDenied: () => void) {
   root.innerHTML = template({
-    columns: COLUMNS, sortOptions: SORT_OPTIONS, skeletonRows: Array(9).fill(null), skeletonCards: Array(3).fill(null),
+    columns: COLUMNS.map((column) => ({ ...column, describeViews: column === views })),
+    viewsDescription: VIEWS_DESCRIPTION,
+    sortOptions: SORT_OPTIONS, skeletonRows: Array(9).fill(null), skeletonCards: Array(3).fill(null),
   });
   const loading = requireElement<HTMLElement>(root, '[data-posts-loading]');
   const error = requireElement<HTMLElement>(root, '[data-posts-error]');
@@ -85,6 +148,8 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   const errorText = requireElement(error, '[role="alert"]');
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
+  const viewsDetails = requireElement<HTMLDetailsElement>(root, '.statistics-posts__views-details');
+  const closeViewsTooltip = bindViewsTooltip(table, requireElement(root, '.statistics-posts__views-tooltip'), signal);
   const skeleton = bindStatisticsListSkeleton(signal, skeletonRows, skeletonCards);
   let period: StatisticsPeriodQuery = {};
   let visible = false;
@@ -114,6 +179,10 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
   const layoutObserver = new ResizeObserver(() => {
     const compact = isCompact();
     input.placeholder = compact ? 'Найти пост' : 'Поиск по постам';
+    closeViewsTooltip();
+    if (viewsDetails.open && getComputedStyle(viewsDetails).display === 'none') {
+      viewsDetails.open = false;
+    }
     if (!compact && sortSheet.open) {
       sortModal.close();
     }
@@ -142,6 +211,9 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
       input.focus({ preventScroll: true });
     }
     table.hidden = !showTable;
+    if (!showTable) {
+      closeViewsTooltip();
+    }
     cards.hidden = !hasRows;
     if (!page) {
       rows.replaceChildren();
@@ -238,6 +310,10 @@ export function bindStatisticsPosts(root: HTMLElement, context: SessionContext, 
 
   return {
     update(value: StatisticsPeriodQuery, isVisible: boolean): void {
+      closeViewsTooltip();
+      if (!isVisible) {
+        viewsDetails.open = false;
+      }
       period = value;
       visible = isVisible;
       skeleton.setVisible(isVisible);

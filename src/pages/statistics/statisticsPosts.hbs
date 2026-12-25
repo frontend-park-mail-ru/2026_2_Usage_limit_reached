@@ -7,6 +7,10 @@
           aria-haspopup="dialog" aria-controls="statistics-posts-sort" aria-expanded="false"></button>
       </div>
       <p class="statistics-posts__hint">Показатели за выбранный период</p>
+      <details class="statistics-posts__views-details">
+        <summary>Как считаются просмотры</summary>
+        <p>{{viewsDescription}}</p>
+      </details>
     </div>
     <form class="statistics-posts__search" role="search" aria-label="Поиск по постам">
       <div class="statistics-posts__search-field">
@@ -32,7 +36,7 @@
         <th scope="col">Пост</th>
         {{#each columns}}
           <th scope="col" data-posts-sort="{{descending}}">
-            <button type="button">{{label}}<span class="statistics-posts__sort" aria-hidden="true"></span></button>
+            <button type="button"{{#if describeViews}} aria-describedby="statistics-posts-views-description"{{/if}}>{{label}}<span class="statistics-posts__sort" aria-hidden="true"></span></button>
           </th>
         {{/each}}
       </tr></thead>
@@ -50,6 +54,7 @@
       </tbody>
     </table>
   </div>
+  <div class="statistics-posts__views-tooltip" id="statistics-posts-views-description" role="tooltip" popover="manual">{{viewsDescription}}</div>
   <ul class="statistics-posts__cards" role="list" hidden></ul>
   <ul class="statistics-posts__cards" data-posts-skeleton-cards aria-hidden="true" hidden>
     {{#each skeletonCards}}
