@@ -15,6 +15,7 @@ import { bindPostCommentForms } from '@/components/postCommentForm/postCommentFo
 import { publicProfileRoute, ROUTES } from '@/app/paths.ts';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
+import { formatCompactCount } from '@/utils/helpers/compactCount.ts';
 import './postComments.css';
 
 function commentDateLabel(iso: string): string {
@@ -72,6 +73,7 @@ export function bindPostComments(
     canComment, loginHref,
     comments: items.map((item) => ({
       ...item,
+      likesCountLabel: formatCompactCount(item.likes_count),
       repliesLabel: repliesLabel(item.thread_replies_count ?? 0),
       menuId: `comment-menu-${item.id}`,
       menuItems: canComment ? [

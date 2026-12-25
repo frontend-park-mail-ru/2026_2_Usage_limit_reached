@@ -150,7 +150,6 @@
 .post-card__footer > .post-card__like::before {
   width: 16px;
   height: 16px;
-  background-size: contain;
 }
 
 .post-card__stat::before {

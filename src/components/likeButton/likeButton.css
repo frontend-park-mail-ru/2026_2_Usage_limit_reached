@@ -1,5 +1,7 @@
 .like-button {
   --color-like-background: rgba(224, 122, 95, 0.08);
+  --color-like-active-background: var(--color-secondary-button-pressed);
+  --like-icon: url('/assets/post/like.svg');
 
   display: flex;
   align-items: center;
@@ -13,29 +15,47 @@
   font: inherit;
   font-size: 14px;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .like-button::before {
   content: '';
-  width: 24px;
-  height: 24px;
-  background: url('/assets/post/like.svg') center no-repeat;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  mask: var(--like-icon) center / min(100%, 20px) auto no-repeat;
 }
 
-.like-button:hover,
-.like-button_liked {
-  background: var(--color-like-background);
+.like-button__count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .like-button_liked {
+  --like-icon: url('/assets/post/like-filled.svg');
+
   color: var(--color-primary);
 }
 
-.like-button_liked::before {
-  background-image: url('/assets/post/like-filled.svg');
+@media (hover: hover) and (pointer: fine) {
+  .like-button:not(:disabled, [aria-disabled="true"]):hover {
+    background-color: var(--color-like-background);
+  }
+}
+
+.like-button:not(:disabled, [aria-disabled="true"]):active {
+  background-color: var(--color-like-active-background);
 }
 
 .like-button:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .like-button::before {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
 }

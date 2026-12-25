@@ -18,6 +18,7 @@ import postCardTemplate from '@/components/postCard/postCard.hbs';
 import sortMenuTemplate from '@/components/sortMenu/sortMenu.hbs';
 import { requireElement } from '@/utils/helpers/dom.ts';
 import { formatPostDate } from '@/utils/helpers/posts.ts';
+import { formatCompactCount } from '@/utils/helpers/compactCount.ts';
 import {
   checkSession,
   getSessionContext,
@@ -81,6 +82,7 @@ export function buildProfileViewModel(
       locked: item.locked,
       preview: item.locked ? '' : htmlToText(item.body_preview),
       likesCount: item.likes_count,
+      likesCountLabel: formatCompactCount(item.likes_count ?? 0),
       liked: item.liked_by_user,
       hasLikesCount: item.likes_count !== undefined,
       date,
