@@ -1,6 +1,10 @@
 const directives = {
   'default-src': ["'none'"],
-  'script-src': ["'self'", 'https://yookassa.ru/payouts-data/3.1.0/widget.js'],
+  'script-src': [
+    "'self'",
+    'https://yookassa.ru/payouts-data/3.1.0/widget.js',
+    'https://static.yoomoney.ru/payouts-data-widget-front/3.1.0/widget.js',
+  ],
   'script-src-attr': ["'none'"],
   'style-src': ["'self'"],
   'style-src-attr': ["'none'"],
