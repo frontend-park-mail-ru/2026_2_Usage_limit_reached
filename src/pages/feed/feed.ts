@@ -40,7 +40,7 @@ export function initFeed(root: HTMLElement, navigate: Navigate, _params: RoutePa
   const clear = requireElement<HTMLButtonElement>(form, '[type="reset"]');
   const events = new AbortController();
   const { signal } = events;
-  bindChipRow(root, signal);
+  const revealTopic = bindChipRow(root, signal);
   const mobile = window.matchMedia('(max-width: 720px)');
   const title = requireElement(root, '#feed-title');
   const sort = requireElement(root, '[data-public-sort]');
@@ -110,9 +110,18 @@ export function initFeed(root: HTMLElement, navigate: Navigate, _params: RoutePa
     topics.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.topic === appliedTag)));
     filterButton.toggleAttribute('data-topic-applied', Boolean(appliedTag));
   };
+  mobile.addEventListener('change', () => {
+    if (!mobile.matches) {
+      const selected = root.querySelector<HTMLButtonElement>('[data-topic][aria-pressed="true"]');
+      if (selected) {
+        revealTopic(selected);
+      }
+    }
+  }, { signal });
   topics.forEach((topic) => topic.addEventListener('click', () => {
     appliedTag = topic.dataset.topic ?? '';
     syncTopics();
+    revealTopic(topic);
     posts.updateFilters({ tag: appliedTag || undefined });
   }, { signal }));
   const attachment = panel.elements.namedItem('attachment_type') as RadioNodeList;
