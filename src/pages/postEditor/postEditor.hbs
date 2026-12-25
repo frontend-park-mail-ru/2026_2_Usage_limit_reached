@@ -182,12 +182,15 @@
             </details>
           </section>
           <section class="post-cover" data-cover aria-labelledby="post-cover-heading">
-            <h2 class="post-cover__heading" id="post-cover-heading">Обложка поста</h2>
+            <h2 class="post-cover__heading" id="post-cover-heading">Обложка</h2>
+            <p class="post-cover__hint">Видна всем, даже без подписки</p>
             <img class="post-cover__preview" data-cover-preview alt="Обложка поста" hidden>
-            <button class="button button_view_secondary post-cover__choose" type="button" data-cover-choose>Добавить обложку</button>
-            <button class="post-cover__remove" type="button" data-cover-remove hidden>Удалить обложку</button>
-            <p class="post-cover__status" data-cover-status role="status"></p>
-            <p class="post-cover__hint">Обложка будет видна в ленте, если вы её добавите</p>
+            <p class="post-cover__message" data-cover-status role="status"></p>
+            <div class="post-cover__actions">
+              <button class="button button_view_secondary post-cover__choose" type="button" data-cover-choose>Добавить обложку</button>
+              <button class="post-cover__remove" type="button" data-cover-remove aria-label="Удалить обложку" hidden>Удалить</button>
+            </div>
+            <button class="post-cover__remove" type="button" data-cover-other hidden>Выбрать другой файл</button>
             <input type="file" hidden>
           </section>
         </div>
